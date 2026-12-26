@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: three fading dots">
+  <style>
+    .p11-d { animation: l11-fade 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); }
+    .p11-d2 { animation-delay: calc(-.18s * var(--dur-mult, 1)); }
+    .p11-d3 { animation-delay: calc(-.36s * var(--dur-mult, 1)); }
+    @keyframes l11-fade {
+      0%, 100% { opacity: .45; }
+      40% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p11-d { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle class="p11-d" cx="6.4" cy="16" r="3" fill="#8c9bac"/>
+  <circle class="p11-d p11-d2" cx="16" cy="16" r="3" fill="#73b7ff"/>
+  <circle class="p11-d p11-d3" cx="25.6" cy="16" r="3" fill="#8c9bac"/>
+</svg>

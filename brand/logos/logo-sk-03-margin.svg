@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein Margin, a heavy S with a raised blue k">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path fill="#EAF4FF" d="M37 18.5 L33.3 24.2
+        Q29.6 21.4 25.7 21.4 C22.5 21.4 20.3 22.8 20.3 25.1
+        C20.3 27.2 23 28.1 26.9 29.4 C34.2 31.8 38.8 34.4 38.8 41
+        C38.8 48.2 32.9 52.3 24.6 52.3 Q15.4 52.3 9.7 46.9 L14.4 41.1
+        Q19.3 45.1 24.5 45.1 C28 45.1 30.2 43.9 30.2 41.6
+        C30.2 39.2 27.5 38.4 23.2 36.9 C16.2 34.6 11.9 31.6 11.9 25.4
+        C11.9 18.3 17.8 14.2 25.7 14.2 Q32.1 14.2 37 18.5 Z"/>
+  <path fill="#6FC3FF" d="M40 11.5 H44 V23 L49.4 18 H54.5 L48 24.4 L55 33 H49.7 L44 25.5 V33 H40 Z"/>
+</svg>

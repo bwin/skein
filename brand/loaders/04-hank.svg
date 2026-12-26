@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: hanging hank of yarn">
+  <style>
+    .p04-sway { transform-box: fill-box; transform-origin: 50% 16%; animation: l04-sway 1.6s ease-in-out infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l04-sway {
+      0%, 100% { transform: rotate(-9deg); }
+      50% { transform: rotate(9deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p04-sway { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(16 16) rotate(-38)">
+    <g class="p04-sway">
+      <path d="M-11 -6 C-5.5 -8.2 5.5 -8.2 11 -6" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 -2 C-5.5 -3.8 5.5 -3.8 11 -2" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 2 C-5.5 .2 5.5 .2 11 2" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 6 C-5.5 4.2 5.5 4.2 11 6" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

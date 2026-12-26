@@ -1,0 +1,126 @@
+/* Inline crew view -------------------------------------------------------- */
+/* The center pane swaps between the main session and one subagent branch.
+   The crew rail and session header stay in place; the main pane is hidden,
+   never unmounted, so its composer/queue/scroll survive the trip. */
+
+.session-view-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-view-pane[hidden] {
+  display: none;
+}
+
+.session-view-pane > .app-state {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Floating composer dock --------------------------------------------------- */
+
+/* The composer is an overlay, not a flex sibling. The transcript reserves a
+   fixed 50vh behind it, independent of queue/composer height, so folding or
+   expanding the card never changes transcript geometry. The dock stops before
+   the minimap rail and its scrollbar so the map stays fully visible. */
+.session-view-pane.is-main {
+  position: relative;
+}
+
+.session-view-pane.is-main.has-minimap {
+  --minimap-w: 68px;
+}
+
+.session-view-pane.is-main.has-minimap.is-wide-minimap {
+  --minimap-w: 132px;
+}
+
+.session-composer-dock {
+  position: absolute;
+  left: 0;
+  right: calc(var(--minimap-w, 0px) + 16px);
+  bottom: 0;
+  z-index: var(--z-composer);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.session-composer-dock > .composer-dock {
+  width: 100%;
+  min-width: 0;
+  /* 7px matches .session-minimap's bottom padding: the card border lands on
+     the minimap track border instead of 3px above it. */
+  padding-bottom: var(--sp-7);
+  pointer-events: auto;
+}
+
+.session-view-pane.is-main .transcript {
+  padding-bottom: 50vh;
+}
+
+@media (max-width: 1100px) {
+  .session-view-pane.is-main.has-minimap,
+  .session-view-pane.is-main.has-minimap.is-wide-minimap {
+    --minimap-w: 64px;
+  }
+}
+
+.session-head-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-head-wrap[hidden] {
+  display: none;
+}
+
+.crew-stop-banner {
+  color: #c9a15c;
+}
+
+.crew-stop-banner.is-error {
+  border-bottom-color: #4b282c;
+  background: #1b1113;
+  color: var(--fail);
+}
+
+/* Crew picker -------------------------------------------------------------- */
+
+.session-workspace {
+  position: relative;
+}
+
+/* A peek floats over the already one-column workspace. The main pane keeps the
+   exact width it has with the rail closed; a pinned rail is a normal column. */
+.session-workspace.is-crew-peek,
+.session-workspace.is-crew-closed.is-crew-peek {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Subagent branch transcript ---------------------------------------------- */
+
+.crew-branch-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.crew-branch-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.crew-branch-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}

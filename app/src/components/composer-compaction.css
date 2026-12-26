@@ -1,0 +1,173 @@
+/* Compaction strip ------------------------------------------------------- */
+/* One transient line above the glass card. The dock is an overlay, so this
+   grows upward inside it and never moves the transcript pane. */
+
+.composer-compaction {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-7);
+  flex: none;
+  width: 100%;
+  min-height: 29px;
+  margin: 0 0 var(--sp-6);
+  padding: 0 var(--sp-10);
+  overflow: hidden;
+  border: 1px solid #2f2a20;
+  border-radius: var(--r-3);
+  /* Opaque app surface first, then the tint. Transcript text scrolls behind
+     the dock, so a transparent tint alone would let it bleed through. */
+  background-color: #0b1117;
+  background-image: linear-gradient(
+    rgba(229, 168, 75, 0.055),
+    rgba(229, 168, 75, 0.055)
+  );
+  color: #d5b27a;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
+.composer-compaction-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-round);
+  background: var(--run);
+  animation: composer-compaction-pulse 1.3s ease-in-out infinite;
+}
+
+.composer-compaction-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #d5b27a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-compaction-note {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  color: #8d7a5c;
+  font-size: var(--fs-9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-compaction-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  background: rgba(229, 168, 75, 0.12);
+}
+
+.composer-compaction-bar i {
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--run);
+  transform: translateX(-105%);
+  animation: composer-compaction-sweep 1.5s ease-in-out infinite;
+}
+
+.composer-compaction.is-requested {
+  border-color: #26333f;
+  background-color: #0b1117;
+  background-image: linear-gradient(
+    rgba(98, 113, 130, 0.04),
+    rgba(98, 113, 130, 0.04)
+  );
+  color: #8798aa;
+}
+
+.composer-compaction.is-requested .composer-compaction-dot {
+  background: #627182;
+  animation: none;
+}
+
+.composer-compaction.is-requested .composer-compaction-text {
+  color: #9fb0c1;
+}
+
+.composer-compaction.is-requested .composer-compaction-note {
+  color: #718395;
+}
+
+.composer-compaction.is-done {
+  border-color: #244535;
+  background-color: #0b1117;
+  background-image: linear-gradient(
+    rgba(89, 201, 139, 0.045),
+    rgba(89, 201, 139, 0.045)
+  );
+  color: #73b98d;
+}
+
+.composer-compaction.is-done .composer-compaction-dot {
+  background: var(--done);
+  animation: none;
+}
+
+.composer-compaction.is-done .composer-compaction-text {
+  color: #8fd0a5;
+}
+
+.composer-compaction.is-done .composer-compaction-note {
+  color: #6f947d;
+}
+
+.composer-compaction.is-failed {
+  border-color: #4b282c;
+  background-color: #0b1117;
+  background-image: linear-gradient(
+    rgba(240, 113, 113, 0.05),
+    rgba(240, 113, 113, 0.05)
+  );
+}
+
+.composer-compaction.is-failed .composer-compaction-dot {
+  background: var(--fail);
+  animation: none;
+}
+
+.composer-compaction.is-failed .composer-compaction-text {
+  color: #d38a8a;
+}
+
+.composer-compaction.is-failed .composer-compaction-note {
+  color: #a46d6d;
+}
+
+@keyframes composer-compaction-sweep {
+  0% {
+    transform: translateX(-105%);
+  }
+  55%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes composer-compaction-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-compaction-dot,
+  .composer-compaction-bar i {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: white sk on plum with a green online dot set into the corner of the tile">
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="53.5" cy="53.5" r="13" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)">
+    <rect width="64" height="64" rx="14.5" fill="#3B1140"/>
+    <path d="M22.69 24.05 A6.2 4.55 0 1 0 15.01 30.91 L21.36 33.26 A6.8 4.99 0 1 1 12.94 40.78 M36.8 12.8 V42.7 M48.2 22.3 L36.8 33.72 M41.59 28.93 L48.8 42.7" fill="none" stroke="#FFFFFF" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="53.5" cy="53.5" r="9.6" fill="#3EE08F"/>
+</svg>

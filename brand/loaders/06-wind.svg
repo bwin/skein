@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: thread in wind">
+  <style>
+    .p06-gust { animation: l06-drift 1.5s ease-in-out infinite; animation-duration: calc(1.5s * var(--dur-mult, 1)); }
+    .p06-w { transform-box: fill-box; transform-origin: 50% 50%; animation: l06-billow 1.5s ease-in-out infinite; animation-duration: calc(1.5s * var(--dur-mult, 1)); animation-fill-mode: backwards; }
+    .p06-w2 { animation-delay: calc(.16s * var(--dur-mult, 1)); }
+    .p06-w3 { animation-delay: calc(.32s * var(--dur-mult, 1)); }
+    @keyframes l06-drift {
+      0%, 100% { transform: translateX(-1.3px); }
+      50% { transform: translateX(1.3px); }
+    }
+    @keyframes l06-billow {
+      0%, 100% { transform: scaleY(1); }
+      38% { transform: scaleY(.42); }
+      64% { transform: scaleY(1.14); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p06-gust, .p06-w { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p06-gust">
+    <path class="p06-w" d="M2 10 C6 7.4 10 7.4 14 10 C18 12.6 22 12.6 26 10" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="p06-w p06-w2" d="M4.8 16.2 C8.2 14 11.8 14 15.2 16.2 C18.6 18.4 22.2 18.4 25.6 16.2" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="p06-w p06-w3" d="M8 22.4 C10.7 20.7 13.8 20.7 16.5 22.4 C19.2 24.1 22.3 24.1 25 22.4" stroke="#8c9bac" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

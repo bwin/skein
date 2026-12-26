@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: fine ink Sk on warm paper">
+  <rect width="64" height="64" rx="14.5" fill="#F3EEE4"/>
+  <g transform="translate(-0.5 0.75)">
+    <path d="M27.82 17.86 A8.64 8 0 1 0 19.48 30.84 L23.94 31.68 A9.72 9 0 1 1 14.55 46.29" fill="none" stroke="#1B1B1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M38.5 13 V49.5 M51.5 26.5 L38.5 39.5 M43.9 34.1 L52.5 49.5" fill="none" stroke="#1B1B1F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

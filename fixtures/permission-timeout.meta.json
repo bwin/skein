@@ -1,0 +1,44 @@
+{
+  "name": "permission-timeout",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-013000000000",
+  "resume": null,
+  "mode": "default",
+  "extra": [
+    "--mcp-config",
+    "fixtures/mcp-permissions-hang.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-013000000000",
+    "--mcp-config",
+    "fixtures/mcp-permissions-hang.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "turns": [
+    "Create the file ditch.txt with the line: dig at row 9. Then tell me if it is there."
+  ],
+  "startedAt": "2026-03-02T13:00:00.000Z",
+  "durationMs": 170050,
+  "exitCode": null,
+  "killedBy": "timeout",
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-timeout.jsonl",
+    "bytes": 11479,
+    "events": 24
+  }
+}

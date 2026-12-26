@@ -1,0 +1,596 @@
+/* Production transcript minimap ------------------------------------------ */
+/* A fixed rail beside the real transcript scroller. It never overlays text,
+   never creates a second scroll container, and follows pane resizes because
+   the scroller and the rail are siblings in the transcript pane. */
+
+.session-transcript-pane {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.session-transcript-pane > .transcript-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.session-minimap {
+  --mm-pad-top: 8px;
+  /* Approved amber turn-block palette (matches the gallery mock). */
+  --mm-user: #73b7ff;
+  --mm-user-fill: rgba(115, 183, 255, 0.28);
+  --mm-attach-image: rgba(157, 211, 255, 0.86);
+  --mm-attach-document: rgba(111, 170, 230, 0.84);
+  --mm-attach-edge: #d6ecff;
+  --mm-assistant: #e5a84b;
+  --mm-assistant-fill: rgba(229, 168, 75, 0.26);
+  /* Quiet half-turn fill while assistant prose ticks are visible. */
+  --mm-assistant-quiet: rgba(229, 168, 75, 0.085);
+  --mm-shell: rgba(229, 168, 75, 0.86);
+  --mm-file: rgba(111, 168, 255, 0.86);
+  --mm-search: rgba(79, 195, 200, 0.86);
+  --mm-agent-rgb: 179, 156, 255;
+  --mm-agent: rgba(var(--mm-agent-rgb), 0.86);
+  --mm-web: rgba(111, 206, 147, 0.86);
+  --mm-other: rgba(139, 155, 176, 0.86);
+  --mm-thinking: rgba(198, 138, 164, 0.86);
+  --mm-turn-index-w: 15px;
+  --mm-turn-index-pad: 4px;
+  --mm-run: var(--status-working);
+  --mm-done: var(--status-active);
+  --mm-fail: var(--status-error);
+  --mm-queue: var(--status-queued);
+  --mm-async: var(--status-launched);
+  /* A hand-back is the agent colour with a dark hairline round it, so it reads
+     on top of the violet task band. */
+  --mm-hand-back: rgb(var(--mm-agent-rgb));
+  --mm-hand-back-frame: rgba(8, 11, 15, 0.9);
+  position: relative;
+  flex: 0 0 68px;
+  width: 68px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--mm-pad-top) var(--sp-8) var(--sp-7) var(--sp-4);
+  pointer-events: auto;
+}
+
+.session-minimap-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid #24313d;
+  border-radius: var(--r-2);
+  background:
+    linear-gradient(180deg, rgba(234, 244, 255, 0.022), transparent 22%),
+    #0a0f14;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.34);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  outline: none;
+}
+
+.session-minimap-surface {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  bottom: 5px;
+  left: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.session-minimap-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.session-minimap-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-2);
+  background: rgba(115, 183, 255, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(8, 11, 15, 0.42),
+    inset 0 0 0 1px rgba(234, 244, 255, 0.05);
+  cursor: grab;
+  touch-action: none;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.session-minimap-overlay:hover {
+  background: rgba(115, 183, 255, 0.22);
+}
+
+.session-minimap-overlay.is-dragging {
+  background: rgba(115, 183, 255, 0.27);
+  cursor: grabbing;
+}
+
+/* Sliding map window: the slice of the scaled map currently on screen. */
+.session-minimap-window {
+  position: absolute;
+  right: 0;
+  width: 2px;
+  border-radius: var(--r-1);
+  background: rgba(115, 183, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(8, 11, 15, 0.35);
+  pointer-events: none;
+  z-index: 3;
+}
+
+body.session-minimap-drag-active {
+  user-select: none;
+}
+
+/* Half-turn blocks --------------------------------------------------------
+   One block per half-turn, never per line or per text entry. A user block is
+   the prompt and its attachments; an assistant block spans every assistant
+   artifact between that prompt and the next one. Attachments and activity
+   bands sit inside the block at their measured transcript offsets. No child
+   border and no half-turn outline: the parent fill is the container, and
+   status lives only on the child's 2px inset edge. The one outline is the
+   dotted bulk-tool-group decoration inside the assistant block. */
+
+.session-minimap-message {
+  position: absolute;
+  min-height: 2px;
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+
+.session-minimap-message.is-user {
+  right: 0;
+  width: 76%;
+  background: var(--mm-user-fill);
+}
+
+.session-minimap-message.is-assistant {
+  left: 0;
+  width: 92%;
+  background: var(--mm-assistant-fill);
+}
+
+/* Assistant prose is one half-turn block, never one band per line. With the
+   line ticks on, the parent fill drops back so the 1px marks stay legible. */
+.session-minimap-message.is-assistant.has-ticks {
+  background: var(--mm-assistant-quiet);
+}
+
+/* One tick per rendered prose line. Absolute, clipped by the block, and out
+   of every layout path: the block height never changes. */
+.session-minimap-tick {
+  position: absolute;
+  height: 1px;
+  border-radius: var(--r-1);
+  background: rgba(214, 229, 244, 0.27);
+  pointer-events: none;
+}
+
+.session-minimap-band {
+  --mm-fill: var(--mm-other);
+  --mm-edge: var(--mm-done);
+  --mm-ink: #0a111a;
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  min-height: 0.5px;
+  border: 0;
+  border-radius: var(--r-2);
+  background-color: var(--mm-fill);
+  box-shadow: inset 2px 0 0 var(--mm-edge);
+}
+
+/* The dotted container wraps a bulk group's call bands at the production 3px
+   inset plus a 4px gutter. The band box is fixed; only left/right move. */
+.session-minimap-band.is-container {
+  left: 7px;
+  right: 7px;
+}
+
+/* Edge gap: 2px status edge, 1px real track, then the fill. The gradient keeps
+   the fill off the first 3px; the block mask punches the 1px track hole after
+   the edge at 5px normal / 9px container. Neither touches the band box. */
+.session-minimap-band.has-edge {
+  background-color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0 3px,
+    var(--mm-fill) 3px 100%
+  );
+}
+
+.session-minimap-container-outline {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border: 1px dotted rgba(226, 238, 250, 0.88);
+  border-radius: var(--r-3);
+  pointer-events: none;
+}
+
+/* The mask cuts the whole half-turn: the parent fill and its child bands, so
+   each hole reveals the real track beneath rather than a painted stripe. */
+.session-minimap-message.has-gap {
+  -webkit-mask-image: var(--mm-gap-mask);
+  mask-image: var(--mm-gap-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  mask-mode: luminance;
+}
+
+/* Attachment bands: light blue, no fake status. */
+.session-minimap-band.is-image {
+  --mm-fill: var(--mm-attach-image);
+  --mm-edge: var(--mm-attach-edge);
+  --mm-ink: #082033;
+}
+
+.session-minimap-band.is-document {
+  --mm-fill: var(--mm-attach-document);
+  --mm-edge: var(--mm-attach-edge);
+  --mm-ink: #071a2c;
+}
+
+/* Type owns the fill. */
+.session-minimap-band.is-shell {
+  --mm-fill: var(--mm-shell);
+  --mm-ink: #241a09;
+}
+
+.session-minimap-band.is-file {
+  --mm-fill: var(--mm-file);
+  --mm-ink: #06172a;
+}
+
+.session-minimap-band.is-search {
+  --mm-fill: var(--mm-search);
+  --mm-ink: #041d1f;
+}
+
+.session-minimap-band.is-agent {
+  --mm-fill: var(--mm-agent);
+  --mm-ink: #160d2d;
+}
+
+.session-minimap-band.is-web {
+  --mm-fill: var(--mm-web);
+  --mm-ink: #041d10;
+}
+
+.session-minimap-band.is-other {
+  --mm-fill: var(--mm-other);
+  --mm-ink: #0a111a;
+}
+
+/* Thinking has no result status: quiet rose fill, no status edge. */
+.session-minimap-band.is-thinking {
+  --mm-fill: var(--mm-thinking);
+  --mm-edge: transparent;
+  --mm-ink: #2a0f1a;
+}
+
+/* Status lives only on the 2px edge rail, on child bands. */
+.session-minimap-band.status-running {
+  --mm-edge: var(--mm-run);
+}
+
+.session-minimap-band.status-completed {
+  --mm-edge: var(--mm-done);
+}
+
+.session-minimap-band.status-failed {
+  --mm-edge: var(--mm-fail);
+}
+
+.session-minimap-band.status-queued {
+  --mm-edge: var(--mm-queue);
+}
+
+.session-minimap-band.status-async {
+  --mm-edge: var(--mm-async);
+}
+
+/* The report a subagent hands back: a full-width band in the agent colour, over
+   the task band in a main session and on its own in a subagent pane. No status
+   edge. The block clips the hairline at its sides and keeps it above and below. */
+.session-minimap-band.is-hand-back {
+  --mm-fill: var(--mm-hand-back);
+  --mm-edge: transparent;
+  left: 0;
+  right: 0;
+  box-shadow: 0 0 0 1px var(--mm-hand-back-frame);
+}
+
+/* Compact boundary fold. A durable annotation over the map, never a turn
+   block: it has zero layout height and cannot resize the rail. At rest it is
+   only the 1px orange line; hover/focus details live in the hit layer. */
+.session-minimap-fold {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 0;
+  pointer-events: none;
+}
+
+.session-minimap-fold-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 0;
+  height: 1px;
+  background: var(--mm-assistant);
+}
+
+/* Invisible 11px hit per boundary. The layer follows the page transform, sits
+   above the viewport overlay, and paints only a focus-visible outline. */
+.session-minimap-fold-hits {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.session-minimap-fold-hit {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 11px;
+  border-radius: var(--r-1);
+  outline: none;
+  pointer-events: auto;
+}
+
+.session-minimap-fold-hit:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+/* Density on hover: the bands, ticks, container outline and gap mask keep their
+   measured geometry and only their paint visibility changes. No size, position
+   or scrollbar can move. */
+.session-minimap[data-minimap-map-mode='density-hover'] .session-minimap-band {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fast) var(--ease-base);
+}
+
+.session-minimap[data-minimap-map-mode='density-hover'] .session-minimap-tick,
+.session-minimap[data-minimap-map-mode='density-hover']
+  .session-minimap-container-outline {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fast) var(--ease-base);
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']
+  .session-minimap-message.is-assistant.has-ticks {
+  background: var(--mm-assistant-fill);
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']
+  .session-minimap-message.has-gap {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']:hover
+  .session-minimap-band,
+.session-minimap[data-minimap-map-mode='density-hover']:focus-within
+  .session-minimap-band {
+  opacity: 1;
+  visibility: visible;
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']:hover
+  .session-minimap-tick,
+.session-minimap[data-minimap-map-mode='density-hover']:hover
+  .session-minimap-container-outline,
+.session-minimap[data-minimap-map-mode='density-hover']:focus-within
+  .session-minimap-tick,
+.session-minimap[data-minimap-map-mode='density-hover']:focus-within
+  .session-minimap-container-outline {
+  opacity: 1;
+  visibility: visible;
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']:hover
+  .session-minimap-message.is-assistant.has-ticks,
+.session-minimap[data-minimap-map-mode='density-hover']:focus-within
+  .session-minimap-message.is-assistant.has-ticks {
+  background: var(--mm-assistant-quiet);
+}
+
+.session-minimap[data-minimap-map-mode='density-hover']:hover
+  .session-minimap-message.has-gap,
+.session-minimap[data-minimap-map-mode='density-hover']:focus-within
+  .session-minimap-message.has-gap {
+  -webkit-mask-image: var(--mm-gap-mask);
+  mask-image: var(--mm-gap-mask);
+}
+
+/* Wide rail (opt-in): candidate 02, inline labels on tall bands only. -------
+   132px rail - 8px rail padding - 2px track border = 122px surface, matching
+   the study's full-width map. Labels live inside the child band; parents stay
+   unlabeled and every band under 12px stays silent. */
+.session-minimap.is-empty {
+  pointer-events: none;
+}
+
+.session-minimap.is-empty .session-minimap-track {
+  cursor: default;
+}
+
+.session-minimap-waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+}
+
+/* A quiet reservation line: the rail exists before it has a transcript. */
+.session-minimap-waiting::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 50%;
+  border-left: 1px dashed #223140;
+}
+
+.session-minimap-waiting-dot {
+  position: relative;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--r-round);
+  background: #3b4d60;
+  box-shadow: 0 0 0 3px rgba(59, 77, 96, 0.12);
+}
+
+.session-minimap-waiting-label {
+  position: relative;
+  padding: var(--sp-4) 0;
+  background: #0a0f14;
+  color: #526476;
+  font-family: var(--mono);
+  font-size: var(--fs-8);
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+}
+
+.session-minimap.is-wide {
+  flex: 0 0 132px;
+  width: 132px;
+  padding: var(--mm-pad-top) var(--sp-4) var(--sp-7);
+}
+
+.session-minimap.is-wide .session-minimap-surface {
+  left: 0;
+  right: 0;
+}
+
+.session-minimap.is-wide .session-minimap-band {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.session-minimap-band-label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 100%;
+  min-width: 0;
+  padding: 0 var(--sp-3) 0 var(--sp-6);
+  overflow: hidden;
+  color: var(--mm-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.session-minimap-band-dot {
+  flex: none;
+  width: 3px;
+  height: 3px;
+  border-radius: var(--r-round);
+  background: var(--mm-fill);
+  opacity: 0.8;
+}
+
+.session-minimap-band-dot.status-running {
+  background: var(--mm-run);
+}
+
+.session-minimap-band-dot.status-completed {
+  background: var(--mm-done);
+}
+
+.session-minimap-band-dot.status-failed {
+  background: var(--mm-fail);
+}
+
+.session-minimap-band-dot.status-queued {
+  background: var(--mm-queue);
+}
+
+.session-minimap-band-dot.status-async {
+  background: var(--mm-async);
+}
+
+.session-minimap-band-sep {
+  opacity: 0.48;
+}
+
+.session-minimap-band-type,
+.session-minimap-band-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .session-minimap {
+    --mm-turn-index-pad: 2px;
+    flex-basis: 64px;
+    width: 64px;
+    padding: var(--mm-pad-top) var(--sp-6) var(--sp-7) var(--sp-2);
+  }
+
+  /* The wide mode is a desktop-only rail: same 64px fallback, no labels. */
+  .session-minimap.is-wide {
+    flex: 0 0 64px;
+    width: 64px;
+    padding: var(--mm-pad-top) var(--sp-6) var(--sp-7) var(--sp-2);
+  }
+
+  .session-minimap.is-wide .session-minimap-surface {
+    left: 4px;
+    right: 4px;
+  }
+
+  .session-minimap.is-wide .session-minimap-band-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-minimap[data-minimap-map-mode='density-hover']
+    .session-minimap-band,
+  .session-minimap[data-minimap-map-mode='density-hover']
+    .session-minimap-tick,
+  .session-minimap[data-minimap-map-mode='density-hover']
+    .session-minimap-container-outline {
+    transition: none;
+  }
+}

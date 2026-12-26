@@ -1,0 +1,5 @@
+app/node_modules/
+app/dist/
+.vite/
+Thumbs.db
+.DS_Store

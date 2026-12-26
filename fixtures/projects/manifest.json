@@ -1,0 +1,12 @@
+{
+  "note": "Read by app/scripts/serve-fixture.mjs. The jsonl files use the token {{FIXTURE_CWD}} for the workspace root; the server replaces it in a temporary copy. Never open these files with a real Claude CLI.",
+  "sessions": [
+    { "id": "f0e1d2c3-0000-4000-8000-000000000001", "label": "main-turns", "covers": "four plain text turns, markdown table and code block" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000002", "label": "tools", "covers": "tool rows, a tool group with thinking steps, a failed tool, a recovered turn" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000003", "label": "subagents", "covers": "two parallel subagents with child messages, a failed child tool and hand-back reports" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000004", "label": "compaction", "covers": "an automatic compaction boundary mid-session with a context drop" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000005", "label": "attachment", "covers": "a prompt with an inline image and a file attachment note" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000006", "label": "empty", "covers": "no messages: the empty live state" },
+    { "id": "f0e1d2c3-0000-4000-8000-000000000007", "label": "mcp-project", "covers": "short session in a project with .mcp.json (MCP consent sheet at first send)" }
+  ]
+}

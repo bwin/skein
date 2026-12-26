@@ -1,0 +1,4492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein task list study: one current-behavior session plus five placements for Claude Code's native TaskCreate/TaskUpdate plan — right rail, inline plan card, composer strip, header popover and full task view.">
+<title>Skein / task list, six ways</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* belongs at page level. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Page-level aliases. The dark app palette is re-declared on .mock. */
+    --bg: var(--chrome-paper);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-deep);
+    --line: var(--chrome-rule);
+    --line-soft: var(--chrome-rule-soft);
+    --line-strong: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; scrollbar-color: #c7beae transparent; }
+  [hidden] { display: none !important; }
+  html { scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  a { color: var(--chrome-accent); }
+  a:hover { color: var(--chrome-ink); }
+  code {
+    font: .92em var(--mono);
+    color: #3a342b;
+    background: #e7e0d3;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1460px, 100%);
+    margin: 0 auto;
+    padding: 24px 32px 54px;
+  }
+
+  /* Top line ------------------------------------------------------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font: 9px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #758596;
+  }
+  .brand-word { color: var(--text-2); letter-spacing: .21em; }
+  .brand-slash { color: #3d4c5b; }
+  .brand-sub { color: #5f6f80; white-space: nowrap; }
+  .glyph {
+    position: relative;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid rgba(115, 183, 255, .75);
+    border-radius: 50%;
+  }
+  .glyph::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(115, 183, 255, .35);
+    border-radius: 50%;
+  }
+  .glyph::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: -2px;
+    width: 1px;
+    height: 17px;
+    background: rgba(115, 183, 255, .7);
+    transform: rotate(45deg);
+  }
+  .topbar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #4f5f70;
+  }
+  .status-dot {
+    flex: none;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(115, 183, 255, .6);
+  }
+  .sep { color: #344250; }
+  .top-link { color: #9cc9f5; }
+  .top-link:hover { color: #d8ecff; }
+  .top-link:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  /* Study header --------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 382px;
+    gap: 38px;
+    align-items: start;
+    padding: 30px 0 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #8394a6;
+  }
+  .kicker::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), rgba(115, 183, 255, 0));
+  }
+  h1 {
+    margin: 14px 0 0;
+    font-size: clamp(38px, 4.5vw, 56px);
+    line-height: .99;
+    letter-spacing: -.045em;
+    font-weight: 600;
+    color: #f2f7fd;
+  }
+  .h1-dim { color: #7e91a5; }
+  .lede {
+    max-width: 72ch;
+    margin: 15px 0 0;
+    color: #a3b2c2;
+    font-size: 13.5px;
+    line-height: 1.68;
+  }
+  .lede b { color: #d3dfec; font-weight: 550; }
+  .study-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-top: 15px;
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .study-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #9cc8f0;
+    text-decoration: none;
+    border-bottom: 1px solid #28435c;
+    padding-bottom: 2px;
+  }
+  .study-links a:hover { color: #d7ecff; border-bottom-color: #5b8eb8; }
+  .study-links a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 18px;
+  }
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: #0a0f14;
+    color: #7f90a2;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .jump a:first-child { color: #cfe7ff; border-color: #315b8c; background: #0d1620; }
+  .jump a:hover { color: #d7e9f9; background: #111a23; border-color: #3b4e60; }
+  .jump a:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  .spec {
+    align-self: start;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: linear-gradient(180deg, #0c1218, #090e13);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, .28);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .spec-head b { color: var(--run); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 7px 12px 10px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 5px 0;
+    border-bottom: 1px solid #141d26;
+    font: 8.5px/1.4 var(--mono);
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt {
+    color: #526373;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: #c4d1df; text-align: right; overflow-wrap: anywhere; }
+  .spec-row dd b { color: var(--accent); font-weight: 500; }
+  .spec-note {
+    margin: 0;
+    padding: 9px 12px 11px;
+    border-top: 1px solid var(--line-soft);
+    color: #718193;
+    font-size: 9.5px;
+    line-height: 1.55;
+  }
+  .spec-note b { color: #b9c9da; font-weight: 500; }
+
+  /* Native source note --------------------------------------------------- */
+  .native {
+    margin-top: 18px;
+    padding: 13px 15px 12px;
+    border: 1px solid #1b2a36;
+    border-left: 2px solid #2f5878;
+    background: linear-gradient(180deg, #0b1218, #090e13);
+  }
+  .native-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .native-top b { color: #9fc9ee; font-weight: 500; letter-spacing: .12em; }
+  .native-top .sep { color: #344250; }
+  .native-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 18px;
+    margin-top: 10px;
+  }
+  .native-item { min-width: 0; }
+  .native-item h3 {
+    margin: 0 0 3px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: #76a4cc;
+  }
+  .native-item p {
+    margin: 0;
+    color: #8293a5;
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .native-item p code { font-size: 9px; }
+  .native-optin {
+    margin: 10px 0 0;
+    padding-top: 9px;
+    border-top: 1px solid #141d26;
+    color: #718193;
+    font: 9.5px/1.6 var(--mono);
+  }
+  .native-optin b { color: #b9c9da; font-weight: 500; }
+  .native-optin code { font-size: 9px; }
+
+  /* Study sections ------------------------------------------------------- */
+  .study { margin-top: 36px; scroll-margin-top: 18px; }
+  .study-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 24px;
+    align-items: end;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #18212b;
+  }
+  .study-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .study-num {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 6px;
+    border: 1px solid #315b8c;
+    border-radius: 2px;
+    background: #0d1620;
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .study-num.is-current { border-color: #4b3d25; background: #17130c; color: var(--run); }
+  .study-tag {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .study-tag.is-current { color: var(--run); }
+  .study-heading h2 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.16;
+    letter-spacing: -.022em;
+    font-weight: 550;
+    color: #edf5ff;
+  }
+  .study-what {
+    max-width: 84ch;
+    margin: 6px 0 0;
+    color: #8c9bac;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .study-what b { color: #c4d1df; font-weight: 500; }
+  .study-source {
+    min-width: 0;
+    text-align: right;
+    font: 8px/1.6 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    overflow-wrap: anywhere;
+  }
+  .study-source code { background: #101820; color: #9bb0c4; font-size: 8px; }
+
+  .stage {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    background: #090d12;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, .28);
+  }
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 34px;
+    padding: 6px 11px;
+    border-bottom: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .stage-title {
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #8293a5;
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 11px; background: #26333f; }
+  .stage-active {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--run);
+    white-space: nowrap;
+  }
+  .stage-hint {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+  }
+  .stage-spacer { flex: 1 1 8px; }
+  .stage-state {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .05em;
+    color: #718193;
+    white-space: nowrap;
+  }
+  .stage-tools { display: inline-flex; align-items: center; gap: 4px; }
+  .stage-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0d151d;
+    color: #a9cce9;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stage-btn:hover:not(:disabled) { background: #111c26; border-color: #3e5c74; color: #d7ecff; }
+  .stage-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .stage-btn:disabled { opacity: .38; cursor: default; }
+  .stage-canvas { padding: 10px; background: #090d12; }
+  .stage-feedback {
+    margin: 0;
+    padding: 7px 11px;
+    border-top: 1px solid #141d26;
+    color: #526373;
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .03em;
+  }
+  .stage-feedback.is-active { color: #7fa5c6; }
+
+  /* Mock shell ----------------------------------------------------------- */
+  .mock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 660px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 15px 9px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { flex: 1 1 300px; min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    margin-bottom: 3px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    border-radius: 2px;
+    background: #18140d;
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .status-pill.is-idle { border-color: #2b3540; background: #0c1116; color: #8394a8; }
+  .status-pill.is-idle i { animation: none; box-shadow: none; }
+  @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .head-provider, .head-id {
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin-top: 4px;
+    font: 8.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .head-cwd {
+    max-width: 245px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .model-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 8px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .model-button:hover { border-color: #3b5269; color: #d2e8fb; }
+  .model-button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .model-button .chev { color: #5c7288; }
+  .effort-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .effort-label {
+    color: #627182;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .effort-rail {
+    --effort-fill: 66.7%;
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(6, 25px);
+    height: 22px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #090d12;
+    overflow: hidden;
+    flex: none;
+  }
+  .effort-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--effort-fill, 0%);
+    background: linear-gradient(180deg, rgba(115, 183, 255, .2), rgba(115, 183, 255, .11));
+    pointer-events: none;
+    transition: width 130ms ease;
+  }
+  .effort-step {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7d8d9e;
+    font: 7.5px/1 var(--mono);
+    text-align: center;
+    cursor: pointer;
+  }
+  .effort-step + .effort-step::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: #1b242e;
+    pointer-events: none;
+  }
+  .effort-step:hover:not([aria-checked="true"]) { background: rgba(255, 255, 255, .05); color: #c3d6e9; }
+  .effort-step[aria-checked="true"] {
+    background: rgba(115, 183, 255, .2);
+    color: #f1f8ff;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .effort-step:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .effort-readout {
+    min-width: 38px;
+    color: #d7e6f5;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px 11px;
+    min-width: 0;
+    padding-top: 2px;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 2px; min-width: 36px; }
+  .stat-label {
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .stat-value { font: 9px/1.2 var(--mono); color: #d2e1f0; }
+  .stat-ring .stat-value { display: inline-flex; align-items: center; gap: 4px; }
+  .ring-svg { flex: none; }
+  .head-btn { height: 23px; padding: 0 8px; font-size: 8px; }
+
+  /* tasks trigger in header (04 / 05) */
+  .tasks-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 7px;
+    border: 1px solid #2b4155;
+    border-radius: 2px;
+    background: #0d1721;
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tasks-chip:hover { background: #111f2b; border-color: #3d6282; }
+  .tasks-chip:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .tasks-chip .tasks-label { color: #7f9cb6; text-transform: uppercase; letter-spacing: .1em; }
+  .tasks-chip .tasks-ratio { color: #e8f4ff; font-variant-numeric: tabular-nums; }
+  .ratio-ring { display: block; flex: none; }
+  .ratio-ring .ring-track { stroke: #26333f; }
+  .ratio-ring .ring-fill { stroke: var(--accent); }
+
+  /* Shell body ----------------------------------------------------------- */
+  .mock-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+  }
+  .mock-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+    outline: none;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .6); }
+  .mock-thread {
+    width: 100%;
+    max-width: 930px;
+    margin: 0 auto;
+    padding: 14px 20px 22px;
+  }
+
+  .tx { margin: 0 0 14px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font: 8px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx-time { color: #445363; letter-spacing: .04em; }
+  .tx p {
+    margin: 0 0 7px;
+    color: #c4d1df;
+    font-size: 12px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx p b { color: #eaf3fc; font-weight: 550; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 11px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-local { opacity: .92; }
+  .tx-local .tx-user-block { border-right-color: #3d6b52; }
+  .tx-local-badge {
+    padding: 1px 5px;
+    border: 1px solid #2b4a38;
+    border-radius: 2px;
+    background: #0b1a12;
+    color: var(--done);
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .caret {
+    display: inline-block;
+    width: 5px;
+    height: 11px;
+    margin-left: 2px;
+    vertical-align: -1px;
+    background: var(--run);
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* tool rows ------------------------------------------------------------ */
+  .tool-call {
+    margin: 4px 0 6px;
+    border: 1px solid var(--line);
+    border-left: 2px solid #46576a;
+    background: #0b1117;
+    min-width: 0;
+  }
+  .tool-call.is-create { border-left-color: var(--done); }
+  .tool-call.is-update { border-left-color: var(--run); }
+  .tool-call.is-open { border-color: #2b3d4d; }
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 27px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font: 9px/1.35 var(--mono);
+    color: #aebdcc;
+    cursor: pointer;
+  }
+  .tool-row:hover { background: #0f161e; }
+  .tool-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .tool-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #526373;
+  }
+  .tool-call.is-create .tool-dot { background: var(--done); box-shadow: 0 0 5px rgba(89, 201, 139, .4); }
+  .tool-call.is-update .tool-dot { background: var(--run); box-shadow: 0 0 5px rgba(229, 168, 75, .4); }
+  .tool-name { flex: none; color: #dbe7f3; }
+  .tool-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .tool-result {
+    flex: none;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .tool-chev {
+    flex: none;
+    width: 8px;
+    color: #526373;
+    transition: transform .12s ease;
+  }
+  .tool-row[aria-expanded="true"] .tool-chev { transform: rotate(90deg); }
+  .tool-detail {
+    padding: 6px 9px 8px;
+    border-top: 1px solid #141d26;
+    background: #090e13;
+  }
+  .tool-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-bottom: 4px;
+    font: 8px/1.45 var(--mono);
+    color: #627182;
+  }
+  .tool-line span { letter-spacing: .07em; text-transform: uppercase; }
+  .tool-line code { background: #101820; color: #a9cce9; font-size: 8px; overflow-wrap: anywhere; }
+  .tool-detail pre {
+    margin: 4px 0 0;
+    padding: 6px 7px;
+    border: 1px solid #16202a;
+    background: #080c10;
+    color: #b9cadb;
+    font: 8.5px/1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tool-note { margin: 5px 0 0; color: #617486; font: 8px/1.5 var(--mono); }
+
+  .tool-group {
+    margin: 5px 0 10px;
+    border: 1px solid var(--line);
+    background: #0b1117;
+  }
+  .tool-group > .tool-row { border-left: 2px solid #46576a; }
+  .group-events {
+    padding: 4px 8px 7px;
+    border-top: 1px solid #141d26;
+    background: #090e13;
+  }
+  .group-event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 7px;
+    padding: 3px 0;
+    border-bottom: 1px solid #101820;
+    font: 8px/1.45 var(--mono);
+    color: #718193;
+  }
+  .group-event:last-child { border-bottom: 0; }
+  .group-event b { color: #b9cadb; font-weight: 500; }
+  .group-event .g-id { color: #5f7183; }
+  .group-event .g-res { color: var(--done); }
+
+  /* minimap -------------------------------------------------------------- */
+  .mock-minimap {
+    flex: 0 0 54px;
+    width: 54px;
+    min-width: 0;
+    display: flex;
+    padding: 8px 7px 7px 2px;
+  }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-block {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+  }
+  .mm-block.is-user { left: auto; right: 5px; width: 72%; background: rgba(115, 183, 255, .3); }
+  .mm-block.is-assistant { width: 86%; background: rgba(229, 168, 75, .27); }
+  .mm-block.is-tool { left: 10px; right: 10px; min-height: 2px; background: rgba(89, 201, 139, .62); }
+  .mm-block.is-task { left: 7px; right: 7px; min-height: 3px; background: rgba(179, 156, 255, .55); }
+  .mm-window {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  /* footer --------------------------------------------------------------- */
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 8px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #c3d5e7; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-legend { display: flex; gap: 10px; overflow: hidden; }
+  .foot-legend .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .foot-legend b { color: #4f5e6e; font-weight: 400; }
+  .sw { width: 6px; height: 6px; border-radius: 1px; }
+  .sw-user { background: #73b7ff; }
+  .sw-assistant { background: #e5a84b; }
+  .sw-tool { background: #59c98b; }
+  .sw-task { background: #b39cff; }
+
+  /* composer ------------------------------------------------------------- */
+  .composer {
+    flex: none;
+    min-width: 0;
+    padding: 8px 13px 9px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+    font-family: var(--mono);
+  }
+  .composer-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .composer-label {
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .composer-state {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .composer-stop {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 23px;
+    padding: 0 7px;
+    border: 1px solid #3a2a2c;
+    border-radius: 2px;
+    background: #150f11;
+    color: #c98d8d;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .composer-stop:hover { background: #1d1315; border-color: #5b383c; color: #ffb0b0; }
+  .composer-stop:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .composer-stop .stop-sq { width: 6px; height: 6px; background: currentColor; }
+  .composer-attachments { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; min-width: 0; }
+  .attach-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .attach-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 260px;
+    padding: 3px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .attach-mark {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0e141b;
+    color: #627182;
+    font: 7px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .attach-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .attach-name {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 9px/1.25 var(--mono);
+  }
+  .attach-meta { color: #627182; font: 7.5px/1.25 var(--mono); }
+  .attach-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+  }
+  .attach-remove:hover { background: #1a1012; color: #ffb0b0; }
+  .attach-remove:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .composer-input {
+    width: 100%;
+    min-height: 44px;
+    max-height: 44px;
+    margin-top: 6px;
+    padding: 7px 9px;
+    resize: none;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    color: var(--text);
+    font: 11px/1.5 var(--mono);
+    outline: none;
+  }
+  .composer-input:focus-visible { border-color: var(--accent); }
+  .composer-input::placeholder { color: #526373; }
+  .composer-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 6px;
+  }
+  .composer-hint {
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .composer-meta { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 19px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    border-radius: 999px;
+    background: #0d141b;
+    color: #93a7ba;
+    font: 7.5px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .meta-chip b { color: #c4d1df; font-weight: 500; }
+  .composer-spacer { flex: 1; }
+  .composer-attach {
+    height: 25px;
+    padding: 0 8px;
+    font-size: 8px;
+  }
+  .composer-attach[aria-pressed="true"] {
+    background: #12202b;
+    border-color: #315b8c;
+    color: #cfe7ff;
+  }
+  .composer-send {
+    height: 25px;
+    min-width: 58px;
+    padding: 0 10px;
+    font-size: 8px;
+  }
+
+  /* shared task atoms ---------------------------------------------------- */
+  .ti {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    margin-top: 1px;
+  }
+  .ti svg { display: block; }
+  .ti-completed { border: 1px solid rgba(89, 201, 139, .55); background: rgba(89, 201, 139, .09); color: var(--done); }
+  .ti-in_progress { border: 1px solid rgba(229, 168, 75, .6); background: rgba(229, 168, 75, .08); }
+  .ti-in_progress::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    border-top-color: var(--run);
+    border-right-color: var(--run);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ti-pending { border: 1px dashed #536475; }
+  .ti-blocked { border: 0; background: transparent; color: #d0a45c; }
+  .ti-deleted { border: 1px solid #4b282c; background: #1b1113; color: var(--fail); }
+
+  .trow {
+    display: grid;
+    grid-template-columns: 15px minmax(0, 1fr) auto;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 6px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+  }
+  .trow:hover { background: #0f161e; }
+  .trow:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .trow[aria-pressed="true"] { border-color: #29425a; background: #0d1721; }
+  .trow.is-static { cursor: default; }
+  .trow.is-static:hover { background: transparent; }
+  .trow.is-deleted { opacity: .72; }
+  .trow-main { min-width: 0; }
+  .trow-subject {
+    display: block;
+    color: #c9d7e6;
+    font-size: 10.5px;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+  }
+  .trow.is-completed .trow-subject { color: #8293a5; }
+  .trow.is-deleted .trow-subject { color: #a07f83; text-decoration: line-through; text-decoration-color: #6f3f45; }
+  .trow.is-in_progress .trow-subject { color: #f0f6fe; }
+  .trow-active {
+    display: block;
+    margin-top: 1px;
+    color: #d7a75d;
+    font: 8.5px/1.45 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .trow-dep {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+    color: #8d7448;
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .02em;
+  }
+  .trow-dep svg { flex: none; }
+  .trow-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 1px;
+  }
+  .owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #718193;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .owner::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #526373;
+  }
+  .owner.is-agent { color: #b39cff; }
+  .owner.is-agent::before { background: #b39cff; box-shadow: 0 0 4px rgba(179, 156, 255, .5); }
+  .owner.is-you { color: #7fa7d3; }
+  .owner.is-you::before { background: #73b7ff; }
+  .task-id {
+    color: #455565;
+    font: 7px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .tally {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    font: 7.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .tally span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .tally b { color: #c4d1df; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tally .t-done::before,
+  .tally .t-active::before,
+  .tally .t-open::before,
+  .tally .t-blocked::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #526373;
+  }
+  .tally .t-done::before { background: var(--done); }
+  .tally .t-active::before { background: var(--run); }
+  .tally .t-open::before { background: #718193; }
+  .tally .t-blocked::before { background: #a07c43; }
+  .tally .t-deleted::before { background: var(--fail); }
+
+  .agent-nest {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    max-width: 360px;
+    margin-top: 4px;
+    padding: 4px 6px;
+    border-left: 1px solid rgba(179, 156, 255, .42);
+    background: rgba(179, 156, 255, .045);
+  }
+  .agent-nest-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    margin-top: 1px;
+    color: #b39cff;
+  }
+  .agent-nest-copy { min-width: 0; }
+  .agent-nest-copy b {
+    display: block;
+    color: #cbbcff;
+    font: 7.5px/1.4 var(--mono);
+    font-weight: 500;
+    letter-spacing: .02em;
+  }
+  .agent-nest-copy span {
+    display: block;
+    color: #7b718f;
+    font: 7px/1.4 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .agent-bars { flex: none; display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; margin-left: auto; padding-top: 2px; }
+  .agent-bars i { width: 2px; height: 4px; background: #b39cff; animation: bars .9s ease-in-out infinite; }
+  .agent-bars i:nth-child(2) { height: 7px; animation-delay: .12s; }
+  .agent-bars i:nth-child(3) { height: 5px; animation-delay: .24s; }
+  @keyframes bars { 0%, 100% { opacity: .25; transform: scaleY(.7); } 50% { opacity: 1; transform: scaleY(1); } }
+
+  .show-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #70859a;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .05em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .show-more:hover { background: #111a23; color: #c4d1df; }
+  .show-more:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .show-more .chev { flex: none; transition: transform .12s ease; }
+  .show-more[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+  /* 01 — right rail ------------------------------------------------------ */
+  .mock[data-rail="open"] .rail { flex-basis: 252px; width: 252px; }
+  .mock[data-rail="collapsed"] .rail { flex-basis: 43px; width: 43px; }
+  .rail {
+    flex: none;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--line);
+    background: #0a0f14;
+    transition: width .16s ease, flex-basis .16s ease;
+    overflow: hidden;
+    z-index: 5;
+  }
+  .rail-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 35px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #18212b;
+    background: #0b1117;
+  }
+  .rail-toggle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #7f90a2;
+    cursor: pointer;
+  }
+  .rail-toggle:hover { background: #111a23; color: #d7e9f9; }
+  .rail-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .rail-toggle svg { transition: transform .14s ease; }
+  .mock[data-rail="collapsed"] .rail-toggle svg { transform: rotate(180deg); }
+  .rail-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #8293a5;
+  }
+  .rail-count {
+    flex: none;
+    margin-left: auto;
+    color: #cfe7ff;
+    font: 8px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .rail-progress {
+    flex: none;
+    height: 2px;
+    background: #111a23;
+    overflow: hidden;
+  }
+  .rail-progress i { display: block; height: 100%; background: linear-gradient(90deg, #3d7aa8, #73b7ff); transition: width .2s ease; }
+  .rail-full {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .rail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 5px 4px 7px;
+  }
+  .rail-group + .rail-group { margin-top: 5px; padding-top: 5px; border-top: 1px solid #141d26; }
+  .rail-group-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 3px 4px;
+    border: 0;
+    background: transparent;
+    color: #627182;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rail-group-head:hover { color: #9cb0c3; }
+  .rail-group-head.is-static { cursor: default; }
+  .rail-group-head.is-static:hover { color: #627182; }
+  .rail-group-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .rail-group-head b { color: #8c9bac; font-weight: 500; }
+  .rail-group-head .chev { margin-left: auto; flex: none; transition: transform .12s ease; }
+  .rail-group-head[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+  .rail-detail {
+    flex: none;
+    max-height: 136px;
+    overflow-y: auto;
+    padding: 7px 9px 8px;
+    border-top: 1px solid #1b2530;
+    background: #0b1117;
+  }
+  .rail-detail-kicker {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .rail-detail-subject { margin-top: 2px; color: #c9d7e6; font-size: 9.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .rail-detail-rows { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font: 7.5px/1.45 var(--mono); color: #627182; }
+  .rail-detail-rows b { color: #a9bacb; font-weight: 500; }
+  .rail-detail-active { margin-top: 3px; color: #c99a52; font: 7.5px/1.45 var(--mono); overflow-wrap: anywhere; }
+  .rail-deleted { flex: none; padding: 4px 6px 6px; border-top: 1px solid #141d26; }
+  .rail-mini {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 4px;
+  }
+  .mock[data-rail="collapsed"] .rail-full { display: none; }
+  .mock[data-rail="collapsed"] .rail-mini { display: flex; }
+  .mock[data-rail="collapsed"] .rail-title,
+  .mock[data-rail="collapsed"] .rail-count { display: none; }
+  .mock[data-rail="collapsed"] .rail-head { justify-content: center; padding-left: 0; padding-right: 0; }
+  .mini-count {
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .02em;
+    writing-mode: vertical-rl;
+  }
+  .mini-dots { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+  .mini-dots i { width: 5px; height: 5px; border-radius: 50%; background: #526373; }
+  .mini-dots .d-done { background: var(--done); }
+  .mini-dots .d-active { background: var(--run); }
+  .mini-dots .d-blocked { background: #a07c43; }
+
+  /* 02 — inline plan ----------------------------------------------------- */
+  .plan-card {
+    margin: 11px 0 13px;
+    border: 1px solid #263441;
+    background: linear-gradient(180deg, #0c131a, #0a0f14);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+    min-width: 0;
+  }
+  .plan-card-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid #1d2833;
+    background: #0c131a;
+  }
+  .plan-card-head.is-collapsed { border-bottom: 0; }
+  .plan-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 33px;
+    padding: 6px 9px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .plan-toggle:hover { background: #101820; }
+  .plan-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .plan-kicker {
+    flex: none;
+    color: #8293a5;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .plan-ratio {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #2b4155;
+    border-radius: 2px;
+    background: #0b1721;
+    color: #cfe7ff;
+    font: 7.5px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-live {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c99a52;
+    font: 8px/1.3 var(--mono);
+  }
+  .plan-live i {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: var(--run);
+    vertical-align: 1px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .plan-chev { flex: none; width: 10px; color: #526373; transition: transform .12s ease; }
+  .plan-toggle[aria-expanded="false"] .plan-chev { transform: rotate(-90deg); }
+  .plan-body { padding: 4px 5px 6px; }
+  .plan-body .trow { padding: 4px 5px; }
+  .plan-group + .plan-group { border-top: 1px solid #141d26; }
+  .plan-group-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 22px;
+    padding: 2px 5px;
+    border: 0;
+    background: transparent;
+    color: #627182;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+  }
+  .plan-group-head:hover { color: #9cb0c3; }
+  .plan-group-head.is-static { cursor: default; }
+  .plan-group-head.is-static:hover { color: #627182; }
+  .plan-group-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .plan-group-head b { color: #93a7ba; font-weight: 500; }
+  .plan-group-head .chev { margin-left: auto; flex: none; transition: transform .12s ease; }
+  .plan-group-head[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+
+  /* 03 — composer strip -------------------------------------------------- */
+  .composer-plan-wrap {
+    position: relative;
+    flex: none;
+    padding: 6px 12px 6px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+  }
+  .plan-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    height: 28px;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #0d141b;
+    color: #a9bacb;
+    text-align: left;
+    cursor: pointer;
+  }
+  .plan-strip:hover { background: #101a23; border-color: #34495c; }
+  .plan-strip:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .strip-ratio {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #e8f4ff;
+    font: 8px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .strip-sep { flex: none; width: 1px; height: 10px; background: #26333f; }
+  .strip-active {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c99a52;
+    font: 8px/1.3 var(--mono);
+  }
+  .strip-owner {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #9f8ed0;
+    font: 7px/1.3 var(--mono);
+    white-space: nowrap;
+  }
+  .strip-owner::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #b39cff; }
+  .strip-chev { flex: none; width: 10px; margin-left: 1px; color: #526373; opacity: .65; transition: opacity .12s ease, transform .12s ease; }
+  .plan-strip:hover .strip-chev { opacity: 1; }
+  .plan-strip[aria-expanded="true"] .strip-chev { transform: rotate(180deg); opacity: 1; }
+  .plan-pop {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: 40px;
+    width: min(930px, calc(100% - 24px));
+    transform: translateX(-50%);
+    z-index: 14;
+    max-height: 340px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #2b3d4d;
+    background: #0b1117;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, .55);
+  }
+  .plan-pop[hidden] { display: none !important; }
+  .pop-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #1b2530;
+    background: #0b1117;
+  }
+  .pop-title {
+    min-width: 0;
+    color: #8293a5;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pop-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #7f90a2;
+    font: 12px/1 var(--mono);
+    cursor: pointer;
+  }
+  .pop-close:hover { background: #1a1012; color: #ffb0b0; }
+  .pop-close:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .pop-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px 5px 6px;
+  }
+  .pop-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-top: 1px solid #1b2530;
+    color: #627182;
+    font: 7.5px/1.4 var(--mono);
+  }
+  .pop-foot a { color: #8fbbe2; text-decoration: none; }
+  .pop-foot a:hover { color: #d6ecff; text-decoration: underline; text-underline-offset: 2px; }
+  .pop-foot a:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  /* 04 — header popover -------------------------------------------------- */
+  .task-pop {
+    position: absolute;
+    top: 6px;
+    right: 9px;
+    z-index: 15;
+    width: min(312px, calc(100% - 18px));
+    max-height: calc(100% - 156px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #2b3d4d;
+    background: #0b1117;
+    box-shadow: 0 22px 50px rgba(0, 0, 0, .58);
+  }
+  .task-pop[hidden] { display: none !important; }
+  .task-pop .pop-scroll { padding: 5px 6px 7px; }
+  .pop-detail {
+    flex: none;
+    max-height: 104px;
+    overflow-y: auto;
+    padding: 6px 9px 7px;
+    border-top: 1px solid #1b2530;
+    background: #0a0f14;
+  }
+  .pop-detail .rail-detail-subject { font-size: 9px; }
+
+  /* 05 — full task view -------------------------------------------------- */
+  .tv {
+    position: absolute;
+    inset: 0;
+    z-index: 18;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #080c10;
+  }
+  .tv[hidden] { display: none !important; }
+  .tv-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 9px;
+    padding: 7px 11px;
+    border-bottom: 1px solid #26333f;
+    background: #0b1117;
+  }
+  .tv-title {
+    color: #8293a5;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tv-count { color: #cfe7ff; font: 8px/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tv-spacer { flex: 1; }
+  .tv-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+  .tv-list {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 5px;
+    border-right: 1px solid #1b2530;
+    background: #090e13;
+  }
+  .tv-list-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 4px 5px;
+    color: #627182;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .tv-list-head .show-more { margin-left: auto; }
+  .tv-detail {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 12px;
+  }
+  .tv-empty { color: #627182; font: 9px/1.6 var(--mono); }
+  .tv-eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    color: #627182;
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .tv-eyebrow .task-id { font-size: 7.5px; }
+  .tv-subject {
+    margin: 6px 0 0;
+    color: #edf5ff;
+    font-size: 16px;
+    line-height: 1.35;
+    font-weight: 550;
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+  }
+  .tv-active { margin: 4px 0 0; color: #c99a52; font: 9px/1.5 var(--mono); overflow-wrap: anywhere; }
+  .tv-desc { margin: 6px 0 0; color: #8c9bac; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+  .tv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
+    margin-top: 10px;
+  }
+  .tv-field { min-width: 0; }
+  .tv-label {
+    display: block;
+    color: #526373;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+  }
+  .tv-value { display: block; margin-top: 1px; color: #c4d1df; font: 8.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+  .dep-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .dep-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 19px;
+    padding: 0 5px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0c151d;
+    color: #9fc3e2;
+    font: 7.5px/1 var(--mono);
+    cursor: pointer;
+  }
+  .dep-chip:hover { border-color: #3d6282; color: #d6ecff; }
+  .dep-chip:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .dep-none { color: #526373; font: 8px/1.5 var(--mono); }
+  .tv-payload {
+    margin: 9px 0 0;
+    padding: 7px 8px;
+    border: 1px solid #16202a;
+    background: #080c10;
+    color: #b9cadb;
+    font: 8px/1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tv-raw {
+    flex: none;
+    border-top: 1px solid #26333f;
+    background: #0a0f14;
+    padding: 5px 8px 6px;
+    min-width: 0;
+  }
+  .tv-raw-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    color: #627182;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .tv-raw-head b { color: #8c9bac; font-weight: 500; }
+  .tv-events {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 3px;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .event-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 21px;
+    padding: 0 6px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #0b1117;
+    color: #718193;
+    font: 7px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .event-chip:hover { background: #101820; color: #c4d1df; border-color: #34495c; }
+  .event-chip:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .event-chip.is-create { border-left: 2px solid var(--done); }
+  .event-chip.is-update { border-left: 2px solid var(--run); }
+  .event-chip[aria-pressed="true"] { border-color: #3d6282; background: #0d1721; color: #d6ecff; }
+  .event-chip b { color: #a9bacb; font-weight: 500; }
+  .event-chip .ev-res { color: #4f6b59; }
+  .tv-inline-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 23px;
+    padding: 0 7px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0d151d;
+    color: #9fc3e2;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tv-inline-open:hover { background: #111c26; border-color: #3e5c74; color: #d6ecff; }
+  .tv-inline-open:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  /* Recommendation ------------------------------------------------------- */
+  .recommend { margin-top: 40px; scroll-margin-top: 18px; }
+  .rec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #18212b;
+  }
+  .rec-kicker {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--run);
+  }
+  .rec-head h2 {
+    margin: 6px 0 0;
+    font-size: 26px;
+    line-height: 1.15;
+    letter-spacing: -.03em;
+    font-weight: 560;
+    color: #f0f7ff;
+  }
+  .rec-verdict {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 8px;
+    border: 1px solid #315b8c;
+    border-radius: 2px;
+    background: #0d1620;
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 382px;
+    gap: 28px;
+    align-items: start;
+    padding-top: 16px;
+  }
+  .rec-copy { min-width: 0; }
+  .rec-copy p {
+    max-width: 80ch;
+    margin: 0 0 10px;
+    color: #a3b2c2;
+    font-size: 13px;
+    line-height: 1.68;
+  }
+  .rec-copy p b { color: #e0ebf6; font-weight: 550; }
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 20px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rec-list li {
+    position: relative;
+    min-width: 0;
+    padding-left: 14px;
+    color: #8c9bac;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .rec-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #4f7ea8;
+    font: 9px/1.85 var(--mono);
+  }
+  .rec-list b { color: #c4d1df; font-weight: 500; }
+  .rec-card {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1218, #090e13);
+  }
+  .rec-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-bottom: 1px solid #1b2530;
+    color: #627182;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .rec-card-head b { color: var(--accent); font-weight: 500; letter-spacing: .06em; }
+  .rec-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 11px;
+    border-bottom: 1px solid #141d26;
+  }
+  .rec-row:last-child { border-bottom: 0; }
+  .rec-row-num { font: 8px/1.4 var(--mono); color: #4f6072; }
+  .rec-row-name { min-width: 0; color: #b9c9da; font-size: 10px; line-height: 1.45; }
+  .rec-row-name b { display: block; color: #e0ebf6; font-weight: 550; font-size: 11px; }
+  .rec-row-name span { color: #718193; font-size: 9.5px; }
+  .rec-row-tag {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .rec-row.is-pick { background: #0b1721; }
+  .rec-row.is-pick .rec-row-tag { color: var(--done); }
+  .rec-row.is-hold .rec-row-tag { color: #8c7048; }
+
+  /* Footer --------------------------------------------------------------- */
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-top: 30px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .foot-note {
+    max-width: 72ch;
+    margin: 0;
+    color: var(--faint);
+    font: 10px/1.7 var(--mono);
+  }
+  .foot-note a { color: #9cc9f5; text-decoration: underline; text-underline-offset: 2px; }
+  .foot-note a:hover { color: #d8ecff; }
+  .foot-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    color: #4b5b6c;
+    font: 8px/1.7 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .native-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1040px) {
+    .study-head { grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; }
+    .rec-grid { grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; }
+  }
+  @media (max-width: 900px) {
+    .study-head { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .spec { max-width: 590px; }
+    .study-heading { grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; }
+    .rec-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .rec-card { max-width: 640px; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 20px 20px 44px; }
+    .study-heading { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .study-source { text-align: left; }
+    .mock-head { flex-wrap: wrap; }
+    .head-main { flex-basis: 100%; }
+    .head-stats {
+      width: 100%;
+      justify-content: flex-start;
+      padding-top: 7px;
+      margin-top: 2px;
+      border-top: 1px solid #121a22;
+    }
+    .mock[data-rail="open"] .rail {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: var(--rail-bottom, 0px);
+      width: min(258px, calc(100% - 48px));
+      flex-basis: auto;
+      box-shadow: -16px 0 36px rgba(0, 0, 0, .5);
+    }
+    .mock[data-rail="collapsed"] .rail {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: var(--rail-bottom, 0px);
+      width: 0;
+      flex-basis: auto;
+      border-left: 0;
+    }
+    .mock[data-rail="collapsed"] .rail-mini { display: none; }
+    .rail-detail { max-height: 96px; }
+    .tv-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(88px, 132px) minmax(0, 1fr); }
+    .tv-list { border-right: 0; border-bottom: 1px solid #1b2530; }
+    .tv-subject { font-size: 14px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 16px 16px 38px; }
+    h1 { font-size: 38px; }
+    .lede { font-size: 12.5px; }
+    .native-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .stage-bar { gap: 5px 8px; }
+    .stage-hint { display: none; }
+    .stage-canvas { padding: 7px; }
+    .mock { height: 620px; }
+    .mock-head { padding: 9px 11px 8px; }
+    .head-title { font-size: 14px; }
+    .head-cwd { max-width: 180px; }
+    .head-stat { min-width: 32px; }
+    .mock-thread { padding: 12px 12px 18px; }
+    .mock-minimap { flex-basis: 38px; width: 38px; padding-right: 5px; }
+    .mock-foot { padding: 0 10px; gap: 6px; }
+    .foot-legend { display: none; }
+    .composer { padding: 7px 10px 8px; }
+    .composer-hint { display: none; }
+    .composer-meta { display: none; }
+    .plan-card-head { top: 0; }
+    .rail-detail { max-height: 118px; }
+    .task-pop { top: 5px; right: 7px; width: calc(100% - 14px); }
+    .tv-head { padding: 6px 9px; }
+    .tv-detail { padding: 8px 9px 10px; }
+    .tv-grid { grid-template-columns: minmax(0, 1fr); }
+    .tv-raw { padding: 4px 7px 5px; }
+    .rec-list { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .topbar-meta { font-size: 7.5px; }
+    .brand-sub { display: none; }
+    .stage-state { white-space: normal; }
+    .stage-divider { display: none; }
+    .head-provider, .head-id { display: none; }
+    .head-sub { font-size: 8px; }
+    .head-cwd { max-width: 100%; flex-basis: 100%; }
+    .effort-rail { grid-template-columns: repeat(6, 23px); }
+    .effort-readout { display: none; }
+    .head-stats { gap: 4px 9px; }
+    .stat-label { font-size: 6.5px; }
+    .stat-value { font-size: 8.5px; }
+    .composer-state { flex-basis: 100%; }
+    .plan-strip { gap: 5px; padding: 0 6px; }
+    .strip-owner { display: none; }
+    .plan-pop { left: 7px; right: 7px; width: auto; transform: none; bottom: 38px; max-height: 250px; }
+    .tv-body { grid-template-rows: minmax(74px, 110px) minmax(0, 1fr); }
+    .tv-head .tv-title { display: none; }
+    .event-chip { height: 20px; padding: 0 5px; }
+    .rec-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .rec-head h2 { font-size: 22px; }
+    .rec-row { grid-template-columns: 22px minmax(0, 1fr); }
+    .rec-row-tag { grid-column: 2; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — topbar, hero, sticky nav, headings, stage, rec, foot.
+     ========================================================================== */
+  .topbar { border-bottom-color: var(--chrome-rule-soft); }
+  .brandline { color: var(--chrome-faint); }
+  .brand-word { color: var(--chrome-ink-soft); }
+  .brand-slash { color: var(--chrome-rule-strong); }
+  .brand-sub { color: var(--chrome-faint); }
+  .glyph { border-color: var(--chrome-accent); }
+  .glyph::before { border-color: rgba(42, 98, 143, .35); }
+  .glyph::after { background: rgba(42, 98, 143, .7); }
+  .topbar-meta { color: var(--chrome-faint); }
+  .status-dot { background: var(--chrome-accent); box-shadow: 0 0 0 3px rgba(42, 98, 143, .12); }
+  .sep { color: var(--chrome-rule-strong); }
+  .top-link { color: var(--chrome-accent); }
+  .top-link:hover { color: var(--chrome-ink); }
+  .top-link:focus-visible { outline-color: var(--chrome-accent); }
+
+  .study-head { border-bottom-color: var(--chrome-rule); }
+  .kicker { color: var(--chrome-amber); }
+  .kicker::before { background: linear-gradient(90deg, var(--chrome-accent), rgba(42, 98, 143, 0)); }
+  h1 { color: var(--chrome-ink); }
+  .h1-dim { color: var(--chrome-muted); }
+  .lede { color: var(--chrome-muted); }
+  .lede b { color: var(--chrome-ink-soft); }
+  .study-links { color: var(--chrome-faint); }
+  .study-links a { color: var(--chrome-accent); border-bottom-color: var(--chrome-rule-strong); }
+  .study-links a:hover { color: var(--chrome-ink); border-bottom-color: var(--chrome-ink); }
+  .study-links a:focus-visible { outline-color: var(--chrome-accent); }
+
+  /* Sticky study nav — paper bar, wrapping items, direct child of .page. */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 0;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+  }
+  .jump a {
+    flex: 1 1 100px;
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    border-radius: 0;
+    background: transparent;
+    color: var(--chrome-faint);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .jump a:first-child { color: var(--chrome-amber); border-color: var(--chrome-rule-soft); background: transparent; }
+  .jump a:last-child { border-right: 0; }
+  .jump a:hover { color: var(--chrome-ink); background: var(--chrome-paper-raised); border-color: var(--chrome-rule-soft); }
+  .jump a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -1px; }
+
+  .spec {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head { border-bottom-color: var(--chrome-rule); color: var(--chrome-faint); }
+  .spec-head b { color: var(--chrome-amber); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .spec-row dt { color: var(--chrome-faint); }
+  .spec-row dd { color: var(--chrome-ink-soft); }
+  .spec-row dd b { color: var(--chrome-accent); }
+  .spec-note { border-top-color: var(--chrome-rule-soft); color: var(--chrome-muted); }
+  .spec-note b { color: var(--chrome-ink-soft); }
+
+  .native {
+    border-color: var(--chrome-rule);
+    border-left-color: var(--chrome-accent);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-soft));
+  }
+  .native-top { color: var(--chrome-faint); }
+  .native-top b { color: var(--chrome-accent); }
+  .native-top .sep { color: var(--chrome-rule-strong); }
+  .native-item h3 { color: var(--chrome-accent); }
+  .native-item p { color: var(--chrome-muted); }
+  .native-optin { border-top-color: var(--chrome-rule-soft); color: var(--chrome-muted); }
+  .native-optin b { color: var(--chrome-ink-soft); }
+
+  .study { scroll-margin-top: 52px; }
+  .study-heading { border-bottom-color: var(--chrome-rule); }
+  .study-num {
+    border-color: #a9c3d6;
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+  }
+  .study-num.is-current { border-color: #d8c39d; background: #f3ead8; color: var(--chrome-amber); }
+  .study-tag { color: var(--chrome-faint); }
+  .study-tag.is-current { color: var(--chrome-amber); }
+  .study-heading h2 { color: var(--chrome-ink); }
+  .study-what { color: var(--chrome-muted); }
+  .study-what b { color: var(--chrome-ink-soft); }
+  .study-source { color: var(--chrome-faint); }
+  .study-source code { background: #e7e0d3; color: #3a342b; }
+
+  .stage {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-bar { border-bottom-color: var(--chrome-rule); background: var(--chrome-paper-raised); }
+  .stage-title { color: var(--chrome-ink-soft); }
+  .stage-divider { background: var(--chrome-rule); }
+  .stage-active { color: var(--chrome-amber); }
+  .stage-hint { color: var(--chrome-faint); }
+  .stage-state { color: var(--chrome-muted); }
+  .stage-btn { border-color: var(--chrome-rule-strong); background: var(--chrome-paper-soft); color: var(--chrome-accent); }
+  .stage-btn:hover:not(:disabled) { background: var(--chrome-paper-deep); border-color: #a99e8c; color: var(--chrome-ink); }
+  .stage-btn:focus-visible { outline-color: var(--chrome-accent); }
+  .stage-canvas {
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+  }
+  .stage-feedback { border-top-color: var(--chrome-rule-soft); color: var(--chrome-faint); }
+  .stage-feedback.is-active { color: var(--chrome-accent); }
+
+  .recommend { scroll-margin-top: 52px; }
+  .rec-head { border-bottom-color: var(--chrome-rule); }
+  .rec-kicker { color: var(--chrome-amber); }
+  .rec-head h2 { color: var(--chrome-ink); }
+  .rec-verdict { border-color: #a9c3d6; background: var(--chrome-accent-soft); color: var(--chrome-accent); }
+  .rec-copy p { color: var(--chrome-muted); }
+  .rec-copy p b { color: var(--chrome-ink-soft); }
+  .rec-list li { color: var(--chrome-muted); }
+  .rec-list li::before { color: var(--chrome-accent); }
+  .rec-list b { color: var(--chrome-ink-soft); }
+  .rec-card { border-color: var(--chrome-rule); background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised)); }
+  .rec-card-head { border-bottom-color: var(--chrome-rule); color: var(--chrome-faint); }
+  .rec-card-head b { color: var(--chrome-accent); }
+  .rec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .rec-row-num { color: var(--chrome-faint); }
+  .rec-row-name { color: var(--chrome-muted); }
+  .rec-row-name b { color: var(--chrome-ink); }
+  .rec-row-name span { color: var(--chrome-faint); }
+  .rec-row-tag { color: var(--chrome-faint); }
+  .rec-row.is-pick { background: var(--chrome-accent-soft); }
+  .rec-row.is-pick .rec-row-tag { color: var(--chrome-done); }
+  .rec-row.is-hold .rec-row-tag { color: var(--chrome-amber); }
+
+  .foot { border-top-color: var(--chrome-rule); }
+  .foot-note { color: var(--chrome-faint); }
+  .foot-note a { color: var(--chrome-accent); }
+  .foot-note a:hover { color: var(--chrome-ink); }
+  .foot-meta { color: var(--chrome-faint); }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten. App tokens live only on .mock.
+     ========================================================================== */
+  .mock {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-panel-2: #0f161e;
+    --app-line: #1d2833;
+    --app-line-soft: #141d26;
+    --app-line-strong: #2d3a48;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --bg: var(--app-bg);
+    --panel: var(--app-panel);
+    --panel-2: var(--app-panel-2);
+    --line: var(--app-line);
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --text: var(--app-text);
+    --text-2: var(--app-text-2);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+    --queued: #8394a8;
+    color-scheme: dark;
+    color: var(--text);
+    scrollbar-color: #2b3745 transparent;
+  }
+  .mock ::selection { background: #274763; color: var(--text); }
+  .mock * { scrollbar-color: #2b3745 transparent; }
+  .mock code { background: #18212b; color: #d4e4f4; }
+  .mock ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .mock ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  @media (max-width: 780px) {
+    .study { scroll-margin-top: 78px; }
+    .recommend { scroll-margin-top: 78px; }
+  }
+  @media (max-width: 620px) {
+    .jump a { flex-basis: 100px; padding: 9px 10px; font-size: 7px; }
+    .study { scroll-margin-top: 66px; }
+    .recommend { scroll-margin-top: 66px; }
+  }
+  @media (max-width: 480px) {
+    .jump a { flex-basis: 96px; padding: 8px 9px; font-size: 6.5px; }
+    .study { scroll-margin-top: 62px; }
+    .recommend { scroll-margin-top: 62px; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+  <div class="topbar">
+    <div class="brandline">
+      <span class="glyph" aria-hidden="true"></span>
+      <span class="brand-word">skein</span>
+      <span class="brand-slash" aria-hidden="true">/</span>
+      <span class="brand-sub">speedrun · task list</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>local · no network</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="top-link" href="proto-speedrun-2026-12-03.html">speedrun 2026-12-03</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="top-link" href="index.html">all prototypes →</a>
+    </div>
+  </div>
+
+  <header class="study-head">
+    <div>
+      <div class="kicker">SPEEDRUN · 2026-12-03</div>
+      <h1>Task list,<br><span class="h1-dim">six ways.</span></h1>
+      <p class="lede">
+        Claude Code keeps a working plan in ordinary task tools. Skein has no surface for it yet, so
+        <code>TaskCreate</code> and <code>TaskUpdate</code> scroll past as transcript rows. Six placements
+        for the same six-step plan, from a persistent right rail to a full task view with the raw events
+        that drive it.
+      </p>
+      <div class="study-links">
+        <a href="proto-speedrun-2026-12-03.html">← speedrun index</a>
+        <a href="index.html">all prototypes →</a>
+        <span>live 1× mock · file://</span>
+      </div>
+    </div>
+
+    <aside class="spec" aria-label="Study specification">
+      <div class="spec-head"><span>study card</span><b>06 states</b></div>
+      <div class="spec-body">
+        <dl class="spec-row"><dt>source</dt><dd>TaskCreate · TaskUpdate</dd></dl>
+        <dl class="spec-row"><dt>join</dt><dd>tool_use_result.task.id</dd></dl>
+        <dl class="spec-row"><dt>resync</dt><dd>TaskList · TaskGet</dd></dl>
+        <dl class="spec-row"><dt>status</dt><dd>pending · in progress · completed · deleted</dd></dl>
+        <dl class="spec-row"><dt>mocks</dt><dd>6 shells · local only</dd></dl>
+        <dl class="spec-row"><dt>network</dt><dd><b>none</b></dd></dl>
+      </div>
+      <p class="spec-note">
+        This is Claude’s plan, <b>not a user-editable checklist</b>. There are no checkboxes to tick
+        and no reorder controls. The study renders what the tool stream already says.
+      </p>
+    </aside>
+  </header>
+
+  <!-- STICKY STUDY NAV — direct child of .page so it stays over the studies. -->
+  <nav class="jump" aria-label="Sections">
+    <a href="#current">00 current</a>
+    <a href="#v01">01 rail</a>
+    <a href="#v02">02 inline</a>
+    <a href="#v03">03 composer</a>
+    <a href="#v04">04 header</a>
+    <a href="#v05">05 full view</a>
+    <a href="#recommendation">recommendation</a>
+  </nav>
+
+  <section class="native" aria-labelledby="native-title">
+    <div class="native-top" id="native-title">
+      <b>native · not MCP</b>
+      <span class="sep" aria-hidden="true">/</span>
+      <span>the model’s own task tools, already in the message stream</span>
+    </div>
+    <div class="native-grid">
+      <div class="native-item">
+        <h3>Input is the plan</h3>
+        <p><code>TaskCreate</code> carries <code>subject</code>, <code>description</code> and optional <code>activeForm</code>. The assigned id is not in the input.</p>
+      </div>
+      <div class="native-item">
+        <h3>Id arrives in the result</h3>
+        <p>The paired <code>tool_result</code> returns <code>tool_use_result.task.id</code>. The UI joins create to id on <code>tool_use_id</code>.</p>
+      </div>
+      <div class="native-item">
+        <h3>Updates are patches</h3>
+        <p><code>TaskUpdate</code> changes <code>status</code>, <code>subject</code>, <code>description</code>, <code>owner</code>, <code>addBlockedBy</code> and <code>addBlocks</code>. <code>TaskList</code> / <code>TaskGet</code> resync after a gap.</p>
+      </div>
+      <div class="native-item">
+        <h3>Not the <code>/tasks</code> view</h3>
+        <p><code>/tasks</code> is the background shell and subagent view. This checklist answers "what is Claude planning?" - it is not a process list.</p>
+      </div>
+    </div>
+    <p class="native-optin">
+      <b>Model opt-in.</b> The tools are on by default for Opus 4.7, Sonnet 4.6, Haiku 4.5 and earlier.
+      Newer or unknown models need <code>CLAUDE_CODE_ENABLE_TODO_TOOLS=1</code> or
+      <code>--allowedTools TaskCreate</code>. No MCP server is involved in Claude’s own checklist.
+    </p>
+  </section>
+
+  <!-- 00 · current behavior ------------------------------------------------ -->
+  <section class="study" id="current" aria-labelledby="current-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num is-current">00</span>
+          <span class="study-tag is-current">current behavior</span>
+        </div>
+        <h2 id="current-title">The tools run. The plan scrolls.</h2>
+        <p class="study-what">
+          No checklist exists in Skein today. <b>TaskCreate</b> and <b>TaskUpdate</b> are ordinary
+          transcript tool rows: readable one at a time, invisible as a plan, and gone once they scroll.
+        </p>
+      </div>
+      <div class="study-source">
+        Baseline · no task UI<br>
+        Expand a row for input and paired result.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="current">
+      <header class="stage-bar">
+        <span class="stage-title">00 · current shell</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-active">CURRENT BEHAVIOR · no checklist yet</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>7 creates · 6 updates · no aggregate</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="current" data-rail="open" aria-label="Current session with task tool calls as ordinary transcript rows"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Task calls are ordinary tool rows; nothing above remembers the plan.</p>
+    </div>
+  </section>
+
+  <!-- 01 · right rail ------------------------------------------------------ -->
+  <section class="study" id="v01" aria-labelledby="v01-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">01</span>
+          <span class="study-tag">placement · right rail</span>
+        </div>
+        <h2 id="v01-title">The plan, parked on the right.</h2>
+        <p class="study-what">
+          A persistent rail with counts, grouped states, owners and the nested subagent. What it tests:
+          whether the plan earns <b>250 px of permanent width</b> and how it collapses when it does not.
+        </p>
+      </div>
+      <div class="study-source">
+        Collapse keeps the count visible.<br>
+        Row selection opens owner and dependencies.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v01">
+      <header class="stage-bar">
+        <span class="stage-title">01 · right-side task rail</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">persistent · collapsible · drawer below 760 px</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 done · 1 active · 4 pending</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v01" data-rail="open" aria-label="Session with a persistent right-side task rail"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Rail state is local. Select a row to inspect owner and dependencies.</p>
+    </div>
+  </section>
+
+  <!-- 02 · inline plan ----------------------------------------------------- -->
+  <section class="study" id="v02" aria-labelledby="v02-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">02</span>
+          <span class="study-tag">placement · inline transcript</span>
+        </div>
+        <h2 id="v02-title">A plan card that stays where the work is.</h2>
+        <p class="study-what">
+          Collapsible, with a sticky header, status icons, the current <b>activeForm</b> and completed
+          items folded away. What it tests: <b>updates in place</b> — the card is the same object as
+          the turn advances, not a new message.
+        </p>
+      </div>
+      <div class="study-source">
+        Sticky header inside the transcript.<br>
+        “Next update” applies a synthetic TaskUpdate.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v02">
+      <header class="stage-bar">
+        <span class="stage-title">02 · inline transcript plan card</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-tools">
+          <button type="button" class="stage-btn" data-advance>next TaskUpdate →</button>
+          <button type="button" class="stage-btn" data-reset>reset</button>
+        </span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 done · 1 active · 4 pending</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v02" data-rail="open" aria-label="Session with an inline, collapsible task plan card"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Advance applies the next local TaskUpdate; no model call.</p>
+    </div>
+  </section>
+
+  <!-- 03 · composer strip -------------------------------------------------- -->
+  <section class="study" id="v03" aria-labelledby="v03-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">03</span>
+          <span class="study-tag">placement · above composer</span>
+        </div>
+        <h2 id="v03-title">A glance above the composer.</h2>
+        <p class="study-what">
+          A compact strip with a progress ratio and the current activeForm, expanding to the full list
+          in place. What it tests: the plan as <b>a glance, not a destination</b> — and a hover reveal
+          that does not move the strip by a pixel.
+        </p>
+      </div>
+      <div class="study-source">
+        Open list overlays the transcript.<br>
+        Strip height is fixed at 28 px.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v03">
+      <header class="stage-bar">
+        <span class="stage-title">03 · composer-adjacent checklist</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">fixed strip · overlay expansion · no reflow</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1/6 · 1 active · 3 blocked</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v03" data-rail="open" aria-label="Session with a compact task strip above the composer"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Strip and popover are local. Hover reveals never move the row.</p>
+    </div>
+  </section>
+
+  <!-- 04 · header popover -------------------------------------------------- -->
+  <section class="study" id="v04" aria-labelledby="v04-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">04</span>
+          <span class="study-tag">placement · session header</span>
+        </div>
+        <h2 id="v04-title">A count in the header, a list on demand.</h2>
+        <p class="study-what">
+          One small affordance beside the stats with a progress ring and count, opening a popover with
+          the list, owners and states. What it tests: <b>always available, never in the way</b> — with
+          zero header reflow when the popover opens.
+        </p>
+      </div>
+      <div class="study-source">
+        Popover is absolutely positioned.<br>
+        Escape and outside click close it.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v04">
+      <header class="stage-bar">
+        <span class="stage-title">04 · header / status popover</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">progress ring · overlay · no reflow</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1/6 · 6 visible · 1 deleted</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v04" data-rail="open" aria-label="Session with a task count and popover in the header"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Popover opens over the transcript without reflowing the header.</p>
+    </div>
+  </section>
+
+  <!-- 05 · full view ------------------------------------------------------- -->
+  <section class="study" id="v05" aria-labelledby="v05-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">05</span>
+          <span class="study-tag">placement · full task view</span>
+        </div>
+        <h2 id="v05-title">The whole plan, with its receipts.</h2>
+        <p class="study-what">
+          An overlay over the transcript with list, selected-task detail, owner, activeForm,
+          <b>blocks / blockedBy</b> and a raw event strip showing the <b>TaskCreate / TaskUpdate</b>
+          calls that produced the view. What it tests: inspectability when the plan needs an audit,
+          not a glance.
+        </p>
+      </div>
+      <div class="study-source">
+        Open by default; composer stays below.<br>
+        Select a chip to see the event payload.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v05">
+      <header class="stage-bar">
+        <span class="stage-title">05 · full task view</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">overlay · dependencies · raw events</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1/6 · selected #2 · 13 events</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v05" data-rail="open" aria-label="Session with a full task view overlay"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Task view is open by default; every event is synthetic and local.</p>
+    </div>
+  </section>
+
+  <!-- Recommendation ------------------------------------------------------- -->
+  <section class="recommend" id="recommendation" aria-labelledby="rec-title">
+    <div class="rec-head">
+      <div>
+        <div class="rec-kicker">recommendation</div>
+        <h2 id="rec-title">Ship 02, with 04 as its handle.</h2>
+      </div>
+      <span class="rec-verdict">inline plan + header count</span>
+    </div>
+    <div class="rec-grid">
+      <div class="rec-copy">
+        <p>
+          Make the <b>inline transcript plan card (02)</b> the canonical checklist. It lives at the
+          point of decision, keeps its identity while the turn advances, doesn’t claim permanent width,
+          and folds completed work out of the way. Add the <b>header count and popover (04)</b> as the
+          always-available handle, so the plan is one click away even when the card has scrolled off.
+        </p>
+        <p>
+          Do not ship a checklist that the user can tick. The task tools belong to Claude’s plan; the
+          UI should render <code>status</code>, <code>owner</code>, <code>activeForm</code> and
+          dependencies, and stay out of the edit path. The only mutations belong to the stream:
+          <code>TaskUpdate</code> calls and a resync from <code>TaskList</code> after a gap.
+        </p>
+        <ul class="rec-list">
+          <li><b>Why 02:</b> the plan sits in the transcript, survives scroll via a sticky header, and reports updates without a new message.</li>
+          <li><b>Why 04 too:</b> one count in the header is cheap, never displaces the transcript, and makes the plan reachable from anywhere in the turn.</li>
+          <li><b>Reject 01 as primary:</b> 250 px of permanent rail is too much at 900 and 800, and it duplicates a transcript that already carries the work.</li>
+          <li><b>Reject 03 as primary:</b> a composer-adjacent strip competes with the prompt for attention and hides the owner/dependency detail.</li>
+          <li><b>Reject 05 as primary:</b> the full view is an audit destination, not a glance; opening it for every turn would bury the conversation.</li>
+          <li><b>Keep 05 for audit:</b> raw events and dependency edges belong in the full view when the plan needs explaining.</li>
+        </ul>
+      </div>
+      <aside class="rec-card" aria-label="Placement ranking">
+        <div class="rec-card-head"><span>placement ranking</span><b>pick 02 + 04</b></div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">02</span>
+          <span class="rec-row-name"><b>Inline plan card</b><span>primary checklist · sticky · folds completed</span></span>
+          <span class="rec-row-tag">ship</span>
+        </div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">04</span>
+          <span class="rec-row-name"><b>Header count</b><span>persistent handle · popover list</span></span>
+          <span class="rec-row-tag">ship</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">03</span>
+          <span class="rec-row-name"><b>Composer strip</b><span>only if the transcript is far away</span></span>
+          <span class="rec-row-tag">later</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">05</span>
+          <span class="rec-row-name"><b>Full task view</b><span>audit, dependencies, raw events</span></span>
+          <span class="rec-row-tag">later</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">01</span>
+          <span class="rec-row-name"><b>Right rail</b><span>costs width; use as an optional drawer</span></span>
+          <span class="rec-row-tag">hold</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p class="foot-note">
+      Static file, local only. Task data is synthetic and lives in this page. Open
+      <a href="proto-speedrun-2026-12-03.html">the speedrun index</a> or
+      <a href="index.html">all prototypes</a>.
+    </p>
+    <p class="foot-meta">
+      <span>speedrun 2026-12-03</span>
+      <span>06 shells</span>
+      <span>native task tools</span>
+      <span>file://</span>
+    </p>
+  </footer>
+</div>
+<noscript>
+  <p style="max-width:70ch;margin:20px auto;padding:0 20px;color:#8c9bac;font:12px/1.6 monospace">
+    The six session mocks need JavaScript to build their shells and local interactions. No network calls are made.
+  </p>
+</noscript>
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* Data                                                                */
+  /* ------------------------------------------------------------------ */
+
+  const TASKS = [
+    {
+      id: 1,
+      subject: 'Look at the label sheet and existing row signs',
+      activeForm: 'Reviewing the label sheet and existing row signs',
+      status: 'completed',
+      owner: 'you',
+      blockedBy: [],
+      blocks: [],
+      created: '09:41',
+    },
+    {
+      id: 2,
+      subject: 'Subagent drafts five better row signs',
+      activeForm: 'Drafting five better row signs',
+      status: 'in_progress',
+      owner: 'sign-scout',
+      blockedBy: [],
+      blocks: [3],
+      created: '09:41',
+    },
+    {
+      id: 3,
+      subject: 'Subagent builds the sign section in labels.html',
+      activeForm: 'Building the sign section in labels.html',
+      status: 'pending',
+      owner: 'sign-build',
+      blockedBy: [2],
+      blocks: [4],
+      created: '09:41',
+    },
+    {
+      id: 4,
+      subject: 'Check the printed sheet at four paper sizes',
+      activeForm: 'Checking the printed sheet at four paper sizes',
+      status: 'pending',
+      owner: 'you',
+      blockedBy: [3],
+      blocks: [5],
+      created: '09:42',
+    },
+    {
+      id: 5,
+      subject: 'Inspect 16 mm prints and report',
+      activeForm: 'Inspecting 16 mm prints',
+      status: 'pending',
+      owner: 'you',
+      blockedBy: [4],
+      blocks: [],
+      created: '09:42',
+    },
+    {
+      id: 6,
+      subject: 'Collect the five signs into a contact sheet',
+      activeForm: 'Collecting the five signs into a contact sheet',
+      status: 'pending',
+      owner: 'you',
+      blockedBy: [],
+      blocks: [],
+      created: '09:43',
+    },
+    {
+      id: 7,
+      subject: 'Retry the tree tag from the 24 mm sign',
+      activeForm: 'Retrying the tree tag from the 24 mm sign',
+      status: 'deleted',
+      owner: 'you',
+      blockedBy: [],
+      blocks: [],
+      created: '09:43',
+    },
+  ];
+
+  const DESCRIPTIONS = {
+    1: 'Read print/labels.html and the existing row sign drafts before changing a sign.',
+    2: 'Hand the sign exploration to a subagent. Five candidates, judged at 32 and 16 mm.',
+    3: 'Once the five signs land, build the chosen draft into the sign section of labels.html.',
+    4: 'Print the sheet at A3, A4, A5 and A6 and inspect each sign beside its tree row.',
+    5: 'Check each print at 16 mm and write the pass/fail note.',
+    6: 'Put the five candidates side by side for the hand-back.',
+    7: 'The tree tag retry was dropped when the 24 mm sign was retired.',
+  };
+
+  const MODELS = [
+    { full: 'claude-sonnet-4.6', short: 'sonnet' },
+    { full: 'claude-opus-4.5', short: 'opus' },
+    { full: 'claude-haiku-4.5', short: 'haiku' },
+  ];
+
+  const EFFORTS = [
+    { readout: 'CLI', full: 'CLI default' },
+    { readout: 'Low', full: 'Low' },
+    { readout: 'Med', full: 'Medium' },
+    { readout: 'High', full: 'High' },
+    { readout: 'Xhigh', full: 'Xhigh' },
+    { readout: 'Max', full: 'Max' },
+  ];
+
+  const TOOL_IDS = [
+    'toolu_01A00100000000000000',
+    'toolu_01A00200000000000000',
+    'toolu_01A00300000000000000',
+    'toolu_01A00400000000000000',
+    'toolu_01A00500000000000000',
+    'toolu_01A00600000000000000',
+    'toolu_01A00700000000000000',
+    'toolu_01A00800000000000000',
+    'toolu_01A00900000000000000',
+    'toolu_01A01000000000000000',
+    'toolu_01A01100000000000000',
+    'toolu_01A01200000000000000',
+    'toolu_01A01300000000000000',
+  ];
+
+  const CREATE_TIMES = [
+    '09:41:04', '09:41:06', '09:41:07', '09:41:09',
+    '09:41:10', '09:41:12', '09:41:14',
+  ];
+
+  const UPDATE_SPECS = [
+    { taskId: 1, time: '09:41:31', body: { status: 'completed' }, chip: 'completed' },
+    { taskId: 2, time: '09:41:33', body: { status: 'in_progress', owner: 'sign-scout' }, chip: 'in_progress' },
+    { taskId: 3, time: '09:41:35', body: { addBlockedBy: [2] }, chip: 'blocked by 2' },
+    { taskId: 4, time: '09:41:37', body: { addBlockedBy: [3] }, chip: 'blocked by 3' },
+    { taskId: 5, time: '09:41:39', body: { addBlockedBy: [4] }, chip: 'blocked by 4' },
+    { taskId: 7, time: '09:44:02', body: { status: 'deleted' }, chip: 'deleted' },
+  ];
+
+  const EVENTS = (() => {
+    const out = [];
+    let toolIndex = 0;
+    TASKS.forEach((task, index) => {
+      out.push({
+        idx: out.length,
+        tool: 'TaskCreate',
+        taskId: task.id,
+        time: CREATE_TIMES[index],
+        toolUseId: TOOL_IDS[toolIndex++],
+        summary: '\u201c' + task.subject + '\u201d',
+        result: 'id ' + task.id,
+        chip: 'id ' + task.id,
+        payload: 'TaskCreate ' + JSON.stringify({
+          subject: task.subject,
+          description: DESCRIPTIONS[task.id],
+          activeForm: task.activeForm,
+        }, null, 2),
+        resultText: 'tool_use_result: {\n  "task": { "id": ' + task.id + ' }\n}',
+      });
+    });
+    UPDATE_SPECS.forEach((spec) => {
+      const body = Object.assign({ taskId: spec.taskId }, spec.body);
+      out.push({
+        idx: out.length,
+        tool: 'TaskUpdate',
+        taskId: spec.taskId,
+        time: spec.time,
+        toolUseId: TOOL_IDS[toolIndex++],
+        summary: '#' + spec.taskId + ' ' + spec.chip,
+        result: 'ok',
+        chip: spec.chip,
+        payload: 'TaskUpdate ' + JSON.stringify(body, null, 2),
+        resultText: 'ok',
+      });
+    });
+    return out;
+  })();
+
+  const PLAN_STEPS = [
+    [
+      { id: 2, status: 'completed' },
+      { id: 3, status: 'in_progress' },
+    ],
+    [
+      { id: 3, status: 'completed' },
+      { id: 4, status: 'in_progress' },
+    ],
+    [
+      { id: 4, status: 'completed' },
+      { id: 5, status: 'in_progress' },
+    ],
+    [
+      { id: 5, status: 'completed' },
+      { id: 6, status: 'in_progress' },
+    ],
+    [
+      { id: 6, status: 'completed' },
+    ],
+  ];
+
+  const STEP_NOTES = [
+    'TaskUpdate #2 completed \u2192 #3 in_progress \u00b7 local simulation',
+    'TaskUpdate #3 completed \u2192 #4 in_progress \u00b7 local simulation',
+    'TaskUpdate #4 completed \u2192 #5 in_progress \u00b7 local simulation',
+    'TaskUpdate #5 completed \u2192 #6 in_progress \u00b7 local simulation',
+    'TaskUpdate #6 completed \u00b7 the plan is complete',
+  ];
+
+  /* ------------------------------------------------------------------ */
+  /* Small helpers                                                       */
+  /* ------------------------------------------------------------------ */
+
+  const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
+  const $ = (root, sel) => root.querySelector(sel);
+  const $$ = (root, sel) => Array.from(root.querySelectorAll(sel));
+
+  function cloneTasks() {
+    return TASKS.map((task) => ({
+      ...task,
+      blockedBy: task.blockedBy.slice(),
+      blocks: task.blocks.slice(),
+    }));
+  }
+
+  function byId(id, list) {
+    return (list || TASKS).find((task) => task.id === id) || null;
+  }
+
+  function statusOf(task, list) {
+    if (!task) return 'deleted';
+    if (task.status === 'completed' || task.status === 'deleted') return task.status;
+    if (task.status === 'pending') {
+      const blockers = task.blockedBy || [];
+      if (blockers.some((id) => {
+        const blocker = byId(id, list);
+        return blocker && blocker.status !== 'completed' && blocker.status !== 'deleted';
+      })) return 'blocked';
+    }
+    return task.status;
+  }
+
+  function countsOf(list) {
+    const visible = list.filter((task) => task.status !== 'deleted');
+    const completed = visible.filter((task) => task.status === 'completed').length;
+    const inProgress = visible.filter((task) => task.status === 'in_progress').length;
+    const blocked = visible.filter((task) => statusOf(task, list) === 'blocked').length;
+    const pending = visible.filter((task) => task.status === 'pending' && statusOf(task, list) !== 'blocked').length;
+    const deleted = list.filter((task) => task.status === 'deleted').length;
+    return {
+      total: visible.length,
+      completed,
+      inProgress,
+      blocked,
+      pending,
+      open: blocked + pending,
+      deleted,
+    };
+  }
+
+  function ratioOf(list) {
+    const counts = countsOf(list);
+    return counts.completed + '/' + counts.total;
+  }
+
+  function statusLabel(status) {
+    return {
+      completed: 'completed',
+      in_progress: 'in progress',
+      pending: 'pending',
+      blocked: 'blocked',
+      deleted: 'deleted',
+    }[status] || status;
+  }
+
+  function activeTaskOf(list) {
+    return list.find((task) => statusOf(task, list) === 'in_progress') || null;
+  }
+
+  function activeTextOf(list) {
+    const active = activeTaskOf(list);
+    if (active) return active.activeForm;
+    const counts = countsOf(list);
+    if (counts.total > 0 && counts.completed === counts.total) return 'Plan complete';
+    const next = list.find((task) => task.status === 'pending' && statusOf(task, list) === 'pending');
+    if (next) return next.subject;
+    return 'Waiting on a blocked step';
+  }
+
+  function eventById(idx) {
+    return EVENTS.find((event) => event.idx === idx) || null;
+  }
+
+  function lastEventForTask(id) {
+    let found = null;
+    EVENTS.forEach((event) => {
+      if (event.taskId === id) found = event;
+    });
+    return found;
+  }
+
+  function tasksAtStep(step) {
+    const list = cloneTasks();
+    for (let index = 0; index < step; index += 1) {
+      (PLAN_STEPS[index] || []).forEach((change) => {
+        const task = byId(change.id, list);
+        if (task) Object.assign(task, change);
+      });
+    }
+    return list;
+  }
+
+  function ringSVG(percent, size) {
+    const dimension = size || 13;
+    const radius = 4.7;
+    const circumference = 2 * Math.PI * radius;
+    const dash = Math.max(0, Math.min(100, percent)) / 100 * circumference;
+    return '<svg class="ratio-ring" viewBox="0 0 12 12" width="' + dimension + '" height="' + dimension + '" aria-hidden="true">' +
+      '<circle class="ring-track" cx="6" cy="6" r="' + radius + '" fill="none" stroke-width="2"/>' +
+      '<circle class="ring-fill" cx="6" cy="6" r="' + radius + '" fill="none" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 6 6)"/>' +
+      '</svg>';
+  }
+
+  function chevronSVG(className) {
+    return '<svg class="' + (className || '') + '" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true">' +
+      '<path d="M4.2 2.6 7.9 6l-3.7 3.4" fill="none" stroke="currentColor" stroke-width="1.3" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function checkSVG() {
+    return '<svg viewBox="0 0 12 12" width="8" height="8" aria-hidden="true">' +
+      '<path d="M2.5 6.3 4.8 8.6 9.5 3.3" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function lockSVG(size) {
+    const dimension = size || 8;
+    return '<svg viewBox="0 0 12 12" width="' + dimension + '" height="' + dimension + '" aria-hidden="true">' +
+      '<rect x="2.9" y="5.2" width="6.2" height="4.9" rx="1" fill="currentColor"/>' +
+      '<path d="M4.2 5.2V3.8a1.8 1.8 0 0 1 3.6 0v1.4" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.25" stroke-linecap="round"/></svg>';
+  }
+
+  function crossSVG() {
+    return '<svg viewBox="0 0 12 12" width="7" height="7" aria-hidden="true">' +
+      '<path d="M3 3l6 6M9 3 3 9" fill="none" stroke="currentColor" stroke-width="1.4" ' +
+      'stroke-linecap="round"/></svg>';
+  }
+
+  function agentMarkSVG() {
+    return '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">' +
+      '<path d="M6 1.4 7.2 4.8 10.6 6 7.2 7.2 6 10.6 4.8 7.2 1.4 6 4.8 4.8Z" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.05" stroke-linejoin="round"/></svg>';
+  }
+
+  function statusIconHTML(status) {
+    let inner = '';
+    if (status === 'completed') inner = checkSVG();
+    if (status === 'blocked') inner = lockSVG(10);
+    if (status === 'deleted') inner = crossSVG();
+    return '<span class="ti ti-' + status + '" aria-hidden="true">' + inner + '</span>';
+  }
+
+  function ownerHTML(owner) {
+    const isAgent = owner !== 'you';
+    return '<span class="owner ' + (isAgent ? 'is-agent' : 'is-you') + '">' + esc(owner) + '</span>';
+  }
+
+  function agentNestHTML() {
+    return '<span class="agent-nest">' +
+      '<span class="agent-nest-mark">' + agentMarkSVG() + '</span>' +
+      '<span class="agent-nest-copy"><b>1 subagent working</b>' +
+      '<span>sign-scout · turn 02 · five candidates</span></span>' +
+      '<span class="agent-bars" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '</span>';
+  }
+
+  function taskRowHTML(task, options, list) {
+    const opts = options || {};
+    const source = list || TASKS;
+    const status = statusOf(task, source);
+    const selected = opts.selected === task.id;
+    const interactive = opts.interactive !== false;
+    const nested = opts.nested && task.id === 2 && status === 'in_progress';
+    const classes = 'trow is-' + status + (interactive ? '' : ' is-static') +
+      (task.status === 'deleted' ? ' is-deleted' : '');
+
+    const label = 'Task ' + task.id + ': ' + task.subject + '. Status: ' +
+      statusLabel(status) +
+      (status === 'blocked' ? '. Blocked by ' + task.blockedBy.map((id) => '#' + id).join(', ') : '') + '.';
+
+    const active = status === 'in_progress'
+      ? '<span class="trow-active">' + esc(task.activeForm) + '</span>'
+      : '';
+    const dependency = status === 'blocked'
+      ? '<span class="trow-dep">' + lockSVG() + 'blocked by ' +
+        task.blockedBy.map((id) => '#' + id).join(', ') + '</span>'
+      : '';
+    const side = opts.side === false ? '' :
+      '<span class="trow-side">' + ownerHTML(task.owner) +
+      '<span class="task-id">#' + task.id + '</span></span>';
+
+    const inner = statusIconHTML(status) +
+      '<span class="trow-main"><span class="trow-subject">' + esc(task.subject) + '</span>' +
+      active + dependency + (nested ? agentNestHTML() : '') + '</span>' + side;
+
+    if (!interactive) {
+      return '<div class="' + classes + '" aria-label="' + esc(label) + '">' + inner + '</div>';
+    }
+
+    return '<button type="button" class="' + classes + '" data-task-select="' + task.id +
+      '" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="' + esc(label) + '">' +
+      inner + '</button>';
+  }
+
+  function tallyHTML(list) {
+    const counts = countsOf(list);
+    let out = '<span class="tally">';
+    out += '<span class="t-done"><b>' + counts.completed + '</b> done</span>';
+    out += '<span class="t-active"><b>' + counts.inProgress + '</b> active</span>';
+    out += '<span class="t-open"><b>' + counts.open + '</b> pending</span>';
+    if (counts.blocked) out += '<span class="t-blocked"><b>' + counts.blocked + '</b> blocked</span>';
+    if (counts.deleted) out += '<span class="t-deleted"><b>' + counts.deleted + '</b> deleted</span>';
+    out += '</span>';
+    return out;
+  }
+
+  function railDetailHTML(task) {
+    if (!task) return '<div class="rail-detail-kicker">no task selected</div>';
+    const list = task._list || TASKS;
+    const status = statusOf(task, list);
+    const blockedBy = task.blockedBy.length ? task.blockedBy.map((id) => '#' + id).join(', ') : '\u2014';
+    const blocks = task.blocks.length ? task.blocks.map((id) => '#' + id).join(', ') : '\u2014';
+    return '<div class="rail-detail-kicker">selected task \u00b7 <span class="task-id">#' + task.id + '</span></div>' +
+      '<div class="rail-detail-subject">' + esc(task.subject) + '</div>' +
+      (status === 'in_progress' ? '<div class="rail-detail-active">' + esc(task.activeForm) + '</div>' : '') +
+      '<div class="rail-detail-rows">' +
+        '<span>owner <b>' + esc(task.owner) + '</b></span>' +
+        '<span>status <b>' + statusLabel(status) + '</b></span>' +
+        '<span>blocked by <b>' + blockedBy + '</b></span>' +
+        '<span>blocks <b>' + blocks + '</b></span>' +
+      '</div>';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Transcript fragments                                                */
+  /* ------------------------------------------------------------------ */
+
+  function userMessage(text, time, local) {
+    const badge = local ? '<span class="tx-local-badge">local echo</span>' : '';
+    return '<article class="tx tx-user' + (local ? ' tx-local' : '') + '">' +
+      '<div class="tx-role"><span>you</span>' + badge +
+      '<span class="tx-rule"></span><span class="tx-time">' + time + '</span></div>' +
+      '<div class="tx-user-block"><p>' + text + '</p></div></article>';
+  }
+
+  function agentMessage(text, time) {
+    return '<article class="tx tx-agent">' +
+      '<div class="tx-role"><span>agent</span><span class="tx-rule"></span>' +
+      '<span class="tx-time">' + time + '</span></div><p>' + text + '</p></article>';
+  }
+
+  function toolRowHTML(event, expanded) {
+    const kind = event.tool === 'TaskCreate' ? 'is-create' : 'is-update';
+    const expandedNow = Boolean(expanded);
+    return '<div class="tool-call ' + kind + (expandedNow ? ' is-open' : '') + '">' +
+      '<button type="button" class="tool-row" data-tool-toggle aria-expanded="' +
+      (expandedNow ? 'true' : 'false') + '">' +
+        '<span class="tool-dot" aria-hidden="true"></span>' +
+        '<span class="tool-name">' + event.tool + '</span>' +
+        '<span class="tool-summary">' + esc(event.summary) + '</span>' +
+        '<span class="tool-result">' + esc(event.result) + '</span>' +
+        '<span class="tool-chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+      '</button>' +
+      '<div class="tool-detail"' + (expandedNow ? '' : ' hidden') + '>' +
+        '<div class="tool-line"><span>tool_use_id</span><code>' + esc(event.toolUseId) + '</code>' +
+        '<span>' + event.time + '</span></div>' +
+        '<pre>' + esc(event.payload) + '</pre>' +
+        (event.tool === 'TaskCreate'
+          ? '<p class="tool-note">The id is not in the input. It arrives on the paired result; join on <code>tool_use_id</code>.</p>'
+          : '') +
+        '<pre>' + esc(event.resultText) + '</pre>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function toolGroupHTML() {
+    const creates = EVENTS.filter((event) => event.tool === 'TaskCreate').length;
+    const updates = EVENTS.filter((event) => event.tool === 'TaskUpdate').length;
+    const lines = EVENTS.map((event) =>
+      '<div class="group-event"><b>' + event.tool + '</b>' +
+      '<span class="g-id">#' + event.taskId + '</span>' +
+      '<span>' + esc(event.tool === 'TaskCreate' ? event.summary : event.chip) + '</span>' +
+      '<span class="g-res">' + esc(event.result) + '</span></div>'
+    ).join('');
+    return '<div class="tool-group">' +
+      '<button type="button" class="tool-row" data-group-toggle aria-expanded="false">' +
+        '<span class="tool-dot" aria-hidden="true"></span>' +
+        '<span class="tool-name">task calls</span>' +
+        '<span class="tool-summary">' + creates + ' TaskCreate \u00b7 ' + updates +
+          ' TaskUpdate \u00b7 plan synced</span>' +
+        '<span class="tool-result">ok</span>' +
+        '<span class="tool-chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+      '</button>' +
+      '<div class="group-events" hidden>' + lines + '</div>' +
+    '</div>';
+  }
+
+  function planCardHTML(state, list) {
+    const counts = countsOf(list);
+    const completed = list.filter((task) => task.status === 'completed');
+    const active = list.filter((task) => statusOf(task, list) === 'in_progress');
+    const open = list.filter((task) => task.status === 'pending');
+    const activeText = activeTextOf(list);
+    const percent = counts.total ? counts.completed / counts.total * 100 : 0;
+
+    const completedRows = completed.map((task) => taskRowHTML(task, { interactive: false, side: true }, list)).join('');
+    const activeRows = active
+      .map((task) => taskRowHTML(task, { interactive: false, side: true, nested: task.id === 2 }, list))
+      .join('');
+    const openRows = open
+      .map((task) => taskRowHTML(task, { interactive: false, side: true }, list))
+      .join('');
+    const workRows =
+      (active.length
+        ? '<div class="plan-group-head is-static"><span>in progress</span><b>' + active.length + '</b></div>' +
+          activeRows
+        : '') +
+      (open.length
+        ? '<div class="plan-group-head is-static"><span>pending</span><b>' + open.length + '</b></div>' +
+          openRows
+        : '');
+
+    return '<div class="plan-card" data-plan-card>' +
+      '<div class="plan-card-head' + (state.collapsed ? ' is-collapsed' : '') + '">' +
+        '<button type="button" class="plan-toggle" data-plan-toggle aria-expanded="' +
+          (state.collapsed ? 'false' : 'true') + '" aria-controls="plan-body-v02" ' +
+          'aria-label="Task plan, ' + ratioOf(list) + ' complete">' +
+          '<span class="plan-kicker">task plan</span>' +
+          '<span class="plan-ratio">' + ringSVG(percent) + ratioOf(list) + '</span>' +
+          '<span class="plan-live">' +
+            (active.length ? '<i aria-hidden="true"></i>' : '') + esc(activeText) +
+          '</span>' +
+          '<span class="plan-chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+        '</button>' +
+      '</div>' +
+      '<div class="plan-body" id="plan-body-v02"' + (state.collapsed ? ' hidden' : '') + '>' +
+        (completed.length
+          ? '<div class="plan-group">' +
+              '<button type="button" class="plan-group-head" data-plan-completed aria-expanded="' +
+                (state.completedOpen ? 'true' : 'false') + '">' +
+                '<span>completed</span><b>' + completed.length + '</b>' +
+                '<span class="chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+              '</button>' +
+              '<div' + (state.completedOpen ? '' : ' hidden') + '>' + completedRows + '</div>' +
+            '</div>'
+          : '') +
+        (workRows ? '<div class="plan-group">' + workRows + '</div>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  function transcriptCurrent() {
+    const rows = EVENTS.map((event, index) => toolRowHTML(event, index === 0)).join('');
+    return userMessage(
+      'Row 7 still has no readable sign. Have a subagent draft a few, then build the best one into labels.html and check the sheet at the four paper sizes we print.',
+      '09:41'
+    ) +
+    agentMessage(
+      'I\u2019ll start with the label sheet, then hand the drafts to <b>sign-scout</b>. I\u2019m keeping the plan in the task tools so the blocked build and the verification don\u2019t get lost.',
+      '09:41'
+    ) +
+    rows +
+    agentMessage(
+      'The plan is in the task tools. A task id only arrives in the paired result, so any surface has to join on <code>tool_use_id</code>.',
+      '09:44'
+    );
+  }
+
+  function placementReply(variant) {
+    if (variant === 'v01') return 'It\u2019s in the right rail. The rail keeps the counts and the nested subagent visible; select a row to see the owner and the dependency edges.';
+    if (variant === 'v02') return 'It\u2019s in the plan card. I\u2019ll update it in place as #2 hands off; the completed rows fold away and the sticky header keeps the active form in view.';
+    if (variant === 'v03') return 'It\u2019s the strip above the composer. The active form stays visible, and opening the full list overlays the transcript instead of pushing it around.';
+    if (variant === 'v04') return 'It\u2019s the count in the header. One click opens the list and the selected task\u2019s owner; the header itself never moves.';
+    return 'It\u2019s the task view. The overlay carries the list, dependencies and the raw TaskCreate / TaskUpdate events behind them.';
+  }
+
+  function transcriptVariant(variant, list) {
+    const openButton = variant === 'v05'
+      ? '<div class="tx"><button type="button" class="tv-inline-open" data-tv-open>open task view \u00b7 ' +
+        ratioOf(list) + '</button></div>'
+      : '';
+    return userMessage(
+      'Row 7 still has no readable sign. Have a subagent draft a few, then build the best one into labels.html and check the sheet at the four paper sizes we print.',
+      '09:41'
+    ) +
+    agentMessage(
+      'I\u2019ll start with the label sheet, then hand the drafts to <b>sign-scout</b>. I\u2019m tracking the steps in the task tools so the blocked build and the verification don\u2019t get lost.',
+      '09:41'
+    ) +
+    (variant === 'v02' ? planCardHTML({ step: 0, collapsed: false, completedOpen: false }, list) : '') +
+    openButton +
+    toolGroupHTML() +
+    agentMessage(
+      '<b>sign-scout</b> is comparing five candidates at 32 mm. The build is waiting on #2; the tree tag retry was dropped.',
+      '09:44'
+    ) +
+    userMessage(
+      'Show me the plan while the signs are being drafted, so the blocked steps can be read without scrolling back up.',
+      '09:45'
+    ) +
+    agentMessage(placementReply(variant), '09:45');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Shell                                                               */
+  /* ------------------------------------------------------------------ */
+
+  function chipFor(variant, list) {
+    const percent = countsOf(list).total ? countsOf(list).completed / countsOf(list).total * 100 : 0;
+    const ring = ringSVG(percent);
+    if (variant === 'v01') {
+      return '<button type="button" class="tasks-chip" data-rail-toggle aria-expanded="true" ' +
+        'aria-controls="rail-v01" title="Toggle task rail (preview only)">' +
+        '<span class="tasks-label">plan</span>' + ring +
+        '<span class="tasks-ratio">' + ratioOf(list) + '</span></button>';
+    }
+    if (variant === 'v04') {
+      return '<button type="button" class="tasks-chip" data-tasks-toggle aria-expanded="false" ' +
+        'aria-controls="task-pop-v04" title="Open task list (preview only)">' +
+        ring + '<span class="tasks-label">tasks</span>' +
+        '<span class="tasks-ratio">' + ratioOf(list) + '</span></button>';
+    }
+    if (variant === 'v05') {
+      return '<button type="button" class="tasks-chip" data-tv-toggle aria-expanded="true" ' +
+        'aria-controls="tv-v05" title="Toggle full task view (preview only)">' +
+        ring + '<span class="tasks-label">tasks</span>' +
+        '<span class="tasks-ratio">' + ratioOf(list) + '</span></button>';
+    }
+    return '';
+  }
+
+  function headerHTML(variant, list) {
+    const selectedEffort = 3;
+    const efforts = EFFORTS.map((effort, index) =>
+      '<button type="button" class="effort-step" role="radio" aria-checked="' +
+      (index === selectedEffort ? 'true' : 'false') + '" tabindex="' +
+      (index === selectedEffort ? '0' : '-1') + '" data-effort-step data-full="' +
+      esc(effort.full) + '">' + esc(effort.readout.toLowerCase()) + '</button>'
+    ).join('');
+
+    return '<header class="mock-head">' +
+      '<div class="head-main">' +
+        '<div class="head-kicker">' +
+          '<span class="status-pill"><i aria-hidden="true"></i><span data-status-text>working</span></span>' +
+          '<span class="head-provider">provider \u00b7 claude</span>' +
+          '<span class="head-id">f0e1d201</span>' +
+        '</div>' +
+        '<h3 class="head-title" title="Five signs for the orchard rows">Five signs for the orchard rows</h3>' +
+        '<div class="head-sub">' +
+          '<span class="head-cwd" title="C:\\work\\orchard">C:\\work\\orchard</span>' +
+          '<span class="head-dot">\u00b7</span>' +
+          '<button type="button" class="model-button" data-model title="Model \u2014 preview only">' +
+            '<span data-model-label>' + MODELS[0].full + '</span>' +
+            '<svg class="chev" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</button>' +
+          '<span class="head-dot">\u00b7</span>' +
+          '<span class="effort-group">' +
+            '<span class="effort-label">effort</span>' +
+            '<div class="effort-rail" role="radiogroup" aria-label="Effort (preview only)" data-effort style="--effort-fill:66.7%">' +
+              efforts +
+            '</div>' +
+            '<span class="effort-readout" data-effort-readout>High</span>' +
+          '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="head-stats">' +
+        '<div class="head-stat"><span class="stat-label">cost</span><span class="stat-value">$0.14</span></div>' +
+        '<div class="head-stat"><span class="stat-label">messages</span><span class="stat-value">24</span></div>' +
+        '<div class="head-stat"><span class="stat-label">agents</span><span class="stat-value">2</span></div>' +
+        '<div class="head-stat"><span class="stat-label">turns</span><span class="stat-value">3</span></div>' +
+        '<div class="head-stat stat-ring"><span class="stat-label">context</span>' +
+          '<span class="stat-value"><svg class="ring-svg" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">' +
+            '<circle cx="10" cy="10" r="7.2" fill="none" stroke="#24313d" stroke-width="3"/>' +
+            '<circle cx="10" cy="10" r="7.2" fill="none" stroke="#73b7ff" stroke-width="3" stroke-linecap="round" ' +
+            'stroke-dasharray="18.5 45.2" transform="rotate(-90 10 10)"/></svg>41%</span></div>' +
+        chipFor(variant, list) +
+        '<button type="button" class="btn btn-danger head-btn" data-stop title="Stop session \u2014 preview only">stop</button>' +
+      '</div>' +
+    '</header>';
+  }
+
+  function composerHTML() {
+    return '<section class="composer" aria-label="Prompt for f0e1d201">' +
+      '<div class="composer-head">' +
+        '<span class="composer-label">prompt</span>' +
+        '<span class="composer-state" data-comp-status>turn running \u00b7 stop available</span>' +
+        '<button type="button" class="composer-stop" data-stop title="Stop the running turn (preview only)">' +
+          '<span class="stop-sq" aria-hidden="true"></span>stop</button>' +
+      '</div>' +
+      '<div class="composer-attachments" data-tray hidden>' +
+        '<ul class="attach-list" aria-label="Attachments">' +
+          '<li class="attach-chip">' +
+            '<span class="attach-mark" aria-hidden="true">MD</span>' +
+            '<span class="attach-body"><span class="attach-name">sign-candidates.md</span>' +
+            '<span class="attach-meta">2.1 KB \u00b7 MD</span></span>' +
+            '<button type="button" class="attach-remove" data-remove-attachment ' +
+              'aria-label="Remove attachment sign-candidates.md">\u00d7</button>' +
+          '</li>' +
+        '</ul>' +
+      '</div>' +
+      '<textarea class="composer-input" data-prompt rows="2" spellcheck="false" ' +
+        'placeholder="Send a prompt to Claude\u2026" aria-label="Prompt"></textarea>' +
+      '<div class="composer-foot">' +
+        '<span class="composer-hint">enter sends \u00b7 shift+enter newline</span>' +
+        '<span class="composer-meta">' +
+          '<span class="meta-chip">model <b data-model-chip>sonnet</b></span>' +
+          '<span class="meta-chip">effort <b data-effort-chip>high</b></span>' +
+        '</span>' +
+        '<span class="composer-spacer"></span>' +
+        '<button type="button" class="btn composer-attach" data-attach aria-pressed="false">attach</button>' +
+        '<button type="button" class="btn btn-primary composer-send" data-send>send</button>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function footerHTML() {
+    return '<footer class="mock-foot">' +
+      '<span class="foot-fixture">f0e1d201.jsonl</span>' +
+      '<span class="foot-dot">\u00b7</span><span>24 events</span>' +
+      '<span class="foot-dot">\u00b7</span><span>3 turns \u00b7 $0.14 \u00b7 working</span>' +
+      '<span class="foot-spacer"></span>' +
+      '<div class="foot-legend" aria-label="Event legend">' +
+        '<span class="legend-item"><span class="sw sw-user"></span>user <b>6</b></span>' +
+        '<span class="legend-item"><span class="sw sw-assistant"></span>assistant <b>8</b></span>' +
+        '<span class="legend-item"><span class="sw sw-tool"></span>tool <b>10</b></span>' +
+        '<span class="legend-item"><span class="sw sw-task"></span>task <b>13</b></span>' +
+      '</div>' +
+    '</footer>';
+  }
+
+  function railHTML(list) {
+    const counts = countsOf(list);
+    const completed = list.filter((task) => task.status === 'completed');
+    const active = list.filter((task) => statusOf(task, list) === 'in_progress');
+    const pending = list.filter((task) => task.status === 'pending' && statusOf(task, list) === 'blocked');
+    const plain = list.filter((task) => task.status === 'pending' && statusOf(task, list) === 'pending');
+    const deleted = list.filter((task) => task.status === 'deleted');
+    const percent = counts.total ? counts.completed / counts.total * 100 : 0;
+    const selected = 2;
+
+    const completedRows = completed.map((task) => taskRowHTML(task, { selected, list }, list)).join('');
+    const activeRows = active.map((task) => taskRowHTML(task, { selected, nested: true }, list)).join('');
+    const pendingRows = pending.map((task) => taskRowHTML(task, { selected }, list)).join('');
+    const plainRows = plain.map((task) => taskRowHTML(task, { selected }, list)).join('');
+    const deletedRows = deleted.map((task) => taskRowHTML(task, { selected }, list)).join('');
+
+    return '<aside class="rail" id="rail-v01" data-rail-panel aria-label="Task list">' +
+      '<div class="rail-head">' +
+        '<button type="button" class="rail-toggle" data-rail-toggle aria-expanded="true" ' +
+          'aria-label="Collapse task list" title="Collapse task list">' +
+          '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">' +
+          '<path d="M7.4 2.6 4 6l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.3" ' +
+          'stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button>' +
+        '<span class="rail-title">tasks</span>' +
+        '<span class="rail-count">' + ratioOf(list) + '</span>' +
+      '</div>' +
+      '<div class="rail-progress" aria-hidden="true"><i style="width:' + percent.toFixed(1) + '%"></i></div>' +
+      '<div class="rail-full">' +
+        '<div class="rail-scroll">' +
+          (completed.length
+            ? '<section class="rail-group">' +
+                '<button type="button" class="rail-group-head" data-rail-completed aria-expanded="true">' +
+                  '<span>completed</span><b>' + completed.length + '</b>' +
+                  '<span class="chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+                '</button>' +
+                '<div data-rail-completed-body>' + completedRows + '</div>' +
+              '</section>'
+            : '') +
+          '<section class="rail-group">' +
+            '<div class="rail-group-head is-static"><span>in progress</span><b>' + active.length + '</b></div>' +
+            activeRows +
+            '<div class="rail-group-head is-static"><span>pending</span><b>' + counts.open + '</b></div>' +
+            pendingRows + plainRows +
+          '</section>' +
+        '</div>' +
+        '<div class="rail-detail" data-rail-detail>' + railDetailHTML(byId(2, list)) + '</div>' +
+        (deleted.length
+          ? '<div class="rail-deleted">' +
+              '<button type="button" class="show-more" data-rail-deleted aria-expanded="false">' +
+                '<span class="chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+                '<span data-del-label>' + deleted.length + ' deleted \u00b7 show</span>' +
+              '</button>' +
+              '<div data-rail-deleted-body hidden>' + deletedRows + '</div>' +
+            '</div>'
+          : '') +
+      '</div>' +
+      '<div class="rail-mini" aria-hidden="true">' +
+        '<span class="mini-count">' + ratioOf(list) + '</span>' +
+        '<span class="mini-dots">' +
+          '<i class="d-done"></i><i class="d-active"></i><i class="d-blocked"></i><i></i>' +
+        '</span>' +
+      '</div>' +
+    '</aside>';
+  }
+
+  function composerPlanHTML(list) {
+    const counts = countsOf(list);
+    const percent = counts.total ? counts.completed / counts.total * 100 : 0;
+    const completed = list.filter((task) => task.status === 'completed');
+    const active = list.filter((task) => statusOf(task, list) === 'in_progress');
+    const pending = list.filter((task) => task.status === 'pending');
+    const rows = completed.concat(active, pending)
+      .map((task) => taskRowHTML(task, { interactive: false, side: true, nested: task.id === 2 }, list))
+      .join('');
+    const activeText = activeTextOf(list);
+
+    return '<div class="composer-plan-wrap">' +
+      '<button type="button" class="plan-strip" data-strip aria-expanded="false" ' +
+        'aria-controls="strip-pop-v03" aria-label="Open task plan, ' + ratioOf(list) + ' complete">' +
+        ringSVG(percent) +
+        '<span class="strip-ratio">' + ratioOf(list) + '</span>' +
+        '<span class="strip-sep" aria-hidden="true"></span>' +
+        '<span class="strip-active">' + esc(activeText) + '</span>' +
+        (active.length ? '<span class="strip-owner">' + esc(active[0].owner) + '</span>' : '') +
+        '<span class="strip-chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+      '</button>' +
+      '<div class="plan-pop" id="strip-pop-v03" data-strip-pop hidden role="dialog" aria-label="Task plan">' +
+        '<div class="pop-head">' +
+          '<span class="pop-title">task plan \u00b7 ' + ratioOf(list) + '</span>' +
+          '<button type="button" class="pop-close" data-strip-close aria-label="Close task plan">\u00d7</button>' +
+        '</div>' +
+        '<div class="pop-scroll">' + rows + '</div>' +
+        '<div class="pop-foot"><span>' + counts.blocked + ' blocked \u00b7 ' + counts.deleted +
+          ' deleted</span><a href="#v05">full view \u2192</a></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function taskPopHTML(list) {
+    const rows = list.filter((task) => task.status !== 'deleted')
+      .map((task) => taskRowHTML(task, { selected: 2, nested: task.id === 2 }, list))
+      .join('');
+    return '<div class="task-pop" id="task-pop-v04" data-task-pop hidden role="dialog" aria-label="Task list">' +
+      '<div class="pop-head">' +
+        '<span class="pop-title">tasks \u00b7 ' + ratioOf(list) + '</span>' +
+        '<button type="button" class="pop-close" data-pop-close aria-label="Close task list">\u00d7</button>' +
+      '</div>' +
+      '<div class="pop-scroll" data-pop-list>' + rows + '</div>' +
+      '<div class="pop-detail" data-pop-detail>' + railDetailHTML(byId(2, list)) + '</div>' +
+      '<div class="pop-foot"><span>native \u00b7 TaskUpdate</span><a href="#v05">full task view \u2192</a></div>' +
+    '</div>';
+  }
+
+  function tvListHTML(list, state) {
+    const visible = list.filter((task) => task.status !== 'deleted');
+    const deleted = list.filter((task) => task.status === 'deleted');
+    const rows = visible.map((task) => taskRowHTML(task, { selected: state.selected }, list)).join('');
+    const deletedRows = deleted.map((task) => taskRowHTML(task, { selected: state.selected }, list)).join('');
+    return '<div class="tv-list-head"><span>visible \u00b7 ' + visible.length + '</span>' +
+      (deleted.length
+        ? '<button type="button" class="show-more" data-tv-deleted aria-expanded="' +
+          (state.showDeleted ? 'true' : 'false') + '">' +
+          '<span class="chev" aria-hidden="true">' + chevronSVG() + '</span>' +
+          '<span data-del-label>' + deleted.length + ' deleted \u00b7 ' +
+          (state.showDeleted ? 'hide' : 'show') + '</span></button>'
+        : '') +
+      '</div>' + rows +
+      (deleted.length
+        ? '<div data-tv-deleted-rows' + (state.showDeleted ? '' : ' hidden') + '>' + deletedRows + '</div>'
+        : '');
+  }
+
+  function depChipsHTML(ids, list) {
+    if (!ids.length) return '<span class="dep-none">none</span>';
+    return ids.map((id) => {
+      const task = byId(id, list);
+      const label = task ? '#' + id + ' ' + task.subject : '#' + id;
+      return '<button type="button" class="dep-chip" data-goto-task="' + id + '">#' +
+        id + '<span aria-hidden="true"> \u00b7 </span>' + esc(task ? task.subject : 'missing') +
+        '</button>';
+    }).join('');
+  }
+
+  function tvDetailHTML(task, list, state) {
+    if (!task) return '<div class="tv-empty">Select a task to inspect its detail.</div>';
+    const status = statusOf(task, list);
+    const createEvent = EVENTS.find((event) => event.tool === 'TaskCreate' && event.taskId === task.id);
+    const selectedEvent = state ? eventById(state.event) : null;
+    return '<div class="tv-eyebrow"><span>' + statusLabel(status) + '</span><span>\u00b7</span>' +
+      '<span class="task-id">#' + task.id + '</span><span>\u00b7</span>' +
+      '<span>' + esc(task.owner) + '</span></div>' +
+      '<h4 class="tv-subject">' + esc(task.subject) + '</h4>' +
+      '<p class="tv-active">' + esc(task.activeForm) + '</p>' +
+      '<p class="tv-desc">' + esc(DESCRIPTIONS[task.id] || '') + '</p>' +
+      '<div class="tv-grid">' +
+        '<div class="tv-field"><span class="tv-label">owner</span><span class="tv-value">' + esc(task.owner) + '</span></div>' +
+        '<div class="tv-field"><span class="tv-label">status</span><span class="tv-value">' + statusLabel(status) + '</span></div>' +
+        '<div class="tv-field"><span class="tv-label">blocked by</span>' +
+          '<span class="dep-row">' + depChipsHTML(task.blockedBy, list) + '</span></div>' +
+        '<div class="tv-field"><span class="tv-label">blocks</span>' +
+          '<span class="dep-row">' + depChipsHTML(task.blocks, list) + '</span></div>' +
+        '<div class="tv-field"><span class="tv-label">created</span><span class="tv-value">' + esc(task.created) + '</span></div>' +
+        '<div class="tv-field"><span class="tv-label">tool_use_id</span><span class="tv-value">' +
+          esc(createEvent ? createEvent.toolUseId : '\u2014') + '</span></div>' +
+      '</div>' +
+      '<span class="tv-label" style="display:block;margin-top:9px">raw event</span>' +
+      '<pre class="tv-payload">' + esc(selectedEvent ? selectedEvent.payload + '\n\n\u2192 ' + selectedEvent.resultText : 'Select a raw event below.') + '</pre>';
+  }
+
+  function tvEventsHTML(state) {
+    return EVENTS.map((event) => {
+      const kind = event.tool === 'TaskCreate' ? 'is-create' : 'is-update';
+      const pressed = state.event === event.idx;
+      return '<button type="button" class="event-chip ' + kind + '" data-event="' + event.idx +
+        '" aria-pressed="' + (pressed ? 'true' : 'false') + '" ' +
+        'title="' + esc(event.tool + ' #' + event.taskId + ' \u00b7 ' + event.time) + '">' +
+        '<b>' + event.tool + '</b><span>#' + event.taskId + '</span>' +
+        '<span class="ev-' + (event.tool === 'TaskCreate' ? 'res' : 'upd') + '">' +
+        esc(event.chip) + '</span></button>';
+    }).join('');
+  }
+
+  function tvHTML(list, state) {
+    const task = byId(state.selected, list);
+    return '<div class="tv" id="tv-v05" data-tv role="dialog" aria-label="Full task view">' +
+      '<div class="tv-head">' +
+        '<span class="tv-title">task view</span>' +
+        '<span class="tv-count" data-tv-count>' + ratioOf(list) + ' \u00b7 ' +
+          countsOf(list).blocked + ' blocked</span>' +
+        '<span class="tv-spacer"></span>' +
+        '<span class="tally" data-tv-tally>' + tallyHTML(list) + '</span>' +
+        '<button type="button" class="pop-close" data-tv-close aria-label="Close task view">\u00d7</button>' +
+      '</div>' +
+      '<div class="tv-body">' +
+        '<div class="tv-list" data-tv-list>' + tvListHTML(list, state) + '</div>' +
+        '<div class="tv-detail" data-tv-detail>' + tvDetailHTML(task, list, state) + '</div>' +
+      '</div>' +
+      '<div class="tv-raw">' +
+        '<div class="tv-raw-head"><b>raw events</b><span>TaskCreate / TaskUpdate \u00b7 synthetic</span>' +
+          '<span class="tv-spacer"></span><span>' + EVENTS.length + ' total</span></div>' +
+        '<div class="tv-events" data-tv-events>' + tvEventsHTML(state) + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function shellHTML(variant) {
+    const list = TASKS;
+    const transcript = variant === 'current'
+      ? transcriptCurrent()
+      : transcriptVariant(variant, list);
+    const tvState = { selected: 2, event: lastEventForTask(2).idx, showDeleted: false };
+    return headerHTML(variant, list) +
+      '<div class="mock-body">' +
+        '<div class="mock-main">' +
+          '<div class="mock-transcript">' +
+            '<div class="mock-scroll" tabindex="0" aria-label="Session transcript" data-scroll>' +
+              '<div class="mock-thread" data-thread>' + transcript + '</div>' +
+            '</div>' +
+            '<div class="mock-minimap" aria-hidden="true"><div class="mm-track" data-mm-track></div></div>' +
+            (variant === 'v05' ? tvHTML(list, tvState) : '') +
+          '</div>' +
+          (variant === 'v03' ? composerPlanHTML(list) : '') +
+          composerHTML() +
+        '</div>' +
+        (variant === 'v01' ? railHTML(list) : '') +
+        (variant === 'v04' ? taskPopHTML(list) : '') +
+      '</div>' +
+      footerHTML();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Interaction helpers                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function stageFor(mock) {
+    return mock.closest('.stage');
+  }
+
+  function feedback(mock, text) {
+    const stage = stageFor(mock);
+    if (!stage) return;
+    const el = stage.querySelector('[data-feedback]');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('is-active');
+  }
+
+  function setStageState(mock, text) {
+    const stage = stageFor(mock);
+    if (!stage) return;
+    const el = stage.querySelector('[data-stage-state]');
+    if (el) el.textContent = text;
+  }
+
+  function setWorking(mock, working) {
+    mock.dataset.working = working ? '1' : '0';
+    const pill = mock.querySelector('.status-pill');
+    if (!pill) return;
+    pill.classList.toggle('is-idle', !working);
+    const text = pill.querySelector('[data-status-text]');
+    if (text) text.textContent = working ? 'working' : 'idle';
+    const foot = mock.querySelector('.mock-foot');
+    if (foot) {
+      const spans = foot.querySelectorAll('span');
+      spans.forEach((span) => {
+        if (span.textContent.includes('$0.14')) {
+          span.textContent = '3 turns \u00b7 $0.14 \u00b7 ' + (working ? 'working' : 'idle');
+        }
+      });
+    }
+  }
+
+  function setStatus(mock, text) {
+    const el = mock.querySelector('[data-comp-status]');
+    if (el) el.textContent = text;
+  }
+
+  function setAttached(mock, on) {
+    const tray = mock.querySelector('[data-tray]');
+    const button = mock.querySelector('[data-attach]');
+    if (!tray || !button) return;
+    tray.hidden = !on;
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.textContent = on ? 'detach' : 'attach';
+    if (mock.dataset.mock === 'v01') updateRailGeometry(mock);
+  }
+
+  function setModel(mock, index) {
+    const model = MODELS[index % MODELS.length];
+    mock._model = index % MODELS.length;
+    const label = mock.querySelector('[data-model-label]');
+    const chip = mock.querySelector('[data-model-chip]');
+    if (label) label.textContent = model.full;
+    if (chip) chip.textContent = model.short;
+  }
+
+  function setEffort(mock, index, focus) {
+    const steps = $$(mock, '[data-effort-step]');
+    const safe = Math.max(0, Math.min(EFFORTS.length - 1, index));
+    steps.forEach((step, stepIndex) => {
+      const active = stepIndex === safe;
+      step.setAttribute('aria-checked', active ? 'true' : 'false');
+      step.tabIndex = active ? 0 : -1;
+    });
+    const rail = mock.querySelector('.effort-rail');
+    if (rail) rail.style.setProperty('--effort-fill', ((safe + 1) / EFFORTS.length * 100).toFixed(1) + '%');
+    const readout = mock.querySelector('[data-effort-readout]');
+    if (readout) readout.textContent = EFFORTS[safe].readout;
+    const chip = mock.querySelector('[data-effort-chip]');
+    if (chip) chip.textContent = EFFORTS[safe].readout.toLowerCase();
+    if (focus && steps[safe]) steps[safe].focus();
+  }
+
+  function appendLocalMessage(mock, text) {
+    const thread = mock.querySelector('[data-thread]');
+    const scroll = mock.querySelector('[data-scroll]');
+    if (!thread) return;
+    const article = document.createElement('article');
+    article.className = 'tx tx-user tx-local';
+    article.innerHTML = '<div class="tx-role"><span>you</span>' +
+      '<span class="tx-local-badge">local echo</span><span class="tx-rule"></span>' +
+      '<span class="tx-time">09:47</span></div>' +
+      '<div class="tx-user-block"><p></p></div>';
+    article.querySelector('p').textContent = text;
+    thread.appendChild(article);
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+    buildMinimap(mock);
+  }
+
+  function sendPrompt(mock) {
+    const input = mock.querySelector('[data-prompt]');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) {
+      setStatus(mock, 'type a prompt first');
+      feedback(mock, 'Empty prompt: nothing was sent and no model was called.');
+      input.focus();
+      return;
+    }
+    appendLocalMessage(mock, text);
+    input.value = '';
+    setAttached(mock, false);
+    setWorking(mock, true);
+    setStatus(mock, 'sent locally \u00b7 no network');
+    feedback(mock, 'Prompt held locally as an echo. No upload, network or model call.');
+  }
+
+  function stopTurn(mock) {
+    setWorking(mock, false);
+    setStatus(mock, 'stopped \u00b7 local preview');
+    feedback(mock, 'Turn stopped locally. No session or model was touched.');
+  }
+
+  function taskSelect(mock, id) {
+    const variant = mock.dataset.mock;
+    $$(mock, '[data-task-select]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.taskSelect) === id));
+    });
+    if (variant === 'v01') {
+      const detail = mock.querySelector('[data-rail-detail]');
+      if (detail) detail.innerHTML = railDetailHTML(byId(id));
+      feedback(mock, 'Selected task #' + id + ' \u00b7 ' + statusLabel(statusOf(byId(id))));
+    } else if (variant === 'v04') {
+      const detail = mock.querySelector('[data-pop-detail]');
+      if (detail) detail.innerHTML = railDetailHTML(byId(id));
+      feedback(mock, 'Selected task #' + id + ' \u00b7 ' + statusLabel(statusOf(byId(id))));
+    } else if (variant === 'v05') {
+      selectTvTask(mock, id);
+    }
+  }
+
+  function selectTvTask(mock, id) {
+    const state = mock._tv;
+    if (!state) return;
+    state.selected = id;
+    const event = lastEventForTask(id);
+    if (event) state.event = event.idx;
+    const task = byId(id);
+    $$(mock, '[data-tv-list] [data-task-select]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.taskSelect) === id));
+    });
+    $$(mock, '.event-chip').forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(Number(chip.dataset.event) === state.event));
+    });
+    const detail = mock.querySelector('[data-tv-detail]');
+    if (detail) detail.innerHTML = tvDetailHTML(task, TASKS, state);
+    const count = mock.querySelector('[data-tv-count]');
+    if (count) count.textContent = ratioOf(TASKS) + ' \u00b7 ' + countsOf(TASKS).blocked + ' blocked';
+    setStageState(mock, ratioOf(TASKS) + ' \u00b7 selected #' + id + ' \u00b7 ' + EVENTS.length + ' events');
+    feedback(mock, 'Selected task #' + id + ' \u00b7 ' + statusLabel(statusOf(task)));
+  }
+
+  function selectTvEvent(mock, idx) {
+    const state = mock._tv;
+    const event = eventById(idx);
+    if (!state || !event) return;
+    state.event = idx;
+    state.selected = event.taskId;
+    $$(mock, '[data-tv-list] [data-task-select]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.taskSelect) === event.taskId));
+    });
+    $$(mock, '.event-chip').forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(Number(chip.dataset.event) === idx));
+    });
+    const detail = mock.querySelector('[data-tv-detail]');
+    if (detail) detail.innerHTML = tvDetailHTML(byId(event.taskId), TASKS, state);
+    setStageState(mock, ratioOf(TASKS) + ' \u00b7 ' + event.tool + ' #' + event.taskId + ' \u00b7 ' + EVENTS.length + ' events');
+    feedback(mock, event.tool + ' #' + event.taskId + ' \u00b7 ' + event.summary);
+  }
+
+  function toggleDeletedRows(mock, button, rows, singular) {
+    if (!rows) return;
+    const showing = !rows.hidden;
+    rows.hidden = showing;
+    button.setAttribute('aria-expanded', String(!showing));
+    const label = button.querySelector('[data-del-label]');
+    if (label) label.textContent = singular + ' deleted \u00b7 ' + (!showing ? 'hide' : 'show');
+    if (showing && mock._tv && byId(mock._tv.selected).status === 'deleted') {
+      selectTvTask(mock, 2);
+    }
+    feedback(mock, !showing ? 'Deleted task shown \u00b7 excluded from counts' : 'Deleted task hidden');
+  }
+
+  function toggleRail(mock) {
+    const open = mock.dataset.rail !== 'collapsed';
+    mock.dataset.rail = open ? 'collapsed' : 'open';
+    $$(mock, '[data-rail-toggle]').forEach((button) => {
+      button.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if (button.classList.contains('rail-toggle')) {
+        button.setAttribute('aria-label', open ? 'Expand task list' : 'Collapse task list');
+        button.setAttribute('title', open ? 'Expand task list' : 'Collapse task list');
+      }
+    });
+    feedback(mock, open ? 'Rail collapsed \u00b7 count stays visible' : 'Rail expanded');
+    buildMinimap(mock);
+  }
+
+  function openStrip(mock, open, restoreFocus) {
+    const pop = mock.querySelector('[data-strip-pop]');
+    const strip = mock.querySelector('[data-strip]');
+    if (!pop || !strip) return;
+    pop.hidden = !open;
+    strip.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const close = pop.querySelector('[data-strip-close]');
+      if (close) close.focus();
+    } else if (restoreFocus) {
+      strip.focus();
+    }
+  }
+
+  function openPopover(mock, open, restoreFocus) {
+    const pop = mock.querySelector('[data-task-pop]');
+    const trigger = mock.querySelector('[data-tasks-toggle]');
+    if (!pop || !trigger) return;
+    pop.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const close = pop.querySelector('[data-pop-close]');
+      if (close) close.focus();
+    } else if (restoreFocus) {
+      trigger.focus();
+    }
+  }
+
+  function openTv(mock, open, restoreFocus) {
+    const tv = mock.querySelector('[data-tv]');
+    const trigger = mock.querySelector('[data-tv-toggle]');
+    if (!tv || !trigger) return;
+    tv.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    const transcript = mock.querySelector('[data-scroll]');
+    if (transcript) transcript.inert = open;
+    if (open) {
+      const close = tv.querySelector('[data-tv-close]');
+      if (close) close.focus();
+    } else if (restoreFocus) {
+      trigger.focus();
+    }
+    feedback(mock, open ? 'Full task view open \u00b7 overlay over the transcript' : 'Task view closed \u00b7 shell intact');
+  }
+
+  function updateRailGeometry(mock) {
+    if (mock.dataset.mock !== 'v01') return;
+    const composer = mock.querySelector('.composer');
+    const offset = composer ? composer.offsetHeight : 0;
+    mock.style.setProperty('--rail-bottom', offset + 'px');
+  }
+
+  function buildMinimap(mock) {    const track = mock.querySelector('[data-mm-track]');
+    const thread = mock.querySelector('[data-thread]');
+    const scroll = mock.querySelector('[data-scroll]');
+    if (!track || !thread || !scroll) return;
+    const total = Math.max(1, thread.scrollHeight);
+    const threadRect = thread.getBoundingClientRect();
+    const blocks = [];
+    Array.from(thread.children).forEach((child) => {
+      let kind = '';
+      if (child.classList.contains('tx-user')) kind = 'is-user';
+      else if (child.classList.contains('tx-agent')) kind = 'is-assistant';
+      else if (child.classList.contains('plan-card')) kind = 'is-task';
+      else if (child.classList.contains('tool-group') || child.classList.contains('tool-call')) kind = 'is-tool';
+      if (!kind) return;
+      const rect = child.getBoundingClientRect();
+      const top = Math.max(0, rect.top - threadRect.top);
+      const height = Math.max(2, rect.height);
+      blocks.push('<span class="mm-block ' + kind + '" style="top:' +
+        (top / total * 100).toFixed(2) + '%;height:' +
+        (height / total * 100).toFixed(2) + '%"></span>');
+    });
+    track.innerHTML = blocks.join('') + '<span class="mm-window" data-mm-window></span>';
+    syncMinimap(mock);
+  }
+
+  function syncMinimap(mock) {
+    const scroll = mock.querySelector('[data-scroll]');
+    const track = mock.querySelector('[data-mm-track]');
+    const win = mock.querySelector('[data-mm-window]');
+    if (!scroll || !track || !win) return;
+    const trackHeight = track.clientHeight;
+    const visibleRatio = scroll.clientHeight / Math.max(1, scroll.scrollHeight);
+    const height = Math.max(8, Math.round(trackHeight * visibleRatio));
+    const maxTop = Math.max(0, trackHeight - height);
+    const maxScroll = Math.max(1, scroll.scrollHeight - scroll.clientHeight);
+    const top = Math.round(scroll.scrollTop / maxScroll * maxTop);
+    win.style.height = height + 'px';
+    win.style.top = top + 'px';
+  }
+
+  function renderPlanCard(mock, list, state) {
+    const current = mock.querySelector('[data-plan-card]');
+    if (!current) return;
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = planCardHTML(state, list);
+    const next = wrapper.firstElementChild;
+    current.replaceWith(next);
+    buildMinimap(mock);
+  }
+
+  function applyPlanStep(mock, step) {
+    const state = mock._plan;
+    if (!state) return;
+    state.step = Math.max(0, Math.min(PLAN_STEPS.length, step));
+    const list = tasksAtStep(state.step);
+    mock._planList = list;
+    state.tasks = list;
+    renderPlanCard(mock, list, state);
+    const counts = countsOf(list);
+    setStageState(mock, counts.completed + ' done \u00b7 ' + counts.inProgress +
+      ' active \u00b7 ' + counts.open + ' pending');
+    const stage = stageFor(mock);
+    if (stage) {
+      const advance = stage.querySelector('[data-advance]');
+      const reset = stage.querySelector('[data-reset]');
+      if (advance) {
+        advance.disabled = state.step >= PLAN_STEPS.length;
+        advance.textContent = state.step >= PLAN_STEPS.length ? 'all updates applied' : 'next TaskUpdate \u2192';
+      }
+      if (reset) reset.disabled = state.step === 0;
+    }
+    if (state.step === 0) {
+      feedback(mock, 'Plan reset \u00b7 initial TaskUpdate state');
+    } else if (state.step === PLAN_STEPS.length) {
+      feedback(mock, STEP_NOTES[state.step - 1]);
+    } else {
+      feedback(mock, STEP_NOTES[state.step - 1]);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Mock wiring                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function initMock(mock) {
+    const variant = mock.dataset.mock;
+    mock.innerHTML = shellHTML(variant);
+    mock.dataset.working = '1';
+    mock._model = 0;
+    mock._plan = { step: 0, collapsed: false, completedOpen: false, tasks: cloneTasks() };
+    if (variant === 'v05') {
+      mock._tv = { selected: 2, event: lastEventForTask(2).idx, showDeleted: false };
+      const transcript = mock.querySelector('[data-scroll]');
+      if (transcript) transcript.inert = true;
+    }
+
+    const effortRail = mock.querySelector('.effort-rail');
+    if (effortRail) {
+      effortRail.addEventListener('keydown', (event) => {
+        const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        const steps = $$(mock, '[data-effort-step]');
+        const current = steps.findIndex((step) => step.getAttribute('aria-checked') === 'true');
+        const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+        const next = (current + direction + EFFORTS.length) % EFFORTS.length;
+        setEffort(mock, next, true);
+        feedback(mock, 'Effort set to ' + EFFORTS[next].full + ' \u00b7 local preview');
+      });
+    }
+
+    mock.addEventListener('keydown', (event) => {
+      if (event.target.matches('[data-prompt]') && event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendPrompt(mock);
+      }
+    });
+
+    mock.addEventListener('click', (event) => {
+      const target = event.target;
+
+      if (target.closest('[data-model]')) {
+        const next = ((mock._model || 0) + 1) % MODELS.length;
+        mock._model = next;
+        setModel(mock, next);
+        feedback(mock, 'Model cycled to ' + MODELS[next].full + ' \u00b7 preview only');
+        return;
+      }
+
+      const effortStep = target.closest('[data-effort-step]');
+      if (effortStep) {
+        const steps = $$(mock, '[data-effort-step]');
+        const index = steps.indexOf(effortStep);
+        setEffort(mock, index, false);
+        feedback(mock, 'Effort set to ' + EFFORTS[index].full + ' \u00b7 local preview');
+        return;
+      }
+
+      if (target.closest('[data-attach]')) {
+        const button = mock.querySelector('[data-attach]');
+        const next = button.getAttribute('aria-pressed') !== 'true';
+        setAttached(mock, next);
+        setStatus(mock, next ? '1 file attached \u00b7 local' : 'ready for a prompt');
+        feedback(mock, next ? 'Attachment added locally. No file was read or uploaded.' : 'Attachment removed');
+        return;
+      }
+
+      if (target.closest('[data-remove-attachment]')) {
+        setAttached(mock, false);
+        setStatus(mock, 'ready for a prompt');
+        feedback(mock, 'Attachment removed');
+        return;
+      }
+
+      if (target.closest('[data-send]')) {
+        sendPrompt(mock);
+        return;
+      }
+
+      if (target.closest('[data-stop]')) {
+        stopTurn(mock);
+        return;
+      }
+
+      const toolToggle = target.closest('[data-tool-toggle]');
+      if (toolToggle) {
+        const call = toolToggle.closest('.tool-call');
+        const detail = call ? call.querySelector('.tool-detail') : null;
+        const open = toolToggle.getAttribute('aria-expanded') !== 'true';
+        toolToggle.setAttribute('aria-expanded', String(open));
+        if (call) call.classList.toggle('is-open', open);
+        if (detail) detail.hidden = !open;
+        return;
+      }
+
+      const groupToggle = target.closest('[data-group-toggle]');
+      if (groupToggle) {
+        const group = groupToggle.closest('.tool-group');
+        const detail = group ? group.querySelector('.group-events') : null;
+        const open = groupToggle.getAttribute('aria-expanded') !== 'true';
+        groupToggle.setAttribute('aria-expanded', String(open));
+        if (detail) detail.hidden = !open;
+        return;
+      }
+
+      const planToggle = target.closest('[data-plan-toggle]');
+      if (planToggle) {
+        const body = mock.querySelector('#plan-body-v02');
+        const open = planToggle.getAttribute('aria-expanded') !== 'true';
+        planToggle.setAttribute('aria-expanded', String(open));
+        mock._plan.collapsed = !open;
+        if (body) body.hidden = !open;
+        const head = mock.querySelector('.plan-card-head');
+        if (head) head.classList.toggle('is-collapsed', !open);
+        feedback(mock, open ? 'Plan card expanded' : 'Plan card collapsed \u00b7 header stays sticky');
+        return;
+      }
+
+      const planCompleted = target.closest('[data-plan-completed]');
+      if (planCompleted) {
+        const wrapper = planCompleted.parentElement;
+        const body = wrapper ? wrapper.querySelector(':scope > div') : null;
+        const open = planCompleted.getAttribute('aria-expanded') !== 'true';
+        planCompleted.setAttribute('aria-expanded', String(open));
+        mock._plan.completedOpen = open;
+        if (body) body.hidden = !open;
+        feedback(mock, open ? 'Completed rows shown' : 'Completed rows folded');
+        return;
+      }
+
+      const railToggle = target.closest('[data-rail-toggle]');
+      if (railToggle) {
+        toggleRail(mock);
+        return;
+      }
+
+      const railCompleted = target.closest('[data-rail-completed]');
+      if (railCompleted) {
+        const body = mock.querySelector('[data-rail-completed-body]');
+        const open = railCompleted.getAttribute('aria-expanded') !== 'true';
+        railCompleted.setAttribute('aria-expanded', String(open));
+        if (body) body.hidden = !open;
+        return;
+      }
+
+      const railDeleted = target.closest('[data-rail-deleted]');
+      if (railDeleted) {
+        const rows = mock.querySelector('[data-rail-deleted-body]');
+        toggleDeletedRows(mock, railDeleted, rows, '1');
+        return;
+      }
+
+      const tasksToggle = target.closest('[data-tasks-toggle]');
+      if (tasksToggle) {
+        const open = tasksToggle.getAttribute('aria-expanded') !== 'true';
+        openPopover(mock, open, false);
+        if (open) feedback(mock, 'Task list open \u00b7 overlay, no header reflow');
+        return;
+      }
+
+      if (target.closest('[data-pop-close]')) {
+        openPopover(mock, false, true);
+        return;
+      }
+
+      if (target.closest('[data-strip]')) {
+        const strip = mock.querySelector('[data-strip]');
+        const open = strip.getAttribute('aria-expanded') !== 'true';
+        openStrip(mock, open, false);
+        if (open) feedback(mock, 'Full plan open \u00b7 overlay above the strip, no transcript reflow');
+        return;
+      }
+
+      if (target.closest('[data-strip-close]')) {
+        openStrip(mock, false, true);
+        feedback(mock, 'Plan closed \u00b7 strip height unchanged');
+        return;
+      }
+
+      if (target.closest('[data-tv-toggle]')) {
+        const toggle = mock.querySelector('[data-tv-toggle]');
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        openTv(mock, open, false);
+        return;
+      }
+
+      if (target.closest('[data-tv-open]')) {
+        openTv(mock, true, false);
+        return;
+      }
+
+      if (target.closest('[data-tv-close]')) {
+        openTv(mock, false, true);
+        return;
+      }
+
+      const tvDeleted = target.closest('[data-tv-deleted]');
+      if (tvDeleted) {
+        const rows = mock.querySelector('[data-tv-deleted-rows]');
+        toggleDeletedRows(mock, tvDeleted, rows, '1');
+        return;
+      }
+
+      const eventChip = target.closest('[data-event]');
+      if (eventChip) {
+        selectTvEvent(mock, Number(eventChip.dataset.event));
+        return;
+      }
+
+      const goto = target.closest('[data-goto-task]');
+      if (goto) {
+        selectTvTask(mock, Number(goto.dataset.gotoTask));
+        return;
+      }
+
+      const taskButton = target.closest('[data-task-select]');
+      if (taskButton) {
+        taskSelect(mock, Number(taskButton.dataset.taskSelect));
+      }
+    });
+
+    const scroll = mock.querySelector('[data-scroll]');
+    if (scroll) {
+      scroll.addEventListener('scroll', () => syncMinimap(mock));
+    }
+
+    buildMinimap(mock);
+    updateRailGeometry(mock);
+
+    if (variant === 'v02') {
+      const stage = stageFor(mock);
+      if (stage) {
+        const advance = stage.querySelector('[data-advance]');
+        const reset = stage.querySelector('[data-reset]');
+        if (advance) {
+          advance.addEventListener('click', () => applyPlanStep(mock, (mock._plan.step || 0) + 1));
+        }
+        if (reset) {
+          reset.disabled = true;
+          reset.addEventListener('click', () => applyPlanStep(mock, 0));
+        }
+      }
+    }
+  }
+
+  function initShells() {
+    $$(document, '[data-mock]').forEach(initMock);
+
+    let resizeFrame = null;
+    window.addEventListener('resize', () => {
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        $$(document, '[data-mock]').forEach((mock) => {
+          buildMinimap(mock);
+          updateRailGeometry(mock);
+        });
+      });
+    });
+
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('[data-strip]') || event.target.closest('[data-tasks-toggle]')) return;
+      const stripMock = document.querySelector('[data-mock="v03"]');
+      if (stripMock) {
+        const pop = stripMock.querySelector('[data-strip-pop]');
+        if (pop && !pop.hidden && !pop.contains(event.target)) {
+          openStrip(stripMock, false, false);
+        }
+      }
+      const popMock = document.querySelector('[data-mock="v04"]');
+      if (popMock) {
+        const pop = popMock.querySelector('[data-task-pop]');
+        if (pop && !pop.hidden && !pop.contains(event.target)) {
+          openPopover(popMock, false, false);
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const focused = document.activeElement && document.activeElement.closest
+        ? document.activeElement.closest('.mock')
+        : null;
+      const eventMock = event.target && event.target.closest ? event.target.closest('.mock') : null;
+      const scope = focused || eventMock;
+      if (!scope) return;
+      const variant = scope.dataset.mock;
+      if (variant === 'v03') {
+        const pop = scope.querySelector('[data-strip-pop]');
+        if (pop && !pop.hidden) openStrip(scope, false, true);
+      }
+      if (variant === 'v04') {
+        const pop = scope.querySelector('[data-task-pop]');
+        if (pop && !pop.hidden) openPopover(scope, false, true);
+      }
+      if (variant === 'v05') {
+        const tv = scope.querySelector('[data-tv]');
+        if (tv && !tv.hidden) openTv(scope, false, true);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initShells);
+  } else {
+    initShells();
+  }
+})();
+</script>
+</body>
+</html>

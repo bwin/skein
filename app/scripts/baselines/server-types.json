@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "tsc-errors": {
+      "server/context-windows.mjs": 1,
+      "server/live-session.mjs": 5,
+      "server/per-task-stop.test.mjs": 2,
+      "server/session-registry.mjs": 1
+    }
+  }
+}

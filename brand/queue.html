@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein - queued messages</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The product palette lives inside .q-frame and the matrix queue samples. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; scroll-behavior: smooth; scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; }
+  button { color: inherit; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  [hidden] { display: none !important; }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 34px 34px 48px;
+  }
+
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: clamp(30px, 3.2vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .one-line {
+    max-width: 74ch;
+    margin: 12px 0 0;
+    color: var(--chrome-muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .one-line b { color: var(--chrome-ink-soft); font-weight: 520; }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 10px 11px 11px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font-family: var(--mono);
+    font-size: 8.5px;
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt { color: var(--chrome-faint); letter-spacing: .06em; text-transform: uppercase; }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 8px 0 0;
+    color: var(--chrome-faint);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+
+  .stage {
+    --stage-pad: clamp(7px, 1.1vw, 11px);
+    margin-top: 24px;
+    padding: var(--stage-pad);
+    border: 1px solid var(--chrome-rule);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    margin: calc(var(--stage-pad) * -1) calc(var(--stage-pad) * -1) var(--stage-pad);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-state {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .06em;
+    color: var(--chrome-accent);
+    white-space: nowrap;
+  }
+  .stage-spacer { flex: 1; }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--chrome-rule-strong);
+    background: var(--chrome-paper);
+  }
+  .seg button {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-muted);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -1px 0 rgba(42, 98, 143, .55);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -1px; }
+  .stage-note {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+
+  /* IN-APP MOCK — dark; do not lighten. App tokens are scoped to the frame
+     and to the inline queue samples in the state matrix. */
+  .q-frame,
+  .matrix .queue-panel {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-line: #1d2833;
+    --app-text: #e8eef6;
+    --app-muted: #8c9bac;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-panel-2: #101721;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text-2: #c4d1df;
+    --app-faint: #627182;
+
+    --bg: var(--app-bg);
+    --bg-raised: #0b0f14;
+    --panel: var(--app-panel);
+    --panel-2: var(--app-panel-2);
+    --line: var(--app-line);
+    --line-2: var(--app-line-strong);
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --text: var(--app-text);
+    --text-2: var(--app-text-2);
+    --ink: var(--app-text);
+    --ink-2: var(--app-text-2);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+    --queued: #8394a8;
+
+    color-scheme: dark;
+    color: var(--app-text);
+  }
+  .q-frame ::selection,
+  .matrix .queue-panel ::selection { background: #274763; color: var(--app-text); }
+  .q-frame ::-webkit-scrollbar-thumb,
+  .matrix .queue-panel ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .q-frame ::-webkit-scrollbar-thumb:hover,
+  .matrix .queue-panel ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .q-frame :where(a, button, select, textarea, input):focus-visible,
+  .matrix .queue-panel :where(a, button, select, textarea, input):focus-visible {
+    outline-color: var(--app-accent);
+  }
+
+  .q-frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 680px;
+    min-height: 0;
+    background: #080b0f;
+    color: var(--app-text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .q-apphead {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #0b0f14;
+  }
+  .q-apphead-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .q-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    background: #18140d;
+    color: var(--run);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .q-status i {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: q-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes q-pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  .q-id { font-family: var(--mono); font-size: 8px; color: #5f7081; letter-spacing: .08em; }
+  .q-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    color: var(--ink);
+  }
+  .q-apphead-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #6d7f91;
+    white-space: nowrap;
+  }
+  .q-apphead-meta b { color: var(--ink-2); font-weight: 500; }
+  .q-sep { color: #33414f; }
+
+  .q-transcript {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 0 24px;
+  }
+  .q-thread {
+    width: min(880px, 100%);
+    margin: 0 auto;
+    padding: 0 22px;
+  }
+  .q-text-entry { margin: 0 0 16px; }
+  .q-role-line { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .q-role {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .q-text-user .q-role { color: #7fa7d3; }
+  .q-text-ai .q-role { color: #c99a52; }
+  .q-rule { flex: 1; height: 1px; background: #18202a; }
+  .q-user-block { border-right: 2px solid #315b8c; padding-right: 12px; }
+  .q-body {
+    font-size: 13.5px;
+    line-height: 1.64;
+    color: var(--text-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .q-body p { margin: 0 0 8px; }
+  .q-body p:last-child { margin-bottom: 0; }
+
+  .q-tool {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    margin: 5px 0;
+    padding: 3px 8px;
+    border: 1px solid #1d2833;
+    border-left: 2px solid var(--done);
+    background: #0b1117;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #aebdcc;
+  }
+  .q-tool-kind {
+    color: #718193;
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .q-tool-name { color: #dbe7f3; }
+  .q-tool-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .q-tool-status {
+    margin-left: auto;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .q-queued-entry {
+    display: none;
+    margin: 0 0 16px;
+  }
+  .q-queued-entry.is-on { display: block; }
+  .q-queued-entry .queue-badge { margin-left: 0; }
+
+  /* Queue panel: production classes, scoped frame. */
+  .q-frame .queue-panel { padding-left: 22px; padding-right: 22px; }
+  .q-frame .queue-list { max-height: 132px; }
+  .q-frame .queue-text { font-size: 10px; }
+  .q-frame .queue-summary { text-transform: none; letter-spacing: .02em; }
+
+  .q-composer {
+    flex: none;
+    padding: 8px 16px 9px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+  }
+  .q-composer-in {
+    width: min(880px, 100%);
+    margin: 0 auto;
+  }
+  .q-composer .composer-head { gap: 8px; }
+  .q-composer .composer-label {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .q-composer .composer-state {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .04em;
+    color: var(--run);
+  }
+  .q-composer .composer-state.is-ready { color: var(--done); }
+  .q-composer .composer-spacer { flex: 1; }
+  .q-composer textarea {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 6px;
+    padding: 8px 9px;
+    border: 1px solid #2b3745;
+    outline: none;
+    resize: none;
+    background: #090d12;
+    color: #dce8f4;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .q-composer textarea:focus { border-color: #315b8c; }
+  .q-composer textarea::placeholder { color: #526373; }
+  .q-composer .composer-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .q-composer .composer-hint {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #526373;
+  }
+  .q-composer .composer-spacer { flex: 1; }
+  .q-composer .btn { height: 24px; padding: 0 9px; font-size: 8px; letter-spacing: .05em; }
+  .q-composer .btn-primary { border-color: #315b8c; background: #12304c; color: #cfe7ff; }
+  .q-composer .btn-primary:disabled { opacity: .45; }
+  .q-composer .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .matrix {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .state-card {
+    min-width: 0;
+    padding: 13px 14px 14px;
+    background: #f7f4ed;
+  }
+  .state-card h3 {
+    margin: 0 0 3px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+    font-weight: 500;
+  }
+  .state-card p {
+    margin: 0 0 10px;
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: var(--chrome-muted);
+  }
+  .state-card .queue-panel {
+    padding: 7px 8px 8px;
+    border: 1px solid #1b2732;
+    background: #0a0f14;
+    color: var(--app-text);
+  }
+  .state-card .queue-item { padding: 4px 6px; }
+  .state-card .queue-text { font-size: 9.5px; }
+  .state-card .queue-hint { display: none; }
+  .state-card .queue-list { max-height: none; overflow: visible; }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 26px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .note { padding: 15px 16px 16px; background: #f7f4ed; }
+  .note-index {
+    display: block;
+    margin-bottom: 7px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .note h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    color: var(--chrome-ink);
+  }
+  .note p {
+    margin: 7px 0 0;
+    font-size: 10.5px;
+    line-height: 1.62;
+    color: var(--chrome-muted);
+  }
+  .note b { color: var(--chrome-ink-soft); font-weight: 520; }
+  .note code { font-size: .92em; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--chrome-faint);
+    letter-spacing: .04em;
+  }
+  .page-foot a { color: var(--chrome-muted); text-decoration: none; border-bottom: 1px solid var(--chrome-rule); }
+  .page-foot a:hover { color: var(--chrome-ink); }
+
+  @media (max-width: 1100px) {
+    .page { padding: 26px 22px 36px; }
+    .study-head { grid-template-columns: 1fr; gap: 20px; }
+    .spec { max-width: 520px; }
+    .q-frame { height: 660px; }
+    .matrix, .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .matrix .state-card:last-child, .notes .note:last-child { grid-column: 1 / -1; }
+    .stage-note { display: none; }
+  }
+  @media (max-width: 800px) {
+    .page { padding: 20px 14px 30px; }
+    h1 { font-size: 29px; }
+    .stage-head { flex-wrap: wrap; }
+    .stage-spacer { display: none; }
+    .stage-head .seg { order: 3; }
+    .q-frame { height: 680px; }
+    .q-apphead { flex-wrap: wrap; gap: 7px; }
+    .q-apphead-meta { width: 100%; margin-left: 0; }
+    .q-thread { padding: 0 13px; }
+    .q-frame .queue-panel { padding-left: 13px; padding-right: 13px; }
+    .q-frame .queue-hint { display: none; }
+    .q-frame .queue-state { min-width: 46px; }
+    .q-frame .queue-text { font-size: 9px; }
+    .matrix, .notes { grid-template-columns: 1fr; }
+    .matrix .state-card:last-child, .notes .note:last-child { grid-column: auto; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / composer queue · study</div>
+      <h1>Queued, above the composer.</h1>
+      <p class="one-line">
+        A prompt sent during a turn is held app-side, not written to the CLI. The queue sits
+        directly above the composer, one row per prompt, with the same prompt echoed as a
+        <b>queued</b> user block in the transcript. One item sends per result; the rest wait.
+        Cancel is deterministic; failed sends block the queue until retry or cancel.
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="Queue parameters">
+      <div class="spec-head"><span>queue</span><b>live mock</b></div>
+      <div class="spec-body">
+        <dl>
+          <div class="spec-row"><dt>Placement</dt><dd>above composer</dd></div>
+          <div class="spec-row"><dt>Row</dt><dd><b>26px</b> · 52px state chip</dd></div>
+          <div class="spec-row"><dt>List</dt><dd>132px max · scroll</dd></div>
+          <div class="spec-row"><dt>Order</dt><dd>one <b>sending</b>, rest queued</dd></div>
+          <div class="spec-row"><dt>Drain</dt><dd>one per result</dd></div>
+          <div class="spec-row"><dt>Cancel</dt><dd>disabled while sending</dd></div>
+          <div class="spec-row"><dt>Stop turn</dt><dd>keeps the queue</dd></div>
+          <div class="spec-row"><dt>Stop all</dt><dd>drops the queue</dd></div>
+          <div class="spec-row"><dt>Failed</dt><dd>blocks until retry/cancel</dd></div>
+          <div class="spec-row"><dt>Transcript</dt><dd><code>queued</code> / <code>sending</code> badge</dd></div>
+        </dl>
+        <p class="spec-note">
+          The page uses the production QueuePanel classes and Composer shell. Buttons and the
+          textarea are local only; no request leaves the page.
+        </p>
+      </div>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Queued messages mock">
+    <header class="stage-head">
+      <span class="stage-title">session</span>
+      <span class="stage-divider" aria-hidden="true"></span>
+      <span class="stage-state" id="stageState">mixed · 3 pending</span>
+      <span class="stage-spacer"></span>
+      <div class="seg" role="group" aria-label="Queue preset">
+        <button type="button" data-preset="mixed" aria-pressed="true">mixed</button>
+        <button type="button" data-preset="many" aria-pressed="false">many</button>
+        <button type="button" data-preset="failed" aria-pressed="false">failed</button>
+        <button type="button" data-preset="dropped" aria-pressed="false">dropped</button>
+        <button type="button" data-preset="empty" aria-pressed="false">empty</button>
+      </div>
+      <span class="stage-note">cancel and retry work locally</span>
+    </header>
+
+    <div class="q-frame">
+      <header class="q-apphead">
+        <div class="q-apphead-main">
+          <span class="q-status"><i aria-hidden="true"></i>working</span>
+          <span class="q-id">f0e1d201</span>
+          <h2 class="q-title">Release check with hook audit</h2>
+        </div>
+        <div class="q-apphead-meta">
+          <span>claude-sonnet-4.6</span>
+          <span class="q-sep">·</span>
+          <span><b id="headCount">3</b> queued</span>
+          <span class="q-sep">·</span>
+          <span>$0.14</span>
+        </div>
+      </header>
+
+      <div class="q-transcript" tabindex="0" aria-label="Session transcript">
+        <div class="q-thread">
+          <article class="q-text-entry q-text-user">
+            <div class="q-role-line"><span class="q-role">you</span><span class="q-rule"></span></div>
+            <div class="q-user-block">
+              <div class="q-body"><p>Run the release check and tell me whether the guard blocked anything.</p></div>
+            </div>
+          </article>
+
+          <article class="q-text-entry q-text-ai">
+            <div class="q-role-line"><span class="q-role">agent</span><span class="q-rule"></span></div>
+            <div class="q-body"><p>I’ll build the app, then inspect the guard decision. The queued follow-ups will run one at a time after this turn.</p></div>
+            <div class="q-tool">
+              <span class="q-tool-kind">tool</span>
+              <span class="q-tool-name">Bash</span>
+              <span class="q-tool-summary">pnpm build · 12.4s</span>
+              <span class="q-tool-status">done</span>
+            </div>
+          </article>
+
+          <article class="q-text-entry q-text-user q-queued-entry" id="queuedEntry">
+            <div class="q-role-line">
+              <span class="q-role">you</span>
+              <span class="queue-badge is-queued" id="queuedBadge">queued</span>
+              <span class="q-rule"></span>
+            </div>
+            <div class="q-user-block">
+              <div class="q-body"><p id="queuedText">Check the north rows after the rain; the drip lines must not start before six o’clock.</p></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <section class="queue-panel" id="queuePanel" aria-label="Queued messages">
+        <div class="queue-head">
+          <span class="queue-label">queue</span>
+          <span class="queue-summary" id="queueSummary" role="status" aria-live="polite">3 pending · runs after the current turn</span>
+          <span class="queue-spacer"></span>
+          <span class="queue-hint">held locally until the turn ends</span>
+        </div>
+        <div class="queue-notice" id="queueNotice" role="status" aria-live="polite" hidden></div>
+        <ol class="queue-list" id="queueList"></ol>
+      </section>
+
+      <section class="q-composer" aria-label="Prompt">
+        <div class="q-composer-in">
+          <div class="composer-head">
+            <span class="composer-label">prompt</span>
+            <span class="composer-state" id="composerState">turn in flight · 3 queued</span>
+            <span class="composer-spacer"></span>
+            <button type="button" class="btn" id="stopTurn">stop turn</button>
+            <button type="button" class="btn btn-danger" id="stopAll">stop all</button>
+          </div>
+          <textarea id="promptInput" rows="2" spellcheck="false" placeholder="Send a prompt to Claude… (mock — nothing leaves this page)"></textarea>
+          <div class="composer-foot">
+            <span class="composer-hint">enter sends · shift+enter newline</span>
+            <span class="composer-spacer"></span>
+            <button type="button" class="btn" id="attach" disabled title="Attachments are not wired in this mock">attach</button>
+            <button type="button" class="btn btn-primary" id="send" disabled>send</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="matrix" aria-label="Queue states">
+    <article class="state-card">
+      <h3>queued</h3>
+      <p>Held locally. Cancel removes it and its transcript row before the CLI ever sees it.</p>
+      <section class="queue-panel" aria-label="Queued example">
+        <div class="queue-head"><span class="queue-label">queue</span><span class="queue-summary">1 pending · runs after the current turn</span><span class="queue-spacer"></span></div>
+        <ol class="queue-list">
+          <li class="queue-item">
+            <span class="queue-state is-queued">queued</span>
+            <span class="queue-text">Check the north rows; keep the drip lines off until six.</span>
+            <button type="button" class="btn btn-small" disabled title="Static state">cancel</button>
+          </li>
+        </ol>
+      </section>
+    </article>
+
+    <article class="state-card">
+      <h3>sending</h3>
+      <p>The turn has ended and this prompt is on the wire. Cancel is disabled until the result.</p>
+      <section class="queue-panel" aria-label="Sending example">
+        <div class="queue-head"><span class="queue-label">queue</span><span class="queue-summary">1 pending · sending now</span><span class="queue-spacer"></span></div>
+        <ol class="queue-list">
+          <li class="queue-item">
+            <span class="queue-state is-sending">sending</span>
+            <span class="queue-text">Recount the pear crates; write the total in the log.</span>
+            <button type="button" class="btn btn-small" disabled title="Already sending">cancel</button>
+          </li>
+        </ol>
+      </section>
+    </article>
+
+    <article class="state-card">
+      <h3>failed</h3>
+      <p>The error stays on the row. Retry re-queues it; cancel removes it; nothing else drains.</p>
+      <section class="queue-panel" aria-label="Failed example">
+        <div class="queue-head"><span class="queue-label">queue</span><span class="queue-summary">1 pending · send failed</span><span class="queue-spacer"></span></div>
+        <ol class="queue-list">
+          <li class="queue-item">
+            <span class="queue-state is-failed">failed</span>
+            <span class="queue-text">Check the north rows; keep the drip lines off until six.</span>
+            <span class="queue-error">HTTP 502 from the session API</span>
+            <button type="button" class="btn btn-small" disabled title="Static state">retry</button>
+            <button type="button" class="btn btn-small" disabled title="Static state">cancel</button>
+          </li>
+        </ol>
+      </section>
+    </article>
+
+    <article class="state-card">
+      <h3>dropped / empty</h3>
+      <p>Stop all clears the queue and leaves a notice. An empty queue removes the panel entirely.</p>
+      <section class="queue-panel" aria-label="Dropped example">
+        <div class="queue-head"><span class="queue-label">queue</span><span class="queue-summary">empty</span><span class="queue-spacer"></span></div>
+        <div class="queue-notice">3 queued messages dropped</div>
+      </section>
+    </article>
+  </section>
+
+  <section class="notes" aria-label="Behaviour notes">
+    <article class="note">
+      <span class="note-index">transport</span>
+      <h2>App-side, not CLI-side.</h2>
+      <p>
+        The CLI accepts a mid-turn write but cannot confirm or retract it, so the app holds
+        prompts itself. Each item has an optimistic <b>queued</b> row in the transcript and a
+        matching row in the panel. The queue is written only after the previous
+        <code>result</code>.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">stop</span>
+      <h2>Two stops, two meanings.</h2>
+      <p>
+        <b>Stop turn</b> interrupts the running turn and keeps the queue; the aborted result
+        drains the next item. <b>Stop all</b> clears the queue first, then interrupts, so the
+        aborted result cannot start something the user just dropped. The process stop clears
+        it too.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">failure</span>
+      <h2>A failed send blocks the line.</h2>
+      <p>
+        One item is <b>sending</b> at a time. A failure marks the row, keeps its error and stops
+        the drain; the items behind it wait. <b>Retry</b> re-queues it, <b>cancel</b> removes it.
+        The list clamps at <b>132px</b> and scrolls; the composer never moves.
+      </p>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>Static mock · production queue/composer classes · local state only · no network</span>
+    <span>1 sending · 132px list · 52px state chip · notice after drop</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const PRESETS = {
+    mixed: {
+      label: 'mixed',
+      notice: '',
+      items: [
+        { id: 'q1', text: 'Check the north rows after the rain; the drip lines must not start before six o’clock.', state: 'queued', files: 0 },
+        { id: 'q2', text: 'Recount the pear crates: the total should match the harvest log, not the estimate.', state: 'sending', files: 0 },
+        { id: 'q3', text: 'Compare these two photos before changing the row spacing.', state: 'failed', files: 2, error: 'HTTP 502 from the session API' },
+      ],
+    },
+    many: {
+      label: 'many',
+      notice: '',
+      items: [
+        { id: 'm1', text: 'Check the north rows after the rain; the drip lines must not start before six o’clock.', state: 'queued', files: 0 },
+        { id: 'm2', text: 'Recount the pear crates: the total should match the harvest log, not the estimate.', state: 'queued', files: 0 },
+        { id: 'm3', text: 'Compare these two photos before changing the row spacing.', state: 'queued', files: 2 },
+        { id: 'm4', text: 'Make the sign explain that the lower gate stays closed.', state: 'queued', files: 0 },
+        { id: 'm5', text: 'Keep the tree numbers unchanged when a row is replanted.', state: 'queued', files: 0 },
+        { id: 'm6', text: 'Verify the tank is drained before the first frost.', state: 'queued', files: 0 },
+      ],
+    },
+    failed: {
+      label: 'failed',
+      notice: 'send failed · retry or cancel before the next turn',
+      items: [
+        { id: 'f1', text: 'Check the north rows after the rain; the drip lines must not start before six o’clock.', state: 'failed', files: 0, error: 'HTTP 502 from the session API' },
+      ],
+    },
+    dropped: {
+      label: 'dropped',
+      notice: '3 queued messages dropped',
+      items: [],
+    },
+    empty: {
+      label: 'empty',
+      notice: '',
+      items: [],
+    },
+  };
+
+  const list = document.getElementById('queueList');
+  const panel = document.getElementById('queuePanel');
+  const summary = document.getElementById('queueSummary');
+  const notice = document.getElementById('queueNotice');
+  const composerState = document.getElementById('composerState');
+  const headCount = document.getElementById('headCount');
+  const queuedEntry = document.getElementById('queuedEntry');
+  const queuedBadge = document.getElementById('queuedBadge');
+  const queuedText = document.getElementById('queuedText');
+  const input = document.getElementById('promptInput');
+  const send = document.getElementById('send');
+  const stageState = document.getElementById('stageState');
+  const presetButtons = [...document.querySelectorAll('button[data-preset]')];
+
+  let state = {
+    preset: 'mixed',
+    items: clone(PRESETS.mixed.items),
+    notice: PRESETS.mixed.notice,
+    text: '',
+  };
+
+  function clone(items) {
+    return items.map((item) => ({ ...item }));
+  }
+
+  function pendingCount() {
+    return state.items.length;
+  }
+
+  function esc(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function preview(text, limit = 92) {
+    const flat = String(text).replace(/\s+/g, ' ').trim();
+    return flat.length > limit ? flat.slice(0, limit - 1) + '…' : flat;
+  }
+
+  function render(focusQueue) {
+    const count = pendingCount();
+    const sending = state.items.find((item) => item.state === 'sending') || null;
+    const first = state.items[0] || null;
+
+    panel.hidden = count === 0 && !state.notice;
+    summary.textContent = count === 0
+      ? 'empty'
+      : `${count} pending · ${sending ? 'sending now' : 'runs after the current turn'}`;
+    notice.hidden = !state.notice;
+    notice.textContent = state.notice;
+
+    headCount.textContent = String(count);
+    composerState.textContent = count > 0
+      ? `turn in flight · ${count} queued`
+      : 'turn in flight';
+    composerState.classList.toggle('is-ready', count === 0);
+    stageState.textContent = state.preset + ' · ' + (count === 0 ? 'empty' : `${count} pending`);
+
+    list.innerHTML = state.items.map((item) => {
+      const canCancel = item.state !== 'sending';
+      const files = item.files > 0
+        ? `<span class="queue-files" title="${item.files} attachments sent with this prompt">${item.files} file${item.files === 1 ? '' : 's'}</span>`
+        : '';
+      const error = item.state === 'failed' && item.error
+        ? `<span class="queue-error" title="${esc(item.error)}">${esc(preview(item.error, 48))}</span>`
+        : '';
+      const retry = item.state === 'failed'
+        ? '<button type="button" class="btn btn-small" data-retry="' + item.id + '">retry</button>'
+        : '';
+      return `<li class="queue-item" data-id="${item.id}">
+        <span class="queue-state is-${item.state}">${item.state}</span>
+        <span class="queue-text" title="${esc(item.text)}">${esc(preview(item.text))}</span>
+        ${files}${error}${retry}
+        <button type="button" class="btn btn-small" data-cancel="${item.id}" ${canCancel ? '' : 'disabled'} title="${canCancel ? 'Remove this prompt before it runs' : 'This prompt has already been sent'}">cancel</button>
+      </li>`;
+    }).join('');
+
+    if (first) {
+      queuedEntry.classList.add('is-on');
+      queuedText.textContent = first.text;
+      queuedBadge.textContent = first.state === 'failed' ? 'send failed' : first.state;
+      queuedBadge.className = 'queue-badge is-' + first.state;
+    } else {
+      queuedEntry.classList.remove('is-on');
+    }
+
+    send.disabled = !input.value.trim();
+    if (focusQueue) list.scrollTop = list.scrollHeight;
+  }
+
+  function loadPreset(name) {
+    const preset = PRESETS[name];
+    if (!preset) return;
+    state.preset = name;
+    state.items = clone(preset.items);
+    state.notice = preset.notice;
+    state.text = '';
+    input.value = '';
+    presetButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.preset === name));
+    });
+    render();
+  }
+
+  list.addEventListener('click', (event) => {
+    const cancel = event.target.closest('[data-cancel]');
+    const retry = event.target.closest('[data-retry]');
+    if (cancel) {
+      const id = cancel.dataset.cancel;
+      const item = state.items.find((row) => row.id === id);
+      if (!item || item.state === 'sending') return;
+      state.items = state.items.filter((row) => row.id !== id);
+      state.notice = '';
+      render();
+      return;
+    }
+    if (retry) {
+      const item = state.items.find((row) => row.id === retry.dataset.retry);
+      if (!item) return;
+      item.state = 'queued';
+      delete item.error;
+      state.items = [item, ...state.items.filter((row) => row.id !== item.id)];
+      state.notice = '';
+      render(true);
+    }
+  });
+
+  document.getElementById('stopTurn').addEventListener('click', () => {
+    state.notice = 'turn stopped · queue kept';
+    render();
+  });
+
+  document.getElementById('stopAll').addEventListener('click', () => {
+    const count = pendingCount();
+    state.items = [];
+    state.notice = count > 0 ? `${count} queued message${count === 1 ? '' : 's'} dropped` : 'queue empty';
+    render();
+  });
+
+  function submit() {
+    const text = input.value.trim();
+    if (!text) return;
+    state.items.push({
+      id: 'u' + Date.now().toString(36),
+      text,
+      state: 'queued',
+      files: 0,
+    });
+    state.notice = '';
+    input.value = '';
+    state.text = '';
+    render(true);
+    input.focus();
+  }
+
+  send.addEventListener('click', submit);
+  input.addEventListener('input', () => {
+    state.text = input.value;
+    send.disabled = !input.value.trim();
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    event.preventDefault();
+    submit();
+  });
+
+  presetButtons.forEach((button) => {
+    button.addEventListener('click', () => loadPreset(button.dataset.preset));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

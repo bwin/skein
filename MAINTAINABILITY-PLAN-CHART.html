@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintainability plan: slice dependencies</title>
+<style>
+:root{
+  --bg:#ffffff;--text-primary:#000000;--text-secondary:#5f5e5a;--line:#8a8983;
+  --box-fill:#f6f5f1;--box-stroke:#b4b2a9;
+  --purple-fill:#EEEDFE;--purple-stroke:#534AB7;--purple-title:#3C3489;--purple-sub:#534AB7;
+  --teal-fill:#E1F5EE;--teal-stroke:#0F6E56;--teal-title:#085041;--teal-sub:#0F6E56;
+  --gray-fill:#F1EFE8;--gray-stroke:#5F5E5A;--gray-title:#444441;--gray-sub:#5F5E5A;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16181b;--text-primary:#ffffff;--text-secondary:#b4b2a9;--line:#8a8983;
+    --box-fill:#22252a;--box-stroke:#5f5e5a;
+    --purple-fill:#3C3489;--purple-stroke:#AFA9EC;--purple-title:#CECBF6;--purple-sub:#AFA9EC;
+    --teal-fill:#085041;--teal-stroke:#5DCAA5;--teal-title:#9FE1CB;--teal-sub:#5DCAA5;
+    --gray-fill:#444441;--gray-stroke:#B4B2A9;--gray-title:#D3D1C7;--gray-sub:#B4B2A9;
+  }
+}
+html{background:var(--bg)}
+body{margin:0 auto;padding:24px 16px 48px;max-width:720px;color:var(--text-primary);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+p.note{margin:0 0 14px;color:var(--text-secondary);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-secondary);padding:4px 0 12px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:inherit}
+.th{font-size:14px;font-weight:500;fill:var(--text-primary)}
+.ts{font-size:12px;fill:var(--text-secondary)}
+.box{fill:var(--box-fill);stroke:var(--box-stroke)}
+.arr{stroke:var(--line);stroke-width:1.5px;fill:none}
+.c-purple rect{fill:var(--purple-fill);stroke:var(--purple-stroke)}
+.c-purple .th{fill:var(--purple-title)} .c-purple .ts{fill:var(--purple-sub)}
+.c-teal rect{fill:var(--teal-fill);stroke:var(--teal-stroke)}
+.c-teal .th{fill:var(--teal-title)} .c-teal .ts{fill:var(--teal-sub)}
+.c-gray rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-gray .th{fill:var(--gray-title)} .c-gray .ts{fill:var(--gray-sub)}
+.edge .hit{stroke:transparent;stroke-width:12px;fill:none;pointer-events:stroke}
+.edge.on .vis{stroke:var(--text-primary);stroke-width:2.5px}
+.node.on rect{stroke-width:2px}
+</style>
+</head>
+<body>
+<h1>Maintainability plan: slice dependencies</h1>
+<p class="note">Companion to <code>MAINTAINABILITY-PLAN.md</code>. The plan is authoritative; if the two differ, the plan is right. This page loads nothing from the network.</p>
+<div class="legend">
+<span><span class="swatch" style="background:#7F77DD"></span>Opus 5.5</span>
+<span><span class="swatch" style="background:#1D9E75"></span>Sonnet 5.5</span>
+<span><span class="swatch" style="background:#888780"></span>Haiku 5.5</span>
+<span>Arrow: must land first. No incoming arrow: starts once the bar above is passed. Hover a line or a box to trace it.</span>
+</div>
+<svg id="dep" viewBox="0 0 680 200" role="img" aria-label="Seven waves from top to bottom. Each box is one subagent slice with its id, owner prefix, task label and model. Arrows point from a slice to the slices that wait for it."><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs></svg>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('dep');
+const M={O:['c-purple','Opus 5.5'],S:['c-teal','Sonnet 5.5'],H:['c-gray','Haiku 5.5']};
+const X=[40,244,448],W=192,H=62,TOP=14,STEP=11,TAIL=18,MINGAP=36;
+// Layout, top to bottom: 't' = wave title, 'r' = row of slices, 'b' = gate bar.
+// A slice is [id, owner prefix, task label, model, column, optional note].
+const L=[
+['t','Wave 0a: guardrails, fixtures, studies, one behaviour change'],
+['r',[['W0.1','docs','rules and notes move','H',0],['W0.2','tooling','check command','S',1],['W0.3','spike','disk session fixture','S',2]]],
+['r',[['W0.7','app/server','attach on first send','O',0],['W0.4','tooling','visual baseline script','S',1],['G1','proto','status study page','S',2]]],
+['r',[['G3','proto','composer ring move','S',0,'you pick'],['G2','proto','visual unification study','O',2,'you approve']]],
+['b','Gate B0: W0.1 to W0.4 and W0.7 committed, baseline captured twice'],
+['t','Wave 0b: enabling splits'],
+['r',[['W0.5','mock','stories by lane','S',0],['W0.6','app','stylesheet split','S',1]]],
+['b','Gate: wave 0 done, baseline identical to B0'],
+['t','Wave 1: shared primitives, contract, mock rebuild'],
+['r',[['W1.1','app','status module','S',0],['W1.2','app','overlay primitives','O',1],['W1.3','app','disclosure and icons','S',2]]],
+['r',[['W1.5','app/server','shared contract','S',0],['W1.4','app','follow and picker hooks','O',1],['W1.6','app','design tokens file','S',2]]],
+['r',[['W1.8','mock','shared harness and fixtures','O',0],['W1.7','app','extract app states','S',1]]],
+['r',[['W1.9','mock','scenarios on real components','S',0],['W1.10','app/mock','replay as scenario','S',1]]],
+['b','Gate: wave 1 done, baseline identical, Haiku smoke run'],
+['t','Wave 2: adopt, lane by lane'],
+['r',[['W2.7','app/mock','overlays on primitives','S',0],['W2.5','app/mock','transcript blocks','O',1],['W2.8','app/mock','settings and controls','S',2]]],
+['r',[['W2.1','app/mock','one session header','O',0],['W2.3','app/mock','composer split','O',1],['W2.6','app/mock','minimap on hooks','O',2]]],
+['r',[['W2.2','app/mock','draft shell state','O',0],['W2.9','app/mock','rails on primitives','S',1],['W2.4','app/mock','single context ring','O',2]]],
+['r',[['W2.14','app/mock','shell transcript wiring','S',0],['W2.10','app','sessions and model split','O',1],['W2.11','server','helpers and contract','S',2]]],
+['b','W2.1 to W2.11 and W2.14 committed'],
+['r',[['W2.12','mock','specimens on real classes','S',0],['W2.13','docs','notes after wave two','H',1]]],
+['b','Gate: wave 2 done, you review the amber lists'],
+['t','Wave 3: CSS consolidation'],
+['r',[['W3.1','app','css order by lane','O',1]]],
+['r',[['W3.2','app','shell and rails css','O',0],['W3.3','app','composer css','S',1],['W3.4','app','transcript and minimap css','S',2]]],
+['r',[['W3.5','app','overlays and controls css','S',0],['W3.6','app','apply approved tokens','S',1],['W3.7','mock','stylesheet follow-up','S',2]]],
+['b','Gate: wave 3 done'],
+['t','Wave 4: sweep and enforcement'],
+['r',[['W4.1','app','dead code sweep','S',0],['W4.2','tooling','enforce checks','S',1],['W4.3','docs','final pass','H',2]]],
+['b','Gate: wave 4 done'],
+['t','Wave 5: work that existed only on the abandoned branch'],
+['r',[['W5.1','server','per-session attachment folders','O',0],['W5.2','app/server','attachment-only titles','S',1],['W5.3','app/mock','minimap edges and band','S',2]]],
+['r',[['W5.4','docs','record wave five','H',1]]]
+];
+// Dependencies: [from, to, optional side-lane x for a line that skips rows].
+const E=[['W0.1','W0.7'],['W0.2','W0.7'],['W0.3','W0.7'],['W0.2','W0.4'],['W0.3','W0.4'],['G1','G2'],
+['W1.2','W1.4'],['W1.5','W1.8'],['W1.8','W1.9'],['W1.7','W1.9'],['W1.9','W1.10'],['G2','W1.6',648],
+['W2.7','W2.1'],['W2.7','W2.3'],['W2.5','W2.6'],['W2.1','W2.2'],['W2.1','W2.9'],['W2.3','W2.4'],['G3','W2.4',12],['W2.2','W2.14'],['W2.5','W2.14',28],['W2.12','W2.13'],
+['W3.1','W3.2'],['W3.1','W3.3'],['W3.1','W3.4'],['W3.1','W3.5',28],['W3.2','W3.6'],['W3.3','W3.6'],['W3.4','W3.6'],['W3.5','W3.6'],['G2','W3.6',666],['W3.6','W3.7'],
+['W4.1','W4.2'],['W4.2','W4.3'],['W5.1','W5.2'],['W5.1','W5.4'],['W5.2','W5.4'],['W5.3','W5.4']];
+function el(n,a,p,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;(p||svg).appendChild(e);return e}
+function fit(t){if(t.getComputedTextLength()>W-20){t.setAttribute('textLength',W-20);t.setAttribute('lengthAdjust','spacingAndGlyphs')}}
+const N={};
+L.forEach((it,i)=>{if(it[0]==='r')it[1].forEach(n=>{N[n[0]]={c:n[4],i:i,edges:[]}})});
+// Every horizontal run gets its own track in the gap below a row.
+const tracks={};
+function tr(i,key){(tracks[i]=tracks[i]||[]);if(tracks[i].indexOf(key)<0)tracks[i].push(key);return key}
+const sideCount={};
+const P=E.map(e=>{const A=N[e[0]],B=N[e[1]],lane=e[2],p={a:e[0],b:e[1],lane:lane};
+if(lane){p.kind='g';p.k=sideCount[e[0]]=(sideCount[e[0]]||0)+1;p.ok=tr(A.i,'0|'+A.c+'|'+(1000+lane)+'|'+e[0]+e[1]);p.ik=tr(B.i-1,'2|'+(1000+lane)+'|'+e[1]+e[0])}
+else if(A.i===B.i)p.kind='h';
+else{p.kind='a';if(A.c!==B.c)p.ok=tr(A.i,'1|'+A.c+'|'+B.c+'|'+e[0]+e[1])}
+return p});
+for(const i in tracks)tracks[i].sort();
+function ty(i,key){return TOP+tracks[i].indexOf(key)*STEP}
+function gap(i){const n=tracks[i]?tracks[i].length:0;return Math.max(MINGAP,TOP+Math.max(0,n-1)*STEP+TAIL)}
+const rowY={};let y=8;
+L.forEach((it,i)=>{
+if(it[0]==='t'){y+=6;el('text',{class:'th',x:40,y:y+10,'dominant-baseline':'central'},null,it[1]);y+=32}
+else if(it[0]==='b'){el('rect',{class:'box',x:40,y:y,width:600,height:30,rx:4,'stroke-width':0.5});el('text',{class:'ts',x:340,y:y+15,'text-anchor':'middle','dominant-baseline':'central'},null,it[1]);y+=50}
+else{rowY[i]=y;it[1].forEach(n=>{const x=X[n[4]],m=M[n[3]],o=N[n[0]];
+const g=el('g',{class:'node '+m[0]});o.g=g;o.x=x;o.y=y;
+g.addEventListener('mouseenter',()=>o.edges.forEach(q=>q.g.classList.add('on')));
+g.addEventListener('mouseleave',()=>o.edges.forEach(q=>q.g.classList.remove('on')));
+el('rect',{x:x,y:y,width:W,height:H,rx:6,'stroke-width':0.5},g);
+fit(el('text',{class:'th',x:x+10,y:y+15,'dominant-baseline':'central'},g,n[0]+' · '+n[1]));
+fit(el('text',{class:'ts',x:x+10,y:y+34,'dominant-baseline':'central'},g,n[2]));
+fit(el('text',{class:'ts',x:x+10,y:y+50,'dominant-baseline':'central'},g,m[1]+(n[5]?' · '+n[5]:'')))});
+y+=H+gap(i)}
+});
+P.forEach(p=>{const A=N[p.a],B=N[p.b];let d;
+if(p.kind==='g'){const o=p.lane>340?40:-40,sx=A.x+W/2+o+Math.sign(o)*(p.k-1)*12,bx=B.x+W/2+o;
+d='M'+sx+' '+(A.y+H)+'V'+(A.y+H+ty(A.i,p.ok))+'H'+p.lane+'V'+(rowY[B.i-1]+H+ty(B.i-1,p.ik))+'H'+bx+'V'+(B.y-3)}
+else if(p.kind==='h'){d='M'+(A.x+W)+' '+(A.y+H/2)+'H'+(B.x-3)}
+else{const sx=A.x+W/2+(B.c-A.c)*10,bx=B.x+W/2+(A.c-B.c)*16;
+d=p.ok?'M'+sx+' '+(A.y+H)+'V'+(A.y+H+ty(A.i,p.ok))+'H'+bx+'V'+(B.y-3):'M'+sx+' '+(A.y+H)+'V'+(B.y-3)}
+const g=el('g',{class:'edge','aria-label':p.a+' must land before '+p.b});p.g=g;
+el('path',{class:'arr vis',d:d,'marker-end':'url(#arrow)'},g);
+el('path',{class:'hit',d:d},g);
+A.edges.push(p);B.edges.push(p);
+g.addEventListener('mouseenter',()=>{if(svg.lastChild!==g)svg.appendChild(g);g.classList.add('on');A.g.classList.add('on');B.g.classList.add('on')});
+g.addEventListener('mouseleave',()=>{g.classList.remove('on');A.g.classList.remove('on');B.g.classList.remove('on')})});
+svg.setAttribute('viewBox','0 0 680 '+(y-gap(L.length-1)+20));
+})();
+</script>
+</body>
+</html>

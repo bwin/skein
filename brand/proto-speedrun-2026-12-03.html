@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="The 2026-12-03 Skein prototype speedrun: nine studies on MCP, permissions, tasks, the transcript and the controls, each a live 1x mock with a production baseline where one exists.">
+<title>Skein / speedrun 2026-12-03</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Legacy names kept so the catalog rules below read unchanged. */
+    --bg: var(--chrome-paper);
+    --bg-raised: #f8f5ee;
+    --panel: #f8f5ee;
+    --line: var(--chrome-rule);
+    --line-soft: var(--chrome-rule-soft);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --amber: var(--chrome-amber);
+    --teal: #1f6f73;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  a { color: inherit; text-decoration: none; }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 22px 28px 40px;
+  }
+
+  /* Top line ------------------------------------------------------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font: 9px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .brand-word { color: var(--chrome-ink); letter-spacing: .21em; }
+  .brand-slash { color: var(--chrome-rule-strong); }
+  .brand-sub { color: var(--chrome-faint); white-space: nowrap; }
+  .glyph {
+    position: relative;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid rgba(42, 98, 143, .78);
+    border-radius: 50%;
+  }
+  .glyph::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(42, 98, 143, .38);
+    border-radius: 50%;
+  }
+  .glyph::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: -2px;
+    width: 1px;
+    height: 17px;
+    background: rgba(42, 98, 143, .62);
+    transform: rotate(45deg);
+  }
+  .topbar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .status-dot {
+    flex: none;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(42, 98, 143, .12);
+  }
+  .sep { color: var(--chrome-rule-strong); }
+  .top-link {
+    color: var(--accent);
+    transition: color .12s ease;
+  }
+  .top-link:hover { color: #1f4d73; }
+  .top-link:focus-visible,
+  .foot a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  /* Hero ----------------------------------------------------------------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 318px;
+    gap: 44px;
+    align-items: start;
+    padding: 34px 0 30px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-main { min-width: 0; padding-top: 2px; }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 9px/1 var(--mono);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), rgba(42, 98, 143, 0));
+  }
+  h1 {
+    margin: 15px 0 0;
+    font: 620 clamp(40px, 5.2vw, 64px)/.98 var(--sans);
+    letter-spacing: -.045em;
+    color: var(--chrome-ink);
+  }
+  .h1-dim { color: #7a7265; }
+  .lede {
+    max-width: 68ch;
+    margin: 18px 0 0;
+    color: var(--chrome-muted);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .honesty {
+    max-width: 68ch;
+    margin: 16px 0 0;
+    padding-left: 12px;
+    border-left: 2px solid #c8ad82;
+    color: var(--chrome-muted);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  /* Run card ------------------------------------------------------------- */
+  .run-card {
+    align-self: start;
+    min-width: 0;
+    border: 1px solid var(--line);
+    background-color: var(--chrome-paper-raised);
+    background-image: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .run-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    border-bottom: 1px solid var(--line-soft);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .run-head span:last-child { color: var(--chrome-faint); letter-spacing: .08em; }
+  .run-list { margin: 0; padding: 6px 13px; }
+  .run-list > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font: 9.5px/1.25 var(--mono);
+  }
+  .run-list > div:last-child { border-bottom: 0; }
+  .run-list dt {
+    color: var(--faint);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .run-list dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .run-note {
+    margin: 0;
+    padding: 9px 13px 11px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--faint);
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .run-note code {
+    padding: 1px 4px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-ink-soft);
+    font-size: 9px;
+  }
+  .run-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 13px;
+    border-top: 1px solid var(--line-soft);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .run-foot code { color: var(--chrome-muted); font-size: 8px; }
+
+  /* The nine ------------------------------------------------------------ */
+  .run { margin-top: 26px; }
+  .run-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .run-bar h2 {
+    margin: 0;
+    font: 400 9px/1 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .run-order {
+    font: 8px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .card {
+    --k: var(--teal);
+    --k-soft: rgba(31, 111, 115, .14);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: inherit;
+    transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+  }
+  .card[data-kind="transcript"] {
+    --k: var(--amber);
+    --k-soft: rgba(138, 90, 16, .14);
+  }
+  .card:hover {
+    border-color: var(--chrome-rule-strong);
+    background: #faf7f1;
+    box-shadow: 0 14px 32px rgba(61, 51, 33, .12);
+  }
+  .card:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+    border-color: rgba(42, 98, 143, .55);
+    background: #faf7f1;
+    box-shadow: 0 0 0 1px rgba(42, 98, 143, .16), 0 14px 32px rgba(61, 51, 33, .12);
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .card-num {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 9px/1 var(--mono);
+    letter-spacing: .12em;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-num::before {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--k);
+    box-shadow: 0 0 6px var(--k-soft);
+  }
+  .card-kind {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    transition: color .14s ease;
+  }
+  .card:hover .card-kind { color: var(--chrome-ink-soft); }
+  .card-title {
+    margin: 13px 0 0;
+    color: var(--chrome-ink);
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    font-weight: 600;
+  }
+  .card-blurb {
+    flex: 1 1 auto;
+    margin: 7px 0 0;
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .card-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    margin-top: 16px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .variants {
+    font: 9px/1.4 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .variants b {
+    font-weight: 400;
+    color: var(--chrome-ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .variants .plus { color: var(--chrome-faint); }
+  .open {
+    font: 9px/1.4 var(--mono);
+    letter-spacing: .06em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .open .arrow {
+    display: inline-block;
+    margin-left: 3px;
+    color: #3f6e92;
+  }
+  .card:hover .open { color: #1f4d73; }
+
+  /* Footer --------------------------------------------------------------- */
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-top: 28px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line);
+  }
+  .foot-note {
+    margin: 0;
+    color: var(--faint);
+    font: 10px/1.7 var(--mono);
+  }
+  .foot-note a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .foot-note a:hover { color: #1f4d73; }
+  .foot-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin: 0;
+    color: var(--faint);
+    font: 8px/1.7 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+  }
+
+  @media (max-width: 1040px) {
+    .hero { grid-template-columns: minmax(0, 1fr) 290px; gap: 30px; }
+  }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .run-card { max-width: 560px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 18px 18px 34px; }
+    .topbar { flex-wrap: wrap; gap: 8px 16px; }
+    h1 { font-size: 34px; }
+    .hero { padding: 26px 0 24px; }
+    .lede { font-size: 13px; }
+    .run-card { max-width: none; }
+    .card { padding: 14px 15px 12px; }
+    .card-title { font-size: 18px; }
+    .foot { flex-direction: column; }
+  }
+  @media (max-width: 430px) {
+    .brand-sub { display: none; }
+    .card-kind { font-size: 7.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+  <div class="topbar">
+    <div class="brandline">
+      <span class="glyph" aria-hidden="true"></span>
+      <span class="brand-word">skein</span>
+      <span class="brand-slash" aria-hidden="true">/</span>
+      <span class="brand-sub">speedrun</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>local · no network</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="top-link" href="index.html">all prototypes →</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="hero-main">
+      <div class="kicker">SPEEDRUN · 2026-12-03</div>
+      <h1>Nine studies,<br><span class="h1-dim">one speedrun.</span></h1>
+      <p class="lede">
+        A one-day run through the surfaces Skein has not settled yet: managing MCP, asking for
+        permission, and the shapes of the user row, tool runs, task list, composer, header, buttons
+        and icons. Each study is a live 1× mock, built to be opened and compared, not a screenshot.
+      </p>
+      <p class="honesty">
+        Every page includes a static production baseline where one exists. MCP, permission and the
+        task list have no production UI yet, so their pages show today's behavior honestly.
+      </p>
+    </div>
+
+    <aside class="run-card" aria-label="Speedrun summary">
+      <div class="run-head"><span>run card</span><span>09 studies</span></div>
+      <dl class="run-list">
+        <div><dt>date</dt><dd>2026-12-03</dd></div>
+        <div><dt>studies</dt><dd>09</dd></div>
+        <div><dt>baselines</dt><dd>06 prod / 03 none</dd></div>
+        <div><dt>variants</dt><dd>61</dd></div>
+        <div><dt>network</dt><dd>none</dd></div>
+      </dl>
+      <p class="run-note">
+        MCP, permission and the task list have no production UI to baseline; their <code>00</code>
+        entries record today's CLI, auto-deny or raw-row behavior.
+      </p>
+      <div class="run-foot"><span>source</span><code>brand/*.html</code></div>
+    </aside>
+  </header>
+
+  <section class="run" aria-labelledby="run-title">
+    <div class="run-bar">
+      <h2 id="run-title">The nine</h2>
+      <span class="run-order">01—09 · run order</span>
+    </div>
+
+    <div class="grid">
+      <a class="card" data-kind="control" href="mcp-manager.html" aria-label="Open MCP manager, six ways">
+        <div class="card-top">
+          <span class="card-num">01</span>
+          <span class="card-kind">MCP · dialogs</span>
+        </div>
+        <h2 class="card-title">MCP manager, six ways</h2>
+        <p class="card-blurb">
+          Five manager shapes and a project <code>.mcp.json</code> consent sheet, starting from
+          today's single line of <code>/mcp</code> text.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>5</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="control" href="permission-ask.html" aria-label="Open Permission, while the turn waits">
+        <div class="card-top">
+          <span class="card-num">02</span>
+          <span class="card-kind">permissions · dialogs</span>
+        </div>
+        <h2 class="card-title">Permission, while the turn waits</h2>
+        <p class="card-blurb">
+          Five ways to ask mid-turn — modal, inline, queue-first, bottom sheet and action-keyed deny
+          memory — against today's silent auto-deny.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>5</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="transcript" href="user-message-styles.html" aria-label="Open User message styles">
+        <div class="card-top">
+          <span class="card-num">03</span>
+          <span class="card-kind">transcript · user messages</span>
+        </div>
+        <h2 class="card-title">User message styles</h2>
+        <p class="card-blurb">
+          The production user row plus six treatments that give a prompt its own voice, with one
+          align-rows switch that flips every row — baseline included — left or right.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>6</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="transcript" href="tool-call-groups.html" aria-label="Open Grouping consecutive tool calls">
+        <div class="card-top">
+          <span class="card-num">04</span>
+          <span class="card-kind">transcript · tool calls</span>
+        </div>
+        <h2 class="card-title">Grouping consecutive tool calls</h2>
+        <p class="card-blurb">
+          Seven ways to fold a run of tool calls into one expandable parent, from an accordion to a
+          sticky production stack, without hiding failures or permission denials.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>7</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="control" href="composer-styles.html" aria-label="Open Composer styles, ten ways">
+        <div class="card-top">
+          <span class="card-num">05</span>
+          <span class="card-kind">composer · controls</span>
+        </div>
+        <h2 class="card-title">Composer styles, ten ways</h2>
+        <p class="card-blurb">
+          The docked production composer plus nine floating, split, glass, queue-first and
+          focus-aware alternatives, including v07's one-line state, v08's separated treatments
+          and v09's hover-only steer/edit/cancel rows.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>9</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="control" href="session-header-styles.html" aria-label="Open Session header, eight ways">
+        <div class="card-top">
+          <span class="card-num">06</span>
+          <span class="card-kind">header · controls</span>
+        </div>
+        <h2 class="card-title">Session header, eight ways</h2>
+        <p class="card-blurb">
+          The current header plus eight alternatives — compact, two-row, breadcrumb, tabbed,
+          sticky, dense, status-ring and usage-ring — with a title-adjacent selector on the last.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>8</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="control" href="button-styles.html" aria-label="Open Button styles, eleven families">
+        <div class="card-top">
+          <span class="card-num">07</span>
+          <span class="card-kind">controls · buttons</span>
+        </div>
+        <h2 class="card-title">Button styles, eleven families</h2>
+        <p class="card-blurb">
+          The production controls plus ten study families — flat ghost, flat tonal, flat neutral
+          and flat accent — with a split button in every style and a sidebar icon that swaps
+          hidden/visible.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>10</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="control" href="icon-usage.html" aria-label="Open Where icons make sense">
+        <div class="card-top">
+          <span class="card-num">08</span>
+          <span class="card-kind">icons · controls</span>
+        </div>
+        <h2 class="card-title">Where icons make sense</h2>
+        <p class="card-blurb">
+          Where an icon can replace a label, where it should sit before one, and where the word
+          should stay — with a component matrix and practical rules.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>6</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+
+      <a class="card" data-kind="transcript" href="task-list.html" aria-label="Open Task list, six ways">
+        <div class="card-top">
+          <span class="card-num">09</span>
+          <span class="card-kind">transcript · tasks</span>
+        </div>
+        <h2 class="card-title">Task list, six ways</h2>
+        <p class="card-blurb">
+          Native TaskCreate/TaskUpdate as ordinary rows today, plus five placements: right rail,
+          inline plan card, composer strip, header popover and full task view.
+        </p>
+        <div class="card-foot">
+          <span class="variants"><b>5</b> variants <span class="plus">+ baseline</span></span>
+          <span class="open">open study <span class="arrow" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p class="foot-note">Static files, local only. Open <a href="index.html">all prototypes</a> for the rest of the index.</p>
+    <p class="foot-meta">
+      <span>speedrun 2026-12-03</span>
+      <span>09 studies</span>
+      <span>61 variants</span>
+      <span>file://</span>
+    </p>
+  </footer>
+</div>
+</body>
+</html>

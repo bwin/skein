@@ -1,0 +1,17 @@
+/* Status ----------------------------------------------------------------- */
+
+/* The task status pill is the shared badge (components/ui/status-dot.css); in
+   running text it sits on the middle of the line. */
+.ui-status-pill.status-badge {
+  vertical-align: middle;
+}
+
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}

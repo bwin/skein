@@ -1,0 +1,96 @@
+/* Model, effort and permission mode in one group. The `field` density uses the
+   Settings field classes; only the row of the prompt card is styled here. */
+
+.session-settings.is-compact {
+  --session-settings-border: rgba(232, 238, 246, 0.1);
+  --session-settings-bg: rgba(17, 24, 32, 0.6);
+  --session-settings-ink: #c8d9e8;
+  --session-settings-key: #7f93a6;
+  --session-settings-held: #647585;
+  --session-settings-warning: #d79a9a;
+
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.session-settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-5);
+  min-width: 0;
+  min-height: 24px;
+}
+
+/* The width comes from the row alone, so a longer list moves nothing. */
+.session-settings-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 230px;
+  height: 22px;
+  padding: 0 0 0 var(--sp-7);
+  border: 1px solid var(--session-settings-border);
+  border-radius: var(--r-6);
+  background: var(--session-settings-bg);
+  color: var(--session-settings-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+}
+
+.session-settings-chip:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.session-settings-key {
+  flex: none;
+  color: var(--session-settings-key);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.session-settings-select {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.session-settings-select option {
+  background: var(--pop-bg);
+  color: var(--text);
+}
+
+.session-settings-select option:disabled {
+  color: var(--session-settings-held);
+}
+
+.session-settings-select[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.session-settings-error,
+.session-settings-warning {
+  margin-bottom: var(--sp-6);
+  color: var(--session-settings-warning);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.session-settings-error {
+  color: var(--fail);
+}

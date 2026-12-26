@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="light">
+<title>Skein — twenty-one loaders at 32 px</title>
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The product palette is scoped to the dark loader tiles, ladder and zooms.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, sans-serif;
+    --dur-mult: 1;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--chrome-paper); color-scheme: light; scroll-behavior: smooth; }
+  body {
+    margin: 0; min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 28px clamp(14px, 3.2vw, 44px) 64px; }
+  a { color: var(--chrome-accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; color: inherit; }
+  code { font-family: var(--mono); }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input):focus-visible {
+    outline: 2px solid var(--chrome-accent); outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae; border: 3px solid transparent; background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996; border: 3px solid transparent; background-clip: padding-box;
+  }
+
+  /* Masthead — study chrome ------------------------------------------------ */
+  .masthead-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 9px; min-width: 0;
+    color: var(--chrome-ink); text-decoration: none;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: .16em; text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint); font-size: 8px; font-weight: 400; letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex; align-items: center; gap: 18px;
+    font-family: var(--mono); font-size: 8.5px;
+    letter-spacing: .1em; text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted); text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); text-decoration: none; }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Intro — study chrome --------------------------------------------------- */
+  .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--chrome-faint); }
+  .eyebrow a { color: var(--chrome-muted); }
+  .eyebrow a:hover { color: var(--chrome-ink); }
+  .topline { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 40px; }
+  h1 { margin: 10px 0 8px; font-size: 30px; letter-spacing: -.02em; font-weight: 600; color: var(--chrome-ink); }
+  .lede { margin: 0; max-width: 800px; color: var(--chrome-muted); font-size: 13.5px; line-height: 1.65; }
+  .lede b { color: var(--chrome-ink); font-weight: 500; }
+
+  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--chrome-rule); border: 1px solid var(--chrome-rule); margin-top: 22px; box-shadow: 0 14px 34px rgba(61, 51, 33, .07); }
+  .strip-cell { background: var(--chrome-paper-raised); padding: 10px 12px; min-width: 0; }
+  .strip-k { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-faint); margin-bottom: 4px; }
+  .strip-v { display: block; font-family: var(--mono); font-size: 10px; color: var(--chrome-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strip-v em { font-style: normal; color: var(--chrome-accent); }
+
+  /* Playback controls — study chrome; still sticky ------------------------ */
+  .controls { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 0; padding: 9px 10px; border: 1px solid var(--chrome-rule); background: rgba(244, 241, 234, .95); backdrop-filter: blur(8px); box-shadow: 0 8px 20px rgba(61, 51, 33, .08); }
+  .btn { appearance: none; border: 1px solid var(--chrome-rule-strong); background: var(--chrome-paper-raised); color: var(--chrome-ink-soft); font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; padding: 7px 10px; border-radius: 2px; cursor: pointer; }
+  .btn:hover { border-color: var(--chrome-accent); color: var(--chrome-ink); }
+  .btn:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: 2px; }
+  .btn.is-on { color: var(--chrome-paper); background: var(--chrome-accent); border-color: var(--chrome-accent); }
+  #motion { min-width: 74px; color: var(--chrome-accent); border-color: #a9c3d6; }
+  #motion.is-playing { color: var(--chrome-paper); background: var(--chrome-accent); border-color: var(--chrome-accent); }
+  .speed { display: inline-flex; gap: 1px; }
+  .speed .btn { border-radius: 0; }
+  .speed .btn:first-child { border-radius: 2px 0 0 2px; }
+  .speed .btn:last-child { border-radius: 0 2px 2px 0; }
+  .status { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--chrome-muted); margin-left: 2px; }
+  .status .sep { color: var(--chrome-faint); padding: 0 4px; }
+  .status .ok { color: var(--chrome-done); }
+  .status .warn { color: var(--chrome-amber); }
+  .spacer { flex: 1 1 20px; }
+  .rm { font-family: var(--mono); font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--chrome-faint); border: 1px solid var(--chrome-rule); padding: 5px 7px; border-radius: 2px; background: #f7f4ed; }
+  .rm.is-on { color: var(--chrome-accent); border-color: #a9c3d6; background: var(--chrome-accent-soft); }
+  html[data-motion="paused"] .live svg * { animation-play-state: paused !important; }
+  html[data-motion="playing"] .live svg * { animation-play-state: running !important; }
+
+  .section-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 34px 0 12px; padding-top: 14px; border-top: 1px solid var(--chrome-rule); }
+  .section-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--chrome-ink); }
+  .section-head span { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-faint); }
+  .section-head .right { margin-left: auto; }
+  .section-head.is-neutral { margin-top: 48px; padding-top: 26px; border-top: 1px solid var(--chrome-rule); }
+  .section-head.is-special { margin-top: 56px; padding-top: 28px; border-top: 1px solid #a9c3d6; }
+  .section-head.is-special h2 { color: var(--chrome-accent); }
+  .neutral-note, .special-note { margin: 0 0 14px; max-width: 820px; color: var(--chrome-muted); font-size: 11.5px; line-height: 1.6; }
+  .neutral-note b, .special-note b { color: var(--chrome-ink); font-weight: 500; }
+
+  /* IN-APP SPECIMENS — dark; do not lighten.
+     App tokens live only on the loader tile, ladder and zoom wrappers. */
+  .loader-card,
+  .ladder,
+  .fav {
+    --app-bg: #080b0f;
+    --app-panel: #0b1015;
+    --app-panel-2: #0e141b;
+    --app-stage: #090e13;
+    --app-line: #1c2834;
+    --app-line-2: #263544;
+    --app-text: #dbe7f2;
+    --app-light: #eaf4ff;
+    --app-muted: #8c9bac;
+    --app-faint: #4f6072;
+    --app-accent: #73b7ff;
+
+    --bg: var(--app-bg);
+    --panel: var(--app-panel);
+    --panel-2: var(--app-panel-2);
+    --stage: var(--app-stage);
+    --line: var(--app-line);
+    --line-2: var(--app-line-2);
+    --text: var(--app-text);
+    --light: var(--app-light);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --accent: var(--app-accent);
+
+    color-scheme: dark;
+    color: var(--text);
+  }
+  .loader-card { background: var(--panel); }
+  .loader-card, .ladder, .fav { box-shadow: 0 14px 34px rgba(61, 51, 33, .16); }
+  .loader-card a { color: var(--accent); }
+  .loader-card ::selection,
+  .ladder ::selection,
+  .fav ::selection { background: #274763; color: var(--text); }
+  .loader-card ::-webkit-scrollbar-thumb,
+  .ladder ::-webkit-scrollbar-thumb,
+  .fav ::-webkit-scrollbar-thumb {
+    background: #2a3542; border: 3px solid transparent; background-clip: padding-box;
+  }
+
+  .loader-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .loader-card { border: 1px solid var(--line); background: var(--panel); padding: 13px 14px 14px; min-width: 0; display: flex; flex-direction: column; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-id { font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  .card-id b { color: var(--muted); font-weight: 400; }
+  .file { font-family: var(--mono); font-size: 8.5px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  .stage { position: relative; display: grid; place-items: center; height: 82px; margin: 11px 0 12px; border: 1px solid var(--line); background: var(--stage); }
+  .mark { width: 32px; height: 32px; }
+  .mark svg, .lr-art svg, .fav-art svg { display: block; width: 100%; height: 100%; }
+  .stage .px { position: absolute; right: 6px; bottom: 4px; font-family: var(--mono); font-size: 7.5px; letter-spacing: .06em; color: var(--faint); }
+  .loader-card h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .loader-card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .timing { margin-top: 9px !important; font-family: var(--mono); font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint) !important; }
+
+  .ladder { border: 1px solid var(--line); background: var(--panel); }
+  .ladder-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  .ladder-row:last-child { border-bottom: 0; }
+  .lr-name { font-family: var(--mono); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lr-name b { color: var(--faint); font-weight: 400; margin-right: 5px; }
+  .lr-sizes { display: flex; align-items: flex-end; gap: 20px; row-gap: 12px; flex-wrap: wrap; }
+  .lr-size { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .lr-art { display: block; }
+  .lr-size span { font-family: var(--mono); font-size: 8px; color: var(--faint); }
+  .s16 { width: 16px; height: 16px; }
+  .s24 { width: 24px; height: 24px; }
+  .s32 { width: 32px; height: 32px; }
+  .s48 { width: 48px; height: 48px; }
+  .s64 { width: 64px; height: 64px; }
+
+  .fav-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .fav { margin: 0; border: 1px solid var(--line); background: var(--panel); min-width: 0; }
+  .fav-stage { display: grid; place-items: center; min-height: 256px; background: var(--stage); border-bottom: 1px solid var(--line); padding: 8px; }
+  .fav-art { width: 256px; height: 256px; }
+  .fav figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 11px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .fav figcaption span:last-child { color: var(--faint); white-space: nowrap; }
+
+  .notes { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1px; background: var(--chrome-rule); border: 1px solid var(--chrome-rule); }
+  .note { background: var(--chrome-paper-raised); padding: 15px 16px; }
+  .note h3 { margin: 0 0 7px; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-accent); font-weight: 400; }
+  .note p { margin: 0; color: var(--chrome-muted); font-size: 11.5px; line-height: 1.6; }
+  .note p + p { margin-top: 7px; }
+  .note code { font-family: var(--mono); font-size: 10px; color: var(--chrome-ink); background: #e7e0d3; padding: 1px 3px; border-radius: 2px; }
+  .swatches { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+  .sw { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 8.5px; color: var(--chrome-faint); }
+  .sw i { width: 10px; height: 10px; border-radius: 50%; display: block; border: 1px solid rgba(27,26,23,.16); }
+
+  .src-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--chrome-rule); border: 1px solid var(--chrome-rule); }
+  .src { background: var(--chrome-paper-raised); padding: 9px 11px; font-family: var(--mono); font-size: 9px; color: var(--chrome-faint); display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
+  .src a { color: var(--chrome-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src a:hover { color: var(--chrome-accent); }
+  .src span { white-space: nowrap; }
+  .foot { margin-top: 26px; color: var(--chrome-faint); font-family: var(--mono); font-size: 9px; line-height: 1.7; }
+  .foot code { color: var(--chrome-muted); }
+  .foot a { color: var(--chrome-accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  }
+  @media (max-width: 1000px) {
+    .loader-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .src-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1140px) {
+    .fav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding: 28px 18px 64px; }
+    h1 { font-size: 25px; }
+    .ladder-row { grid-template-columns: 1fr; gap: 9px; }
+    .lr-sizes { gap: 16px; }
+    .notes { grid-template-columns: 1fr; }
+    .fav-grid { grid-template-columns: 1fr; }
+    .fav-stage { min-height: 0; }
+    .topline { display: block; }
+    .topline .eyebrow + .eyebrow { display: block; margin-top: 4px; }
+  }
+  @media (max-width: 620px) {
+    .loader-grid { grid-template-columns: 1fr; }
+    .masthead-top { align-items: flex-start; gap: 14px; }
+    .brand small { display: none; }
+    .top-nav { gap: 12px; font-size: 7.5px; }
+  }
+  @media (max-width: 420px) {
+    .top-nav { gap: 9px; }
+    .top-nav a:first-child { display: none; }
+    .brand { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="index.html" aria-label="Skein brand studies">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+          <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+          <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <span>SKEIN</span>
+        <small>brand studies</small>
+      </a>
+      <nav class="top-nav" aria-label="Study links">
+        <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="permission-ask.html">Permission study <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="topline">
+    <div class="eyebrow">skein · loaders · 32 px</div>
+    <div class="eyebrow"><a href="preview.html">← icon test</a> · twenty-one files · no scripts</div>
+  </div>
+  <h1>Twenty-one loaders, still moving.</h1>
+  <p class="lede">
+    Nine brand marks built at <b>32 × 32</b> from the spool, flight, hank and coil vocabulary, plus
+    six neutral utility loaders for plain app states and six special marks that take one small
+    motion idea further. Each is a standalone SVG with no scripts and no external references. The
+    set is tuned for the dark app surface; the size ladder below is the honest 16 px test.
+  </p>
+
+  <div class="strip">
+    <div class="strip-cell"><span class="strip-k">grid</span><span class="strip-v">32 × 32 · transparent</span></div>
+    <div class="strip-cell"><span class="strip-k">loops</span><span class="strip-v">1.2 – 2.2 s · no jumps</span></div>
+    <div class="strip-cell"><span class="strip-k">palette</span><span class="strip-v"><em>#73b7ff</em> · #eaf4ff · #8c9bac</span></div>
+    <div class="strip-cell"><span class="strip-k">surface</span><span class="strip-v">#080b0f / #0e141b</span></div>
+  </div>
+
+  <div class="controls" role="group" aria-label="Loader playback controls">
+    <button class="btn is-playing" id="motion" type="button" aria-label="Pause all loaders">Pause</button>
+    <div class="speed" role="group" aria-label="Playback speed">
+      <button class="btn" type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+      <button class="btn is-on" type="button" data-speed="1" aria-pressed="true">1×</button>
+      <button class="btn" type="button" data-speed="2" aria-pressed="false">2×</button>
+    </div>
+    <span class="status" id="status" aria-live="polite">playing <span class="sep">/</span> 1×</span>
+    <span class="spacer"></span>
+    <span class="status" id="filecheck"><span class="ok">files</span> checking 21/21</span>
+    <span class="rm" id="reduce-state">reduced motion: checking</span>
+  </div>
+
+  <div class="section-head"><h2>Nine at 32</h2><span>the grid is the design size · dark surface</span><span class="right">click a file link to open the raw SVG</span></div>
+  <div class="loader-grid live">
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>01</b> · spool</span><a class="file" href="loaders/01-app-spool.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="01" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: spool and S thread">
+  <style>
+    .p01-s { stroke-dasharray: 30 70; animation: l01-pull 1.6s linear infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    .p01-spool { animation: l01-warm 1.6s ease-in-out infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l01-pull { from { stroke-dashoffset: -6; } to { stroke-dashoffset: -106; } }
+    @keyframes l01-warm { 0%, 100% { opacity: .9; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .p01-s, .p01-spool { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p01-spool">
+    <rect x="1.6" y="20.4" width="11.2" height="2.3" rx="1.15" fill="#eaf4ff"/>
+    <rect x="3.9" y="22.2" width="6.6" height="5.6" fill="#73b7ff"/>
+    <rect x="1.6" y="27.3" width="11.2" height="2.3" rx="1.15" fill="#eaf4ff"/>
+  </g>
+  <path d="M10.6 24.7 C19.2 24.7 23.6 21.1 18.6 16.7 C13.6 12.3 12 6.4 20.4 4.7 C23.6 4.1 26.4 5.2 28 7.2"
+        stroke="#eaf4ff" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/>
+  <path class="p01-s"
+        d="M10.6 24.7 C19.2 24.7 23.6 21.1 18.6 16.7 C13.6 12.3 12 6.4 20.4 4.7 C23.6 4.1 26.4 5.2 28 7.2"
+        pathLength="100" stroke="#73b7ff" stroke-width="2.4" stroke-linecap="round"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>App spool</h3>
+      <p>The current mark made kinetic: the S holds its shape while a cyan length keeps leaving the spool.</p>
+      <p class="timing">1.6 s · linear flow</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>02</b> · flight</span><a class="file" href="loaders/02-flight-a.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="02" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: flock of chevrons, wingbeat">
+  <style>
+    .p02-b { transform-box: fill-box; transform-origin: 50% 50%; animation: l02-flap 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); animation-fill-mode: backwards; }
+    .p02-b2 { animation-delay: calc(.14s * var(--dur-mult, 1)); }
+    .p02-b3 { animation-delay: calc(.28s * var(--dur-mult, 1)); }
+    .p02-b4 { animation-delay: calc(.42s * var(--dur-mult, 1)); }
+    @keyframes l02-flap {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-1.1px) scaleY(.56); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p02-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(13.5 6.5)"><g class="p02-b"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(22.5 12)"><g class="p02-b p02-b2"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#73b7ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(15.5 18)"><g class="p02-b p02-b3"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(9 24.5)"><g class="p02-b p02-b4"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Flight A · wingbeat</h3>
+      <p>Four chevrons beat 140 ms apart; the group still reads as one animal rather than four icons.</p>
+      <p class="timing">1.4 s · 140 ms stagger</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>03</b> · flight</span><a class="file" href="loaders/03-flight-b.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="03" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: flock of chevrons, scatter and regroup">
+  <style>
+    .p03-b { animation-duration: calc(1.6s * var(--dur-mult, 1)); animation-timing-function: cubic-bezier(.45, 0, .55, 1); animation-iteration-count: infinite; animation-name: l03-drift; }
+    .p03-b1 { --dx: -.6px; --dy: -3.2px; }
+    .p03-b2 { --dx: 3.2px; --dy: -1.2px; }
+    .p03-b3 { --dx: 1.2px; --dy: 2.8px; }
+    .p03-b4 { --dx: -3.2px; --dy: 3.2px; }
+    @keyframes l03-drift {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(var(--dx), var(--dy)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p03-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(13.5 6.5)"><g class="p03-b p03-b1"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(22.5 12)"><g class="p03-b p03-b2"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#73b7ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(15.5 18)"><g class="p03-b p03-b3"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(9 24.5)"><g class="p03-b p03-b4"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Flight B · scatter</h3>
+      <p>The formation opens and closes; the radii are small, so the chevrons never stop being a flock.</p>
+      <p class="timing">1.6 s · ease-in-out</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>04</b> · hank</span><a class="file" href="loaders/04-hank.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="04" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: hanging hank of yarn">
+  <style>
+    .p04-sway { transform-box: fill-box; transform-origin: 50% 16%; animation: l04-sway 1.6s ease-in-out infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l04-sway {
+      0%, 100% { transform: rotate(-9deg); }
+      50% { transform: rotate(9deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p04-sway { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(16 16) rotate(-38)">
+    <g class="p04-sway">
+      <path d="M-11 -6 C-5.5 -8.2 5.5 -8.2 11 -6" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 -2 C-5.5 -3.8 5.5 -3.8 11 -2" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 2 C-5.5 .2 5.5 .2 11 2" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M-11 6 C-5.5 4.2 5.5 4.2 11 6" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Hank</h3>
+      <p>A hank hung from its top swings ±9°; the cyan strand keeps the diagonal read at 16 px.</p>
+      <p class="timing">1.6 s · pendulum</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>05</b> · coil</span><a class="file" href="loaders/05-coil.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="05" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: turning coil">
+  <style>
+    .p05-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l05-spin 1.7s linear infinite; animation-duration: calc(1.7s * var(--dur-mult, 1)); }
+    .p05-core { transform-box: fill-box; transform-origin: 50% 50%; animation: l05-breathe 1.7s ease-in-out infinite; animation-duration: calc(1.7s * var(--dur-mult, 1)); }
+    @keyframes l05-spin { to { transform: rotate(360deg); } }
+    @keyframes l05-breathe { 0%, 100% { transform: scale(.86); } 50% { transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p05-rot, .p05-core { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p05-rot">
+    <path d="M 16.00 5.20 L 17.13 5.32 L 18.24 5.56 L 19.31 5.91 L 20.33 6.37 L 21.29 6.93 L 22.18 7.59 L 23.00 8.33 L 23.72 9.15 L 24.35 10.04 L 24.88 10.98 L 25.31 11.97 L 25.62 12.99 L 25.83 14.04 L 25.92 15.09 L 25.90 16.14 L 25.77 17.18 L 25.53 18.19 L 25.19 19.16 L 24.75 20.09 L 24.22 20.96 L 23.60 21.76 L 22.91 22.49 L 22.15 23.14 L 21.33 23.70 L 20.46 24.16 L 19.55 24.53 L 18.61 24.80 L 17.66 24.97 L 16.70 25.03 L 15.74 25.00 L 14.80 24.86 L 13.89 24.63 L 13.01 24.30 L 12.18 23.88 L 11.40 23.39 L 10.69 22.81 L 10.04 22.17 L 9.47 21.47 L 8.98 20.72 L 8.57 19.92 L 8.25 19.09 L 8.03 18.24 L 7.90 17.38 L 7.86 16.51 L 7.91 15.65 L 8.05 14.81 L 8.28 13.99 L 8.59 13.21 L 8.98 12.47 L 9.44 11.78 L 9.97 11.15 L 10.55 10.58 L 11.19 10.09 L 11.88 9.66 L 12.60 9.32 L 13.34 9.05 L 14.10 8.87 L 14.88 8.77 L 15.65 8.75 L 16.41 8.81 L 17.16 8.95 L 17.88 9.17 L 18.57 9.47 L 19.21 9.83 L 19.81 10.25 L 20.36 10.73 L 20.85 11.26 L 21.27 11.84 L 21.63 12.45 L 21.92 13.09 L 22.14 13.75 L 22.29 14.42 L 22.36 15.10 L 22.36 15.78 L 22.28 16.45 L 22.14 17.10 L 21.93 17.72 L 21.66 18.32 L 21.34 18.87 L 20.95 19.39 L 20.52 19.85 L 20.05 20.26 L 19.54 20.62 L 19.00 20.92 L 18.44 21.15 L 17.86 21.32 L 17.28 21.43 L 16.69 21.48 L 16.11 21.46 L 15.54 21.38 L 14.98 21.24 L 14.45 21.05 L 13.95 20.80 L 13.49 20.51 L 13.06 20.17 L 12.68 19.79 L 12.34 19.38 L 12.05 18.94 L 11.82 18.47 L 11.63 17.99 L 11.50 17.50 L 11.43 17.01 L 11.41 16.51 L 11.44 16.03 L 11.52 15.55 L 11.65 15.09 L 11.83 14.66 L 12.05 14.25 L 12.31 13.87 L 12.60 13.53"
+          stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="16" cy="5.2" r="1.8" fill="#73b7ff"/>
+  </g>
+  <circle class="p05-core" cx="16" cy="16" r="2.1" fill="#eaf4ff"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Coil</h3>
+      <p>The coil turns a full revolution while the core breathes; the cyan bead is the loose end.</p>
+      <p class="timing">1.7 s · 360° spin</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>06</b> · wind</span><a class="file" href="loaders/06-wind.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="06" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: thread in wind">
+  <style>
+    .p06-gust { animation: l06-drift 1.5s ease-in-out infinite; animation-duration: calc(1.5s * var(--dur-mult, 1)); }
+    .p06-w { transform-box: fill-box; transform-origin: 50% 50%; animation: l06-billow 1.5s ease-in-out infinite; animation-duration: calc(1.5s * var(--dur-mult, 1)); animation-fill-mode: backwards; }
+    .p06-w2 { animation-delay: calc(.16s * var(--dur-mult, 1)); }
+    .p06-w3 { animation-delay: calc(.32s * var(--dur-mult, 1)); }
+    @keyframes l06-drift {
+      0%, 100% { transform: translateX(-1.3px); }
+      50% { transform: translateX(1.3px); }
+    }
+    @keyframes l06-billow {
+      0%, 100% { transform: scaleY(1); }
+      38% { transform: scaleY(.42); }
+      64% { transform: scaleY(1.14); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p06-gust, .p06-w { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p06-gust">
+    <path class="p06-w" d="M2 10 C6 7.4 10 7.4 14 10 C18 12.6 22 12.6 26 10" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="p06-w p06-w2" d="M4.8 16.2 C8.2 14 11.8 14 15.2 16.2 C18.6 18.4 22.2 18.4 25.6 16.2" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="p06-w p06-w3" d="M8 22.4 C10.7 20.7 13.8 20.7 16.5 22.4 C19.2 24.1 22.3 24.1 25 22.4" stroke="#8c9bac" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Wind</h3>
+      <p>Three threads take a gust in sequence, top to bottom; the accent wave is the middle beat.</p>
+      <p class="timing">1.5 s · 160 ms stagger</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>07</b> · shuttle</span><a class="file" href="loaders/07-shuttle.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="07" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: shuttle crossing the weft">
+  <style>
+    .p07-shuttle { transform-box: fill-box; transform-origin: 50% 50%; animation: l07-run 1.6s ease-in-out infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l07-run {
+      0%, 100% { transform: translateX(-7px) rotate(-2.5deg); }
+      50% { transform: translateX(7px) rotate(2.5deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p07-shuttle { animation-play-state: paused !important; }
+    }
+  </style>
+  <path d="M3 27 L29 5" stroke="#eaf4ff" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/>
+  <g transform="translate(16 16) rotate(-40)">
+    <g class="p07-shuttle">
+      <path d="M-6 0 C-4.6 -2.5 -1.6 -3.1 1.2 -2.8 C3.8 -2.5 5.4 -1.4 6 0 C5.4 1.4 3.8 2.5 1.2 2.8 C-1.6 3.1 -4.6 2.5 -6 0 Z" fill="#73b7ff"/>
+    </g>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Shuttle</h3>
+      <p>A shuttle rides a diagonal thread and turns at each end with zero velocity, so the pass hides its loop.</p>
+      <p class="timing">1.6 s · pass</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>08</b> · twist</span><a class="file" href="loaders/08-twist.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="08" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: twisting plying threads">
+  <style>
+    .p08-roll { animation: l08-roll 1.5s linear infinite; animation-duration: calc(1.5s * var(--dur-mult, 1)); }
+    @keyframes l08-roll { to { transform: translateX(-16px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p08-roll { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p08-roll">
+    <path d="M -24 16 C -21.33 9.33 -18.67 9.33 -16 16 C -13.33 22.67 -10.67 22.67 -8 16 C -5.33 9.33 -2.67 9.33 0 16 C 2.67 22.67 5.33 22.67 8 16 C 10.67 9.33 13.33 9.33 16 16 C 18.67 22.67 21.33 22.67 24 16 C 26.67 9.33 29.33 9.33 32 16 C 34.67 22.67 37.33 22.67 40 16 C 42.67 9.33 45.33 9.33 48 16 C 50.67 22.67 53.33 22.67 56 16"
+          stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M -24 16 C -21.33 22.67 -18.67 22.67 -16 16 C -13.33 9.33 -10.67 9.33 -8 16 C -5.33 22.67 -2.67 22.67 0 16 C 2.67 9.33 5.33 9.33 8 16 C 10.67 22.67 13.33 22.67 16 16 C 18.67 9.33 21.33 9.33 24 16 C 26.67 22.67 29.33 22.67 32 16 C 34.67 9.33 37.33 9.33 40 16 C 42.67 22.67 45.33 22.67 48 16 C 50.67 9.33 53.33 9.33 56 16"
+          stroke="#73b7ff" stroke-width="2.3" stroke-linecap="round"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Twist</h3>
+      <p>Two plies cross and scroll one 16 px period; the braid itself is the spinner.</p>
+      <p class="timing">1.5 s · 16 px scroll</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>09</b> · knot</span><a class="file" href="loaders/09-knot.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="09" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: knot">
+  <style>
+    .p09-thread { stroke-dasharray: 23 77; animation: l09-run 1.7s linear infinite; animation-duration: calc(1.7s * var(--dur-mult, 1)); }
+    @keyframes l09-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+    @media (prefers-reduced-motion: reduce) {
+      .p09-thread { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(0 2.1)">
+    <path d="M 16.00 11.50 L 16.78 11.52 L 17.57 11.58 L 18.34 11.67 L 19.11 11.80 L 19.86 11.97 L 20.60 12.18 L 21.31 12.42 L 22.01 12.69 L 22.68 13.00 L 23.32 13.33 L 23.94 13.70 L 24.52 14.09 L 25.06 14.50 L 25.57 14.94 L 26.04 15.40 L 26.47 15.87 L 26.86 16.36 L 27.20 16.86 L 27.50 17.37 L 27.76 17.88 L 27.96 18.40 L 28.12 18.92 L 28.23 19.44 L 28.29 19.95 L 28.31 20.46 L 28.28 20.95 L 28.20 21.43 L 28.08 21.89 L 27.91 22.33 L 27.69 22.75 L 27.43 23.15 L 27.14 23.51 L 26.80 23.85 L 26.42 24.16 L 26.01 24.43 L 25.57 24.67 L 25.09 24.87 L 24.59 25.04 L 24.06 25.16 L 23.51 25.24 L 22.94 25.28 L 22.35 25.27 L 21.74 25.23 L 21.13 25.14 L 20.50 25.00 L 19.87 24.82 L 19.24 24.60 L 18.60 24.33 L 17.98 24.03 L 17.35 23.68 L 16.74 23.29 L 16.14 22.86 L 15.56 22.39 L 14.99 21.89 L 14.44 21.36 L 13.92 20.79 L 13.42 20.19 L 12.95 19.57 L 12.51 18.92 L 12.10 18.25 L 11.73 17.56 L 11.39 16.86 L 11.08 16.14 L 10.81 15.41 L 10.58 14.67 L 10.39 13.93 L 10.24 13.19 L 10.13 12.45 L 10.06 11.72 L 10.03 10.99 L 10.04 10.28 L 10.09 9.58 L 10.17 8.90 L 10.30 8.24 L 10.46 7.60 L 10.65 6.99 L 10.88 6.41 L 11.14 5.87 L 11.43 5.35 L 11.75 4.88 L 12.10 4.44 L 12.47 4.04 L 12.86 3.69 L 13.27 3.38 L 13.70 3.11 L 14.15 2.89 L 14.60 2.72 L 15.06 2.60 L 15.53 2.52 L 16.00 2.50 L 16.47 2.52 L 16.94 2.60 L 17.40 2.72 L 17.85 2.89 L 18.30 3.11 L 18.73 3.38 L 19.14 3.69 L 19.53 4.04 L 19.90 4.44 L 20.25 4.88 L 20.57 5.35 L 20.86 5.87 L 21.12 6.41 L 21.35 6.99 L 21.54 7.60 L 21.70 8.24 L 21.83 8.90 L 21.91 9.58 L 21.96 10.28 L 21.97 10.99 L 21.94 11.72 L 21.87 12.45 L 21.76 13.19 L 21.61 13.93 L 21.42 14.67 L 21.19 15.41 L 20.92 16.14 L 20.61 16.86 L 20.27 17.56 L 19.90 18.25 L 19.49 18.92 L 19.05 19.57 L 18.58 20.19 L 18.08 20.79 L 17.56 21.36 L 17.01 21.89 L 16.44 22.39 L 15.86 22.86 L 15.26 23.29 L 14.65 23.68 L 14.02 24.03 L 13.40 24.33 L 12.76 24.60 L 12.13 24.82 L 11.50 25.00 L 10.87 25.14 L 10.26 25.23 L 9.65 25.27 L 9.06 25.28 L 8.49 25.24 L 7.94 25.16 L 7.41 25.04 L 6.91 24.87 L 6.43 24.67 L 5.99 24.43 L 5.58 24.16 L 5.20 23.85 L 4.86 23.51 L 4.57 23.15 L 4.31 22.75 L 4.09 22.33 L 3.92 21.89 L 3.80 21.43 L 3.72 20.95 L 3.69 20.46 L 3.71 19.95 L 3.77 19.44 L 3.88 18.92 L 4.04 18.40 L 4.24 17.88 L 4.50 17.37 L 4.80 16.86 L 5.14 16.36 L 5.53 15.87 L 5.96 15.40 L 6.43 14.94 L 6.94 14.50 L 7.48 14.09 L 8.06 13.70 L 8.68 13.33 L 9.32 13.00 L 9.99 12.69 L 10.69 12.42 L 11.40 12.18 L 12.14 11.97 L 12.89 11.80 L 13.66 11.67 L 14.43 11.58 L 15.22 11.52 L 16.00 11.50"
+          stroke="#eaf4ff" stroke-opacity=".9" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="p09-thread"
+          d="M 16.00 11.50 L 16.78 11.52 L 17.57 11.58 L 18.34 11.67 L 19.11 11.80 L 19.86 11.97 L 20.60 12.18 L 21.31 12.42 L 22.01 12.69 L 22.68 13.00 L 23.32 13.33 L 23.94 13.70 L 24.52 14.09 L 25.06 14.50 L 25.57 14.94 L 26.04 15.40 L 26.47 15.87 L 26.86 16.36 L 27.20 16.86 L 27.50 17.37 L 27.76 17.88 L 27.96 18.40 L 28.12 18.92 L 28.23 19.44 L 28.29 19.95 L 28.31 20.46 L 28.28 20.95 L 28.20 21.43 L 28.08 21.89 L 27.91 22.33 L 27.69 22.75 L 27.43 23.15 L 27.14 23.51 L 26.80 23.85 L 26.42 24.16 L 26.01 24.43 L 25.57 24.67 L 25.09 24.87 L 24.59 25.04 L 24.06 25.16 L 23.51 25.24 L 22.94 25.28 L 22.35 25.27 L 21.74 25.23 L 21.13 25.14 L 20.50 25.00 L 19.87 24.82 L 19.24 24.60 L 18.60 24.33 L 17.98 24.03 L 17.35 23.68 L 16.74 23.29 L 16.14 22.86 L 15.56 22.39 L 14.99 21.89 L 14.44 21.36 L 13.92 20.79 L 13.42 20.19 L 12.95 19.57 L 12.51 18.92 L 12.10 18.25 L 11.73 17.56 L 11.39 16.86 L 11.08 16.14 L 10.81 15.41 L 10.58 14.67 L 10.39 13.93 L 10.24 13.19 L 10.13 12.45 L 10.06 11.72 L 10.03 10.99 L 10.04 10.28 L 10.09 9.58 L 10.17 8.90 L 10.30 8.24 L 10.46 7.60 L 10.65 6.99 L 10.88 6.41 L 11.14 5.87 L 11.43 5.35 L 11.75 4.88 L 12.10 4.44 L 12.47 4.04 L 12.86 3.69 L 13.27 3.38 L 13.70 3.11 L 14.15 2.89 L 14.60 2.72 L 15.06 2.60 L 15.53 2.52 L 16.00 2.50 L 16.47 2.52 L 16.94 2.60 L 17.40 2.72 L 17.85 2.89 L 18.30 3.11 L 18.73 3.38 L 19.14 3.69 L 19.53 4.04 L 19.90 4.44 L 20.25 4.88 L 20.57 5.35 L 20.86 5.87 L 21.12 6.41 L 21.35 6.99 L 21.54 7.60 L 21.70 8.24 L 21.83 8.90 L 21.91 9.58 L 21.96 10.28 L 21.97 10.99 L 21.94 11.72 L 21.87 12.45 L 21.76 13.19 L 21.61 13.93 L 21.42 14.67 L 21.19 15.41 L 20.92 16.14 L 20.61 16.86 L 20.27 17.56 L 19.90 18.25 L 19.49 18.92 L 19.05 19.57 L 18.58 20.19 L 18.08 20.79 L 17.56 21.36 L 17.01 21.89 L 16.44 22.39 L 15.86 22.86 L 15.26 23.29 L 14.65 23.68 L 14.02 24.03 L 13.40 24.33 L 12.76 24.60 L 12.13 24.82 L 11.50 25.00 L 10.87 25.14 L 10.26 25.23 L 9.65 25.27 L 9.06 25.28 L 8.49 25.24 L 7.94 25.16 L 7.41 25.04 L 6.91 24.87 L 6.43 24.67 L 5.99 24.43 L 5.58 24.16 L 5.20 23.85 L 4.86 23.51 L 4.57 23.15 L 4.31 22.75 L 4.09 22.33 L 3.92 21.89 L 3.80 21.43 L 3.72 20.95 L 3.69 20.46 L 3.71 19.95 L 3.77 19.44 L 3.88 18.92 L 4.04 18.40 L 4.24 17.88 L 4.50 17.37 L 4.80 16.86 L 5.14 16.36 L 5.53 15.87 L 5.96 15.40 L 6.43 14.94 L 6.94 14.50 L 7.48 14.09 L 8.06 13.70 L 8.68 13.33 L 9.32 13.00 L 9.99 12.69 L 10.69 12.42 L 11.40 12.18 L 12.14 11.97 L 12.89 11.80 L 13.66 11.67 L 14.43 11.58 L 15.22 11.52 L 16.00 11.50"
+          pathLength="100" stroke="#73b7ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Knot</h3>
+      <p>A cyan thread circulates the trefoil; the light knot stays put as the landing frame.</p>
+      <p class="timing">1.7 s · trace</p>
+    </article>
+  </div>
+
+  <div class="section-head is-neutral"><h2>Neutral / utility</h2><span>six plain marks · same card grid and controls</span><span class="right">no brand metaphor</span></div>
+  <p class="neutral-note">The same 32 px grid with lower amplitude and shorter travel. These are generic app spinners: no spool, flight or knot reading, and only two palette colors each.</p>
+  <div class="loader-grid live">
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>10</b> · arc</span><a class="file" href="loaders/10-arc.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="10" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: rotating arc">
+  <style>
+    .p10-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l10-spin 1.3s linear infinite; animation-duration: calc(1.3s * var(--dur-mult, 1)); }
+    @keyframes l10-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p10-rot { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle cx="16" cy="16" r="10.2" stroke="#8c9bac" stroke-opacity=".38" stroke-width="2.2"/>
+  <g class="p10-rot">
+    <circle cx="16" cy="16" r="10.2" pathLength="100" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="62 38" transform="rotate(-90 16 16)"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Arc</h3>
+      <p>A 62% accent arc turns once per cycle over a faint track. The plainest spinner in the set.</p>
+      <p class="timing">1.3 s · linear 360°</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>11</b> · dots</span><a class="file" href="loaders/11-dots.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="11" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: three fading dots">
+  <style>
+    .p11-d { animation: l11-fade 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); }
+    .p11-d2 { animation-delay: calc(-.18s * var(--dur-mult, 1)); }
+    .p11-d3 { animation-delay: calc(-.36s * var(--dur-mult, 1)); }
+    @keyframes l11-fade {
+      0%, 100% { opacity: .45; }
+      40% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p11-d { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle class="p11-d" cx="6.4" cy="16" r="3" fill="#8c9bac"/>
+  <circle class="p11-d p11-d2" cx="16" cy="16" r="3" fill="#73b7ff"/>
+  <circle class="p11-d p11-d3" cx="25.6" cy="16" r="3" fill="#8c9bac"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Dots</h3>
+      <p>Three dots fade in sequence; their positions never move, so the mark stays put at small sizes.</p>
+      <p class="timing">1.4 s · opacity wave</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>12</b> · bars</span><a class="file" href="loaders/12-bars.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="12" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: four rising bars">
+  <style>
+    .p12-b { transform-box: fill-box; transform-origin: 50% 100%; animation: l12-rise 1.2s ease-in-out infinite; animation-duration: calc(1.2s * var(--dur-mult, 1)); }
+    .p12-b2 { animation-delay: calc(-.15s * var(--dur-mult, 1)); }
+    .p12-b3 { animation-delay: calc(-.30s * var(--dur-mult, 1)); }
+    .p12-b4 { animation-delay: calc(-.45s * var(--dur-mult, 1)); }
+    @keyframes l12-rise {
+      0%, 100% { transform: scaleY(.55); }
+      45% { transform: scaleY(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p12-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <rect class="p12-b" x="4.4" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+  <rect class="p12-b p12-b2" x="11" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+  <rect class="p12-b p12-b3" x="17.6" y="8" width="3.4" height="16" rx="1.7" fill="#73b7ff"/>
+  <rect class="p12-b p12-b4" x="24.2" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Bars</h3>
+      <p>Four bars rise and fall 150 ms apart with a shallow 0.55–1 scale range.</p>
+      <p class="timing">1.2 s · 150 ms stagger</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>13</b> · orbit</span><a class="file" href="loaders/13-orbit.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="13" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: two orbiting dots">
+  <style>
+    .p13-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l13-spin 1.6s linear infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l13-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p13-rot { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p13-rot">
+    <circle cx="16" cy="5.6" r="3" fill="#73b7ff"/>
+    <circle cx="16" cy="26.4" r="2.4" fill="#eaf4ff"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Orbit</h3>
+      <p>A heavy accent dot and a lighter counterweight circle a shared center with no track.</p>
+      <p class="timing">1.6 s · linear 360°</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>14</b> · ring</span><a class="file" href="loaders/14-ring.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="14" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: rotating split ring">
+  <style>
+    .p14-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l14-spin 1.8s linear infinite; animation-duration: calc(1.8s * var(--dur-mult, 1)); }
+    @keyframes l14-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p14-rot { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p14-rot">
+    <circle cx="16" cy="16" r="10.2" pathLength="100" stroke="#eaf4ff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="40 60"/>
+    <circle cx="16" cy="16" r="10.2" pathLength="100" stroke="#73b7ff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="40 60" stroke-dashoffset="-50"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Ring</h3>
+      <p>Two 40% arcs with open gaps rotate together; there is no track and no center dot.</p>
+      <p class="timing">1.8 s · linear 360°</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>15</b> · breathe</span><a class="file" href="loaders/15-breathe.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="15" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: breathing dot">
+  <style>
+    .p15-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: l15-breathe 1.8s ease-in-out infinite; animation-duration: calc(1.8s * var(--dur-mult, 1)); }
+    @keyframes l15-breathe {
+      0%, 100% { transform: scale(.82); opacity: .72; }
+      50% { transform: scale(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p15-dot { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle cx="16" cy="16" r="10.2" stroke="#8c9bac" stroke-opacity=".38" stroke-width="2.2"/>
+  <circle class="p15-dot" cx="16" cy="16" r="3.4" fill="#73b7ff"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Breathe</h3>
+      <p>A center dot scales between 82% and 100% inside a fixed hairline ring.</p>
+      <p class="timing">1.8 s · ease-in-out</p>
+    </article>
+  </div>
+
+  <div class="section-head is-special"><h2>Special</h2><span>six small departures · same card grid and controls</span><span class="right">one motion idea each</span></div>
+  <p class="special-note">Not brand marks and not stock spinners: each of these takes a single motion idea — a fold, a bounce, an echo — and stops there. Same 32 px grid, same palette, lower amplitude than the brand set.</p>
+  <div class="loader-grid live">
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>16</b> · comet</span><a class="file" href="loaders/16-comet.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="16" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: comet with a breathing tail">
+  <style>
+    .p16-orbit { transform-box: view-box; transform-origin: 16px 16px; animation: l16-orbit 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p16-tail { animation: l16-tail 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p16-spark { animation: l16-spark 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    @keyframes l16-orbit { to { transform: rotate(360deg); } }
+    @keyframes l16-tail {
+      0%, 100% { stroke-dasharray: 9 91; stroke-dashoffset: 9; opacity: .55; }
+      50% { stroke-dasharray: 28 72; stroke-dashoffset: 28; opacity: .95; }
+    }
+    @keyframes l16-spark {
+      0%, 20% { opacity: 0; }
+      35%, 60% { opacity: .9; }
+      78%, 100% { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p16-orbit, .p16-tail, .p16-spark { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p16-orbit">
+    <circle class="p16-tail" cx="16" cy="16" r="9.4" pathLength="100" stroke="#73b7ff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="9 91" stroke-dashoffset="9" transform="rotate(-90 16 16)"/>
+    <circle class="p16-spark" cx="7.5" cy="12" r="1.25" fill="#eaf4ff"/>
+    <circle cx="16" cy="6.6" r="2.6" fill="#73b7ff"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Comet</h3>
+      <p>A bead orbits once while its tail opens and closes; a small ember trails behind the tail.</p>
+      <p class="timing">1.9 s · orbit + tail breath</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>17</b> · fold</span><a class="file" href="loaders/17-fold.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="17" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: square folding through a diamond">
+  <style>
+    .p17-turn { transform-box: view-box; transform-origin: 16px 16px; animation: l17-turn 2.2s cubic-bezier(.45, 0, .55, 1) infinite; animation-duration: calc(2.2s * var(--dur-mult, 1)); }
+    .p17-top, .p17-bottom { animation: l17-fold 2.2s cubic-bezier(.5, 0, .5, 1) infinite; animation-duration: calc(2.2s * var(--dur-mult, 1)); }
+    .p17-top { transform-box: fill-box; transform-origin: 50% 100%; }
+    .p17-bottom { transform-box: fill-box; transform-origin: 50% 0%; }
+    .p17-pin { transform-box: fill-box; transform-origin: 50% 50%; animation: l17-pin 2.2s ease-in-out infinite; animation-duration: calc(2.2s * var(--dur-mult, 1)); }
+    @keyframes l17-turn {
+      0% { transform: rotate(0deg); }
+      36% { transform: rotate(45deg); }
+      62% { transform: rotate(45deg); }
+      96%, 100% { transform: rotate(90deg); }
+    }
+    @keyframes l17-fold {
+      0%, 22% { transform: scaleY(1); }
+      30%, 34% { transform: scaleY(.12); }
+      46%, 100% { transform: scaleY(1); }
+    }
+    @keyframes l17-pin {
+      0%, 22% { transform: scale(1); opacity: 1; }
+      30%, 34% { transform: scale(.85); opacity: 1; }
+      46%, 100% { transform: scale(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p17-turn, .p17-top, .p17-bottom, .p17-pin { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p17-turn">
+    <path class="p17-top" d="M8 16 L8 10 Q8 8 10 8 L22 8 Q24 8 24 10 L24 16" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <path class="p17-bottom" d="M8 16 L8 22 Q8 24 10 24 L22 24 Q24 24 24 22 L24 16" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="round"/>
+    <circle class="p17-pin" cx="16" cy="16" r="1.8" fill="#73b7ff"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Fold</h3>
+      <p>The square turns, folds flat on the diagonal and reopens as a diamond; by 90° it is the same square again.</p>
+      <p class="timing">2.2 s · fold at 45°</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>18</b> · spring</span><a class="file" href="loaders/18-spring.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="18" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: dot springing between two rails">
+  <style>
+    .p18-ball { transform-box: fill-box; transform-origin: 50% 50%; animation: l18-bounce 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); }
+    @keyframes l18-bounce {
+      0% { transform: translateY(-4.1px) scale(1.28, .7); }
+      9% { transform: translateY(-3.5px) scale(.9, 1.14); }
+      44% { transform: translateY(4px) scale(1, 1); }
+      50% { transform: translateY(4.1px) scale(1.28, .7); }
+      59% { transform: translateY(3.4px) scale(.9, 1.14); }
+      94% { transform: translateY(-4px) scale(1, 1); }
+      100% { transform: translateY(-4.1px) scale(1.28, .7); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p18-ball { animation-play-state: paused !important; }
+    }
+  </style>
+  <path d="M3.5 8.5 L28.5 8.5" stroke="#8c9bac" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M3.5 23.5 L28.5 23.5" stroke="#8c9bac" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+  <g class="p18-ball">
+    <rect x="12.8" y="12.8" width="6.4" height="6.4" rx="3.2" fill="#73b7ff"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Spring</h3>
+      <p>A dot falls and rebounds between two rails, squashing at each contact instead of leaving a track.</p>
+      <p class="timing">1.4 s · bounce + squash</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>19</b> · echo</span><a class="file" href="loaders/19-echo.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="19" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: pulse with a delayed echo">
+  <style>
+    .p19-core { transform-box: fill-box; transform-origin: 50% 50%; animation: l19-core 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p19-ring { animation: l19-wave 1.9s cubic-bezier(.25, .6, .35, 1) infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p19-r2 { animation-name: l19-echo; animation-delay: calc(-.62s * var(--dur-mult, 1)); }
+    @keyframes l19-wave {
+      0% { r: 2px; stroke-width: 2.2px; opacity: .92; }
+      70% { opacity: .38; }
+      100% { r: 9.9px; stroke-width: 1.1px; opacity: 0; }
+    }
+    @keyframes l19-echo {
+      0% { r: 2px; stroke-width: 1.8px; opacity: .55; }
+      70% { opacity: .2; }
+      100% { r: 9.9px; stroke-width: .9px; opacity: 0; }
+    }
+    @keyframes l19-core {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.16); }
+      38% { transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p19-core, .p19-ring { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle class="p19-ring p19-r2" cx="16" cy="16" r="2" stroke="#eaf4ff" stroke-width="2.2"/>
+  <circle class="p19-ring" cx="16" cy="16" r="2" stroke="#73b7ff" stroke-width="2.2"/>
+  <circle class="p19-core" cx="16" cy="16" r="3.1" fill="#73b7ff"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Echo</h3>
+      <p>A ring leaves the center dot and fades; a lighter echo follows 0.62&nbsp;s behind.</p>
+      <p class="timing">1.9 s · pulse + delayed ring</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>20</b> · swing</span><a class="file" href="loaders/20-swing.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="20" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: weighted arm swinging over a shadow">
+  <style>
+    .p20-arm { transform-box: view-box; transform-origin: 16px 6px; animation: l20-swing 1.8s cubic-bezier(.45, 0, .55, 1) infinite; animation-duration: calc(1.8s * var(--dur-mult, 1)); }
+    .p20-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: l20-shadow 1.8s cubic-bezier(.45, 0, .55, 1) infinite; animation-duration: calc(1.8s * var(--dur-mult, 1)); }
+    @keyframes l20-swing {
+      0%, 100% { transform: rotate(-19deg); }
+      50% { transform: rotate(19deg); }
+    }
+    @keyframes l20-shadow {
+      0%, 100% { transform: translateX(-5.6px) scaleX(.82); opacity: .24; }
+      25%, 75% { transform: translateX(0) scaleX(1); opacity: .44; }
+      50% { transform: translateX(5.6px) scaleX(.82); opacity: .24; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p20-arm, .p20-shadow { animation-play-state: paused !important; }
+    }
+  </style>
+  <path class="p20-shadow" d="M12.4 28.6 L19.6 28.6" stroke="#8c9bac" stroke-width="2.2" stroke-linecap="round"/>
+  <g class="p20-arm">
+    <path d="M16 6 L16 22.6" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="16" cy="23.6" r="2.8" fill="#73b7ff"/>
+  </g>
+  <circle cx="16" cy="6" r="1.8" stroke="#8c9bac" stroke-width="2.2"/>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Swing</h3>
+      <p>A weighted arm swings from a fixed pin; its shadow widens at the low point and fades at the turns.</p>
+      <p class="timing">1.8 s · gravity swing</p>
+    </article>
+    <article class="loader-card">
+      <div class="card-top"><span class="card-id"><b>21</b> · twin</span><a class="file" href="loaders/21-twin.svg" target="_blank" rel="noopener">svg ↗</a></div>
+      <div class="stage"><div class="mark" data-art="21" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: two concentric arcs counter-rotating">
+  <style>
+    .p21-cw { transform-box: view-box; transform-origin: 16px 16px; animation: l21-cw 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p21-ccw { transform-box: view-box; transform-origin: 16px 16px; animation: l21-ccw 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    @keyframes l21-cw { to { transform: rotate(360deg); } }
+    @keyframes l21-ccw { to { transform: rotate(-360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p21-cw, .p21-ccw { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p21-cw">
+    <path d="M6.42 12.51 A10.2 10.2 0 0 1 25.58 12.51" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <g class="p21-ccw">
+    <path d="M10.93 14.15 A5.4 5.4 0 0 1 21.07 14.15" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg></div><span class="px">32 px</span></div>
+      <h3>Twin</h3>
+      <p>Two concentric arcs turn against each other; twice per cycle they meet as nested arches.</p>
+      <p class="timing">1.9 s · counter-rotation</p>
+    </article>
+  </div>
+
+  <div class="section-head"><h2>Size ladder</h2><span>16 / 24 / 32 / 48 / 64 px · actual rendered size</span><span class="right">inline copies · same files</span></div>
+  <div class="ladder live" aria-hidden="true">
+    <div class="ladder-row"><div class="lr-name"><b>01</b> app spool</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="01"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="01"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="01"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="01"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="01"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>02</b> flight a</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="02"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="02"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="02"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="02"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="02"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>03</b> flight b</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="03"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="03"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="03"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="03"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="03"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>04</b> hank</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="04"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="04"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="04"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="04"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="04"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>05</b> coil</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="05"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="05"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="05"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="05"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="05"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>06</b> wind</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="06"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="06"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="06"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="06"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="06"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>07</b> shuttle</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="07"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="07"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="07"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="07"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="07"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>08</b> twist</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="08"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="08"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="08"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="08"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="08"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>09</b> knot</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="09"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="09"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="09"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="09"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="09"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>10</b> arc</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="10"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="10"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="10"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="10"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="10"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>11</b> dots</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="11"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="11"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="11"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="11"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="11"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>12</b> bars</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="12"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="12"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="12"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="12"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="12"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>13</b> orbit</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="13"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="13"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="13"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="13"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="13"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>14</b> ring</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="14"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="14"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="14"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="14"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="14"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>15</b> breathe</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="15"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="15"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="15"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="15"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="15"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>16</b> comet</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="16"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="16"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="16"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="16"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="16"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>17</b> fold</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="17"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="17"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="17"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="17"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="17"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>18</b> spring</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="18"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="18"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="18"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="18"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="18"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>19</b> echo</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="19"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="19"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="19"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="19"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="19"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>20</b> swing</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="20"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="20"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="20"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="20"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="20"></div><span>64</span></div></div></div>
+    <div class="ladder-row"><div class="lr-name"><b>21</b> twin</div><div class="lr-sizes"><div class="lr-size"><div class="lr-art s16" data-clone-from="21"></div><span>16</span></div><div class="lr-size"><div class="lr-art s24" data-clone-from="21"></div><span>24</span></div><div class="lr-size"><div class="lr-art s32" data-clone-from="21"></div><span>32</span></div><div class="lr-size"><div class="lr-art s48" data-clone-from="21"></div><span>48</span></div><div class="lr-size"><div class="lr-art s64" data-clone-from="21"></div><span>64</span></div></div></div>
+  </div>
+
+  <div class="section-head"><h2>Four at 8×</h2><span>256 px · the ones that hold up closest</span><span class="right">pause and speed still apply</span></div>
+  <div class="fav-grid live">
+    <figure class="fav">
+      <div class="fav-stage" aria-hidden="true"><div class="fav-art" data-clone-from="02"></div></div>
+      <figcaption><span>02 · flight a</span><span>8× · 1.4 s</span></figcaption>
+    </figure>
+    <figure class="fav">
+      <div class="fav-stage" aria-hidden="true"><div class="fav-art" data-clone-from="05"></div></div>
+      <figcaption><span>05 · coil</span><span>8× · 1.7 s</span></figcaption>
+    </figure>
+    <figure class="fav">
+      <div class="fav-stage" aria-hidden="true"><div class="fav-art" data-clone-from="08"></div></div>
+      <figcaption><span>08 · twist</span><span>8× · 1.5 s</span></figcaption>
+    </figure>
+    <figure class="fav">
+      <div class="fav-stage" aria-hidden="true"><div class="fav-art" data-clone-from="09"></div></div>
+      <figcaption><span>09 · knot</span><span>8× · 1.7 s</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="section-head"><h2>Notes</h2><span>what is inside</span></div>
+  <div class="notes">
+    <div class="note">
+      <h3>Motion</h3>
+      <p>CSS keyframes live inside each SVG, so the files animate when loaded through <code>&lt;img&gt;</code>. The grid, ladders and zooms use inline copies only so this page can pause and retime them; the source links open the untouched standalone files.</p>
+      <p>Every loop ends on a pose identical to its start. The twist scrolls exactly one 16 px period; the dash loops use a 100-unit path with a dash pattern that sums to 100. The shuttle and hank turn at zero velocity.</p>
+    </div>
+    <div class="note">
+      <h3>Reduced motion</h3>
+      <p>Each SVG carries a <code>prefers-reduced-motion: reduce</code> rule that freezes it on a static frame. This page also starts paused when the OS asks for it; the Play button is an explicit override. Page pause holds the current frame.</p>
+      <p>No light variants were drawn. The light stroke disappears on <code>#eaf4ff</code>; these marks are tuned for the dark app surface.</p>
+      <div class="swatches">
+        <span class="sw"><i style="background:#73b7ff"></i>#73b7ff</span>
+        <span class="sw"><i style="background:#eaf4ff"></i>#eaf4ff</span>
+        <span class="sw"><i style="background:#8c9bac"></i>#8c9bac</span>
+      </div>
+    </div>
+    <div class="note">
+      <h3>Neutral set</h3>
+      <p>10–15 use two palette colors and one motion idea each: a rotation, an opacity wave, a height wave or a scale. Delays are negative, so the first frame and the frame one period later are identical for every element, not just in steady state.</p>
+    </div>
+    <div class="note">
+      <h3>At 16 px</h3>
+      <p>The ladder is the honest test. Arc, bars, ring and breathe hold their silhouette at 16 px. Dots is the faintest mark: the dimmest dot thins out at the trough. Orbit is the sparsest: two dots read as a colon when frozen, though the rotation is clear in motion.</p>
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Source</h2><span>twenty-one standalone files · 32 × 32 · no external refs</span></div>
+  <div class="src-grid">
+    <div class="src"><a href="loaders/01-app-spool.svg" target="_blank" rel="noopener">loaders/01-app-spool.svg</a><span>1.6 s</span></div>
+    <div class="src"><a href="loaders/02-flight-a.svg" target="_blank" rel="noopener">loaders/02-flight-a.svg</a><span>1.4 s</span></div>
+    <div class="src"><a href="loaders/03-flight-b.svg" target="_blank" rel="noopener">loaders/03-flight-b.svg</a><span>1.6 s</span></div>
+    <div class="src"><a href="loaders/04-hank.svg" target="_blank" rel="noopener">loaders/04-hank.svg</a><span>1.6 s</span></div>
+    <div class="src"><a href="loaders/05-coil.svg" target="_blank" rel="noopener">loaders/05-coil.svg</a><span>1.7 s</span></div>
+    <div class="src"><a href="loaders/06-wind.svg" target="_blank" rel="noopener">loaders/06-wind.svg</a><span>1.5 s</span></div>
+    <div class="src"><a href="loaders/07-shuttle.svg" target="_blank" rel="noopener">loaders/07-shuttle.svg</a><span>1.6 s</span></div>
+    <div class="src"><a href="loaders/08-twist.svg" target="_blank" rel="noopener">loaders/08-twist.svg</a><span>1.5 s</span></div>
+    <div class="src"><a href="loaders/09-knot.svg" target="_blank" rel="noopener">loaders/09-knot.svg</a><span>1.7 s</span></div>
+    <div class="src"><a href="loaders/10-arc.svg" target="_blank" rel="noopener">loaders/10-arc.svg</a><span>1.3 s</span></div>
+    <div class="src"><a href="loaders/11-dots.svg" target="_blank" rel="noopener">loaders/11-dots.svg</a><span>1.4 s</span></div>
+    <div class="src"><a href="loaders/12-bars.svg" target="_blank" rel="noopener">loaders/12-bars.svg</a><span>1.2 s</span></div>
+    <div class="src"><a href="loaders/13-orbit.svg" target="_blank" rel="noopener">loaders/13-orbit.svg</a><span>1.6 s</span></div>
+    <div class="src"><a href="loaders/14-ring.svg" target="_blank" rel="noopener">loaders/14-ring.svg</a><span>1.8 s</span></div>
+    <div class="src"><a href="loaders/15-breathe.svg" target="_blank" rel="noopener">loaders/15-breathe.svg</a><span>1.8 s</span></div>
+    <div class="src"><a href="loaders/16-comet.svg" target="_blank" rel="noopener">loaders/16-comet.svg</a><span>1.9 s</span></div>
+    <div class="src"><a href="loaders/17-fold.svg" target="_blank" rel="noopener">loaders/17-fold.svg</a><span>2.2 s</span></div>
+    <div class="src"><a href="loaders/18-spring.svg" target="_blank" rel="noopener">loaders/18-spring.svg</a><span>1.4 s</span></div>
+    <div class="src"><a href="loaders/19-echo.svg" target="_blank" rel="noopener">loaders/19-echo.svg</a><span>1.9 s</span></div>
+    <div class="src"><a href="loaders/20-swing.svg" target="_blank" rel="noopener">loaders/20-swing.svg</a><span>1.8 s</span></div>
+    <div class="src"><a href="loaders/21-twin.svg" target="_blank" rel="noopener">loaders/21-twin.svg</a><span>1.9 s</span></div>
+  </div>
+
+  <p class="foot">
+    Twenty-one animated marks in <code>brand/loaders/</code>; presentation in <code>brand/loaders.html</code>.
+    Working tree uncommitted. The icon test is at <a href="preview.html">preview.html</a>.
+  </p>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionBtn = document.getElementById('motion');
+  const speedBtns = Array.from(document.querySelectorAll('[data-speed]'));
+  const statusEl = document.getElementById('status');
+  const reduceEl = document.getElementById('reduce-state');
+  let speed = 1;
+  let playing = !mq.matches;
+  let manual = false;
+
+  function render() {
+    root.dataset.motion = playing ? 'playing' : 'paused';
+    root.style.setProperty('--dur-mult', String(1 / speed));
+    motionBtn.textContent = playing ? 'Pause' : 'Play';
+    motionBtn.classList.toggle('is-playing', playing);
+    motionBtn.setAttribute('aria-label', playing ? 'Pause all loaders' : 'Play all loaders');
+    speedBtns.forEach(b => {
+      const on = Number(b.dataset.speed) === speed;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    reduceEl.textContent = mq.matches ? 'reduced motion: on' : 'reduced motion: off';
+    reduceEl.classList.toggle('is-on', mq.matches);
+    let s;
+    if (playing) s = mq.matches && manual ? 'playing / override' : 'playing';
+    else s = mq.matches ? 'static / reduced motion' : 'paused / static frame';
+    statusEl.textContent = s + ' ';
+    const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '·';
+    statusEl.append(sep, ' ' + speed + '×');
+  }
+
+  motionBtn.addEventListener('click', () => {
+    playing = !playing;
+    manual = true;
+    render();
+  });
+  speedBtns.forEach(b => b.addEventListener('click', () => {
+    speed = Number(b.dataset.speed);
+    manual = true;
+    render();
+  }));
+  mq.addEventListener('change', e => {
+    if (e.matches) { playing = false; manual = false; }
+    else if (!manual) { playing = true; }
+    render();
+  });
+
+  // Clone the inline marks into the ladders and the zoom frames.
+  document.querySelectorAll('[data-clone-from]').forEach(slot => {
+    const id = slot.getAttribute('data-clone-from');
+    const src = document.querySelector('.mark[data-art="' + id + '"] svg');
+    if (!src) return;
+    const clone = src.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    slot.appendChild(clone);
+  });
+
+  // Keep the file badge honest: load every standalone SVG through <img>.
+  const files = [
+    'loaders/01-app-spool.svg', 'loaders/02-flight-a.svg', 'loaders/03-flight-b.svg',
+    'loaders/04-hank.svg', 'loaders/05-coil.svg', 'loaders/06-wind.svg',
+    'loaders/07-shuttle.svg', 'loaders/08-twist.svg', 'loaders/09-knot.svg',
+    'loaders/10-arc.svg', 'loaders/11-dots.svg', 'loaders/12-bars.svg',
+    'loaders/13-orbit.svg', 'loaders/14-ring.svg', 'loaders/15-breathe.svg',
+    'loaders/16-comet.svg', 'loaders/17-fold.svg', 'loaders/18-spring.svg',
+    'loaders/19-echo.svg', 'loaders/20-swing.svg', 'loaders/21-twin.svg'
+  ];
+  const badge = document.getElementById('filecheck');
+  let done = 0, failed = 0;
+  files.forEach(src => {
+    const im = new Image();
+    const finish = ok => {
+      if (!ok) failed++;
+      done++;
+      if (done === files.length) {
+        badge.textContent = '';
+        const k = document.createElement('span');
+        k.className = failed ? 'warn' : 'ok';
+        k.textContent = 'files ' + (files.length - failed) + '/' + files.length;
+        badge.append(k);
+        if (failed) badge.append(' · ' + failed + ' missing');
+      }
+    };
+    im.onload = () => finish(true);
+    im.onerror = () => finish(false);
+    im.src = src;
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

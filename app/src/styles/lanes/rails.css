@@ -1,0 +1,8 @@
+/* Rails lane. Loads before the shell lane: layout.css (shell) restyles the
+   session rail as a drawer at narrow widths. crew-view.css holds shell rules
+   (the session view panes), left for a later move. */
+@import '../../components/session-loader.css';
+@import '../../components/sidebar-toggle.css';
+@import '../../components/crew-view.css';
+@import '../crew-rail.css';
+@import '../session-rail.css';

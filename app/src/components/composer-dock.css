@@ -1,0 +1,171 @@
+/* Composer dock: the glass card and the two layers (compact bar, full card) that
+   cross-fade inside it. The dock is an overlay; the card sits in its inner column. */
+
+.composer-dock {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  padding: var(--sp-6) 20px var(--sp-10);
+  isolation: isolate;
+}
+
+.composer-dock-tint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      72% 58% at 50% 104%,
+      rgba(115, 183, 255, 0.2),
+      transparent 72%
+    ),
+    radial-gradient(
+      46% 42% at 18% 104%,
+      rgba(179, 156, 255, 0.12),
+      transparent 74%
+    ),
+    linear-gradient(to top, rgba(19, 31, 45, 0.62), rgba(8, 12, 17, 0) 64%);
+}
+
+.composer-dock-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--composer-width, 760px), 100%);
+  min-width: 0;
+  margin: 0 auto;
+}
+
+/* Glass card ------------------------------------------------------------- */
+
+.composer-card {
+  --composer-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  position: relative;
+  flex: none;
+  container-type: inline-size;
+  width: min(var(--composer-width, 760px), 100%);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(232, 238, 246, 0.16);
+  border-radius: var(--r-card);
+  background: rgba(10, 16, 22, 0.74);
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  cursor: text;
+}
+
+.composer-dock .composer-card {
+  width: 100%;
+  margin: 0;
+}
+
+.composer-card.is-height-animating {
+  transition: height var(--dur-base) var(--composer-ease);
+}
+
+.composer-card.is-expanded {
+  cursor: default;
+}
+
+.composer-card:focus-within {
+  border-color: rgba(115, 183, 255, 0.5);
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(115, 183, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.composer-card.is-dragging {
+  border-color: var(--accent);
+  background: rgba(13, 22, 32, 0.86);
+}
+
+/* Layers: the compact bar and the full card ----------------------------- */
+
+.composer-mini-layer,
+.composer-full-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+
+.composer-mini-layer {
+  top: 0;
+  z-index: 2;
+  height: 42px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--composer-ease),
+    transform var(--dur-base) var(--composer-ease),
+    visibility 0s linear var(--dur-base);
+}
+
+.composer-card.is-compact .composer-mini-layer {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-base) var(--composer-ease),
+    transform var(--dur-base) var(--composer-ease),
+    visibility 0s linear 0s;
+}
+
+.composer-full-layer {
+  bottom: 0;
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-base) var(--composer-ease),
+    transform var(--dur-base) var(--composer-ease),
+    visibility 0s linear 0s;
+}
+
+.composer-card.is-compact .composer-full-layer {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--composer-ease),
+    transform var(--dur-base) var(--composer-ease),
+    visibility 0s linear var(--dur-base);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 800px) {
+  .composer-dock {
+    padding: var(--sp-6) var(--sp-14) var(--sp-10);
+  }
+}
+
+@media (max-width: 560px) {
+  .composer-dock {
+    padding: var(--sp-4) var(--sp-8) var(--sp-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-card.is-height-animating,
+  .composer-mini-layer,
+  .composer-full-layer {
+    transition: none !important;
+    animation: none !important;
+  }
+}

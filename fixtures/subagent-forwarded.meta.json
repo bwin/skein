@@ -1,0 +1,35 @@
+{
+  "name": "subagent-forwarded",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-003000000000",
+  "mode": "default",
+  "extra": [
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-003000000000",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    "Let exactly one subagent collect the markdown headings of HARVEST.md and return them as a list. Do not open HARVEST.md yourself. Then answer with the number of headings and nothing else."
+  ],
+  "startedAt": "2026-03-02T09:40:00.000Z",
+  "durationMs": 16300,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\subagent-forwarded.jsonl",
+    "bytes": 45123,
+    "events": 69
+  }
+}

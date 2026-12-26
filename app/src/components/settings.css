@@ -1,0 +1,359 @@
+/* Settings E: fixed-height modal with section rail and always-on scrollbar. */
+
+/* The scrim, the box's border, radius, surface and shadow come from `Modal`
+   (components/ui/modal.css); this sheet only sizes and lays out the dialog. */
+
+.settings-modal {
+  width: min(760px, 100%);
+  height: min(660px, calc(100vh - 40px));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding: var(--sp-16) 20px var(--sp-14);
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-kicker,
+.settings-section-title {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.settings-title {
+  margin: var(--sp-5) 0 0;
+  font-size: var(--fs-17);
+  font-weight: 560;
+  color: #edf5ff;
+}
+
+.settings-sub {
+  margin-top: var(--sp-5);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: var(--faint);
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.settings-nav {
+  flex: none;
+  width: 160px;
+  padding: var(--sp-10) 0;
+  border-right: 1px solid var(--line);
+  background: #090e14;
+}
+
+.settings-nav-item {
+  display: block;
+  width: 100%;
+  padding: var(--sp-8) var(--sp-14);
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-nav-item:hover {
+  color: #b9d9fa;
+}
+
+.settings-nav-item.is-on {
+  border-left-color: var(--accent);
+  background: #0f171f;
+  color: var(--text);
+}
+
+.settings-nav-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+.settings-content::-webkit-scrollbar {
+  width: 10px;
+}
+
+.settings-content::-webkit-scrollbar-track {
+  background: #0a1016;
+}
+
+.settings-content::-webkit-scrollbar-thumb {
+  border: 2px solid #0a1016;
+  border-radius: var(--r-6);
+  background: #2a3948;
+}
+
+.settings-content::-webkit-scrollbar-thumb:hover {
+  background: #3a4f63;
+}
+
+.settings-panel {
+  max-width: 560px;
+}
+
+.settings-field {
+  display: block;
+  margin-top: var(--sp-16);
+}
+
+.settings-panel > .settings-field:first-of-type {
+  margin-top: var(--sp-10);
+}
+
+.settings-label {
+  display: block;
+  margin-bottom: var(--sp-5);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: #8da2b7;
+}
+
+.settings-input,
+.settings-select {
+  width: 100%;
+  height: 29px;
+  padding: 0 var(--sp-8);
+  border: 1px solid #263542;
+  border-radius: var(--r-2);
+  background: #080d12;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+}
+
+.settings-input:focus,
+.settings-select:focus {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+  border-color: var(--accent);
+}
+
+.settings-note {
+  display: block;
+  margin-top: var(--sp-5);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+.settings-note code {
+  color: #9cc8f0;
+}
+
+/* Boolean fields keep the same label/note rhythm as text fields. */
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  cursor: pointer;
+}
+
+.settings-checkbox {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.settings-toggle-label {
+  margin-bottom: 0;
+  color: #b9cadb;
+  cursor: pointer;
+}
+
+.settings-toggle:focus-within .settings-toggle-label {
+  color: #e7f2ff;
+}
+
+.settings-seg {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border: 1px solid #263542;
+  border-radius: var(--r-2);
+  background: #080d12;
+}
+
+.settings-seg-btn {
+  padding: var(--sp-5) var(--sp-8);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-seg-btn:hover {
+  background: #111922;
+  color: var(--text);
+}
+
+.settings-seg-btn[aria-pressed='true'] {
+  background: #19232e;
+  color: #eef5fc;
+  box-shadow: inset 0 0 0 1px #2e3c4b;
+}
+
+.settings-seg-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.settings-warning {
+  margin-top: var(--sp-14);
+  padding: var(--sp-8) var(--sp-10);
+  border: 1px solid #4b282c;
+  border-radius: var(--r-2);
+  background: #1a1012;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.5;
+  color: #d79a9a;
+}
+
+/* Local dictation setup: the panel is static in the settings content, never an
+   overlay above the composer. ---------------------------------------------- */
+
+.settings-dictation {
+  max-width: 560px;
+  margin-top: var(--sp-12);
+}
+
+.settings-dictation .dictation-panel {
+  align-items: flex-start;
+  gap: var(--sp-10) var(--sp-16);
+  margin-top: 0;
+  padding: var(--sp-10) var(--sp-12);
+}
+
+.settings-dictation .dictation-panel.is-ready {
+  border-left-color: var(--done);
+}
+
+.settings-dictation .dictation-panel.is-warning,
+.settings-dictation .dictation-panel.is-error {
+  border-left-color: var(--fail);
+}
+
+.settings-dictation .dictation-panel-note {
+  overflow-wrap: anywhere;
+}
+
+.settings-dictation .dictation-panel-note code {
+  color: #9cc8f0;
+}
+
+.settings-dictation .dictation-panel-error {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.settings-dictation .dictation-panel-actions {
+  margin-left: auto;
+}
+
+.settings-dictation .settings-note {
+  max-width: 58ch;
+  margin-top: var(--sp-7);
+}
+
+.settings-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  padding: var(--sp-12) 18px;
+  border-top: 1px solid var(--line);
+  background: #090d12;
+}
+
+.settings-foot-note {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: var(--faint);
+}
+
+.settings-foot-spacer {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .settings-scrim {
+    padding: var(--sp-10);
+  }
+
+  .settings-modal {
+    height: min(660px, calc(100vh - 20px));
+  }
+
+  .settings-body {
+    flex-direction: column;
+  }
+
+  .settings-nav {
+    width: 100%;
+    display: flex;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+
+  .settings-nav-item {
+    width: auto;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .settings-nav-item.is-on {
+    border-left-color: transparent;
+    border-bottom-color: var(--accent);
+  }
+
+  .settings-content {
+    padding: var(--sp-14) var(--sp-16);
+  }
+}

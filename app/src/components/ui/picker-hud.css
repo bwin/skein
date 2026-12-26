@@ -1,0 +1,85 @@
+/* PickerHud: the strip and the row badge of the hold-modifier pickers. The
+   colours are local properties of the strip; they are not --* tokens. */
+
+.ui-picker-strip {
+  --ui-picker-line: #1b2834;
+  --ui-picker-strip-bg: #0d1620;
+  --ui-picker-strip-fg: #7f93a8;
+  --ui-picker-key-line: #2b4358;
+  --ui-picker-key-bg: #111d28;
+  --ui-picker-key-fg: #d9ecff;
+  --ui-picker-esc-fg: #5a6b7c;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-7);
+  padding: var(--sp-6) var(--sp-10);
+  border-top: 1px solid var(--ui-picker-line);
+  background: var(--ui-picker-strip-bg);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: var(--ui-picker-strip-fg);
+}
+
+.ui-picker-prefix {
+  flex: none;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 var(--sp-5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-picker-key-line);
+  border-radius: var(--r-2);
+  background: var(--ui-picker-key-bg);
+  color: var(--ui-picker-key-fg);
+  font-size: var(--fs-10);
+  letter-spacing: 0.08em;
+}
+
+.ui-picker-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.ui-picker-esc {
+  flex: none;
+  color: var(--ui-picker-esc-fg);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ui-picker-badge {
+  --ui-picker-badge-line: #2b3e52;
+  --ui-picker-badge-bg: #0b141d;
+  --ui-picker-badge-fg: #9cc8f0;
+  --ui-picker-badge-layer: 1; /* above the row's own content */
+  position: absolute;
+  top: var(--sp-7);
+  right: var(--sp-7);
+  z-index: var(--ui-picker-badge-layer);
+  min-width: 26px;
+  height: 16px;
+  padding: 0 var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-picker-badge-line);
+  border-radius: var(--r-2);
+  background: var(--ui-picker-badge-bg);
+  color: var(--ui-picker-badge-fg);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.ui-picker-badge[data-exact='true'] {
+  --ui-picker-badge-line: var(--accent);
+  --ui-picker-badge-bg: var(--accent);
+  --ui-picker-badge-fg: #07121c;
+}

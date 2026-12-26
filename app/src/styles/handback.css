@@ -1,0 +1,72 @@
+/* Hand-back -------------------------------------------------------------- */
+
+.handback-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-6) 0;
+  border: 0;
+  background: #0b1015;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.handback-head:hover {
+  background: #101820;
+}
+
+.handback[data-block-open="true"] > .handback-head {
+  border-bottom: 1px solid #16212b;
+}
+
+.handback-label {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--done);
+}
+
+.handback-count {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #526273;
+}
+
+/* Hand-back count sits after the spacer, before the chevron, like the branch
+   toggle count. */
+.handback-head .handback-count {
+  margin-left: 0;
+  color: #56677a;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  font-weight: 400;
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+}
+
+.handback-body {
+  position: relative;
+  overflow: visible;
+  font-size: var(--fs-12-5);
+  line-height: 1.6;
+}
+
+.handback-text {
+  padding: var(--sp-7) var(--sp-9);
+  border-left: 1px solid #2e5b45;
+  background: #0b1015;
+  color: #c2d0df;
+  font-size: var(--fs-12-5);
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.handback-head.is-sticky {
+  background: #0b1015;
+}

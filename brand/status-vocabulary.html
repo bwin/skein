@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein status vocabulary study: today's status dots, pills and task vocabularies, and three unified colour proposals (A, B, C) for one status word set and one status-dot component.">
+<title>Skein — status vocabulary, three proposals</title>
+<link rel="icon" href="data:,">
+<style>
+  /* STUDY CHROME — light paper, dark app stages.
+     Only --chrome-* tokens belong at page level. App tokens live on .stage. */
+  :root {
+    color-scheme: light;
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-fail: #9e3d3d;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-width: 320px;
+    background: var(--chrome-paper); color: var(--chrome-ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--chrome-accent); }
+  code { font-family: var(--mono); font-size: .92em; background: var(--chrome-paper-raised); padding: 1px 4px; border-radius: 2px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 19px; margin: 44px 0 6px; padding-top: 18px; border-top: 1px solid var(--chrome-rule-strong); }
+  h3 { font-size: 14px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .08em; color: var(--chrome-muted); }
+  p { margin: 0 0 10px; max-width: 78ch; }
+  .lede { color: var(--chrome-ink-soft); font-size: 15px; }
+  .small { font-size: 12px; color: var(--chrome-muted); }
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+    padding: 8px 0; background: var(--chrome-paper); border-bottom: 1px solid var(--chrome-rule); margin-bottom: 8px; }
+  .nav a { font-weight: 600; text-decoration: none; padding: 3px 8px; border-radius: 3px; }
+  .nav a:hover, .nav a:focus-visible { background: var(--chrome-paper-raised); outline: 1px solid var(--chrome-rule-strong); }
+  .nav .spacer { flex: 1; }
+  .ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--chrome-ink-soft); }
+  .ctl select, .ctl input { font: inherit; }
+  .ctl label { cursor: pointer; }
+  .letter { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--chrome-ink); color: var(--chrome-paper); font-weight: 700; font-size: 16px; margin-right: 8px; vertical-align: middle; }
+  .answer { border: 1px dashed var(--chrome-rule-strong); padding: 10px 12px; border-radius: 4px; background: var(--chrome-paper-raised); max-width: 78ch; }
+  table.plain { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  table.plain th, table.plain td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--chrome-rule); vertical-align: middle; }
+  table.plain th { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--chrome-muted); }
+  .scroll-x { overflow-x: auto; }
+  ul.tight { margin: 4px 0 10px; padding-left: 20px; max-width: 90ch; }
+  ul.tight li { margin-bottom: 3px; }
+  .bad { color: var(--chrome-fail); font-weight: 600; }
+
+  /* ============ APP STAGE: tokens copied from app/src/styles.css :root ============ */
+  .stage {
+    --bg: #080b0f; --bg-raised: #0b0f14; --panel: #0f141a; --panel-2: #121922;
+    --line: #202933; --line-strong: #2d3a48; --text: #e8eef6; --text-2: #c4d1df;
+    --muted: #8c9bac; --faint: #627182; --accent: #73b7ff;
+    --run: #e5a84b; --done: #59c98b; --fail: #f07171; --async: #b39cff; --queued: #8394a8;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --surface: var(--bg);
+    background: var(--surface); color: var(--text); font-family: var(--sans);
+    font-size: 13px; line-height: 1.4; border-radius: 4px; border: 1px solid #1b242e;
+    padding: 12px 14px;
+  }
+  body[data-surface="panel"] .stage { --surface: #0f141a; }
+  body[data-surface="raised"] .stage { --surface: #121922; }
+  .stage .mono { font-family: var(--mono); }
+
+  /* ---- Today: production CSS reproduced verbatim (class names kept) ---- */
+  .session-dot { flex: none; width: 7px; height: 7px; margin-top: 0; border-radius: 50%; background: transparent; border: 1px solid #596576; }
+  .session-dot.is-active { background: var(--done); border-color: var(--done); box-shadow: 0 0 0 2px rgba(89,201,139,.12); }
+  .session-dot.is-working, .session-dot.is-starting { background: var(--run); border-color: var(--run); animation: session-pulse 1.4s ease-in-out infinite; }
+  .session-dot.is-exited { background: #3d4753; border-color: #3d4753; opacity: .7; }
+  .session-dot.is-error { background: var(--fail); border-color: var(--fail); }
+  @keyframes session-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(229,168,75,.36); }
+    50% { opacity: .55; box-shadow: 0 0 0 3px rgba(229,168,75,.04); }
+  }
+
+  .composer-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #627182; }
+  .composer-dot.is-done { background: var(--done); box-shadow: 0 0 7px rgba(89,201,139,.45); }
+  .composer-dot.is-run { background: var(--run); box-shadow: 0 0 7px rgba(229,168,75,.55); animation: composer-dot-pulse 1.4s ease-in-out infinite; }
+  .composer-dot.is-fail { background: var(--fail); box-shadow: 0 0 7px rgba(240,113,113,.45); }
+  .composer-dot.is-muted { background: #627182; }
+  @keyframes composer-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+
+  .ring-host { position: relative; width: 22px; height: 22px; flex: none; border: 2px solid #26313d; border-radius: 50%; }
+  .context-status-dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 5px; height: 5px; border-radius: 50%; background: #627182; box-shadow: 0 0 0 2px rgba(8,12,17,.85); }
+  .context-status-dot.is-done { background: var(--done); box-shadow: 0 0 7px rgba(89,201,139,.45); }
+  .context-status-dot.is-run { background: var(--run); box-shadow: 0 0 7px rgba(229,168,75,.55); animation: composer-dot-pulse 1.4s ease-in-out infinite; }
+  .context-status-dot.is-fail { background: var(--fail); box-shadow: 0 0 7px rgba(240,113,113,.45); }
+  .context-status-dot.is-muted { background: #627182; }
+
+  .context-ring-dot { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%,-50%); background: #647585; box-shadow: 0 0 0 2px #0a0f14; }
+  .is-status-active .context-ring-dot { background: var(--accent); box-shadow: 0 0 0 2px #0a0f14, 0 0 7px rgba(115,183,255,.55); }
+  .is-status-working .context-ring-dot { background: var(--run); box-shadow: 0 0 0 2px #0a0f14, 0 0 7px rgba(229,168,75,.55); animation: context-ring-pulse 1.8s ease-in-out infinite; }
+  .is-status-error .context-ring-dot { background: var(--fail); box-shadow: 0 0 0 2px #0a0f14, 0 0 7px rgba(240,113,113,.5); }
+  @keyframes context-ring-pulse {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); box-shadow: 0 0 0 2px #0a0f14, 0 0 5px rgba(229,168,75,.38); }
+    50% { transform: translate(-50%,-50%) scale(1.35); box-shadow: 0 0 0 2px #0a0f14, 0 0 10px rgba(229,168,75,.78); }
+  }
+
+  .header-agent-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #647585; }
+  .header-agent-dot.is-active { background: var(--accent); box-shadow: 0 0 0 2px rgba(115,183,255,.12); }
+  .header-agent-dot.is-working, .header-agent-dot.is-starting { background: var(--run); animation: status-pulse 1.5s ease-in-out infinite; }
+  .header-agent-dot.is-error { background: var(--fail); box-shadow: 0 0 0 2px rgba(240,113,113,.12); }
+  @keyframes status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+  .session-status-pill { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border: 1px solid #3d3526; border-radius: 2px; background: #18140d; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--run); }
+  .session-status-pill.is-active { border-color: #264434; background: #0d1a14; color: var(--done); }
+  .session-status-pill.is-idle, .session-status-pill.is-exited { border-color: #2b3540; background: #0c1116; color: #7a8896; }
+  .session-status-pill.is-error { border-color: #4b282c; background: #1b1113; color: var(--fail); }
+  .session-status-pill.is-running { border-color: #3a3020; background: #18140d; color: var(--run); }
+  .session-status-pill.is-completed { border-color: #264434; background: #0d1a14; color: var(--done); }
+  .session-status-pill.is-failed { border-color: #4b282c; background: #1b1113; color: var(--fail); }
+  .session-status-pill.is-async-launched { border-color: #332c4a; background: #12101c; color: var(--async); }
+  .session-status-pill.is-queued { border-color: #2b3540; background: #0c1116; color: #7a8896; }
+
+  .status-badge { display: inline-block; padding: 2px 4px; border: 1px solid; border-radius: 2px; font-family: var(--mono); font-size: 9px; line-height: 1; letter-spacing: .07em; text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
+  .status-badge.status-queued { color: var(--queued); border-color: #344151; background: #141a21; }
+  .status-badge.status-running { color: var(--run); border-color: #59431f; background: #1d1710; }
+  .status-badge.status-completed { color: var(--done); border-color: #2c5c40; background: #0f2118; }
+  .status-badge.status-failed { color: var(--fail); border-color: #5e2b2b; background: #251313; }
+  .status-badge.status-async-launched { color: var(--async); border-color: #473d6b; background: #19152a; }
+
+  .status-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--queued); }
+  .status-dot.status-running { background: var(--run); }
+  .status-dot.status-completed { background: var(--done); }
+  .status-dot.status-failed { background: var(--fail); }
+  .status-dot.status-async-launched { background: var(--async); }
+  .status-dot.is-pulsing { animation: status-pulse 1.5s ease-in-out infinite; }
+
+  .task-card { width: 120px; height: 22px; border: 1px solid #2d3a48; border-left: 3px solid var(--queued); border-radius: 2px; background: var(--panel); }
+  .task-card.status-running { border-left-color: var(--run); }
+  .task-card.status-completed { border-left-color: var(--done); }
+  .task-card.status-failed { border-left-color: var(--fail); }
+  .task-card.status-async-launched { border-left-color: var(--async); }
+
+  .crew-status-text { font-family: var(--mono); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+  .crew-status-text.status-running { color: var(--run); }
+  .crew-status-text.status-completed { color: var(--done); }
+  .crew-status-text.status-failed { color: var(--fail); }
+  .crew-status-text.status-async-launched { color: var(--async); }
+  .crew-status-text.status-working, .crew-status-text.status-active, .crew-status-text.status-starting { color: var(--run); }
+  .crew-status-text.status-idle, .crew-status-text.status-exited { color: var(--faint); }
+  .crew-status-text.status-error { color: var(--fail); }
+
+  .mm-edge { --mm-run: #73b7ff; --mm-done: #74c08a; --mm-fail: #e06c75; --mm-queue: #627182; --mm-async: #d9a441; --edge: var(--mm-done); flex: none; width: 8px; height: 12px; border-radius: 1px; background: #121922; box-shadow: inset 2px 0 0 var(--edge); }
+  .mm-edge.is-running { --edge: var(--mm-run); }
+  .mm-edge.is-completed { --edge: var(--mm-done); }
+  .mm-edge.is-failed { --edge: var(--mm-fail); }
+  .mm-edge.is-queued { --edge: var(--mm-queue); }
+  .mm-edge.is-async { --edge: var(--mm-async); }
+
+  /* Today table layout */
+  .t-grid { display: grid; gap: 10px; }
+  .t-row { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px solid #1b242e; align-items: start; }
+  .t-meta b { display: block; color: var(--text); font-size: 13px; }
+  .t-meta code { background: #18212b; color: #d4e4f4; }
+  .t-meta span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .t-states { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .t-state { display: inline-flex; align-items: center; gap: 7px; min-width: 96px; padding: 3px 6px; border-radius: 3px; }
+  .t-state:hover, .t-state:focus-within { background: #121922; }
+  .t-state .w { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+  .t-state .w.none { color: var(--faint); }
+  .ring-host.is-bare { border-color: #26313d; }
+
+  /* ---- Unified status dot (proposal component) ---- */
+  .sd { --c: #888; --h: rgba(136,136,136,.25); display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--c); border: 1px solid var(--c); vertical-align: middle; }
+  .sd.sm { width: 5px; height: 5px; }
+  .sd.hollow { background: transparent; }
+  .sd.dim { opacity: .75; }
+  .sd.halo { box-shadow: 0 0 0 2px var(--h); }
+  .sd.diamond { border-radius: 1px; transform: rotate(45deg) scale(.9); }
+  .sd.pulse { animation: sd-pulse 1.4s ease-in-out infinite; }
+  @keyframes sd-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--h); }
+    50% { opacity: .55; box-shadow: 0 0 0 3px transparent; }
+  }
+  /* Reduced motion (and the page's "freeze" switch): no animation, a static halo keeps pulse states distinct. */
+  @media (prefers-reduced-motion: reduce) {
+    .sd.pulse { animation: none; box-shadow: 0 0 0 2px var(--h); }
+    .session-dot.is-working, .session-dot.is-starting, .composer-dot.is-run, .context-status-dot.is-run,
+    .is-status-working .context-ring-dot, .header-agent-dot.is-working, .header-agent-dot.is-starting, .status-dot.is-pulsing { animation: none; }
+  }
+  body.still .sd.pulse { animation: none; box-shadow: 0 0 0 2px var(--h); }
+  body.still .session-dot.is-working, body.still .session-dot.is-starting, body.still .composer-dot.is-run,
+  body.still .context-status-dot.is-run, body.still .is-status-working .context-ring-dot,
+  body.still .header-agent-dot.is-working, body.still .header-agent-dot.is-starting, body.still .status-dot.is-pulsing { animation: none; }
+
+  .pill { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border: 1px solid var(--pb); border-radius: 2px;
+    background: var(--pbg); color: var(--c); font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+  .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: var(--c); }
+
+  /* Proposal palette table */
+  .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 6px 12px; }
+  .pal-item { display: grid; grid-template-columns: 14px 1fr; gap: 2px 8px; align-items: center; padding: 6px 8px; border: 1px solid #1b242e; border-radius: 3px; background: var(--panel); }
+  .pal-item:hover, .pal-item:focus-within { border-color: #2d3a48; }
+  .pal-item .nm { font-family: var(--mono); font-size: 12px; color: var(--text); }
+  .pal-item .meta { grid-column: 2; font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+  .pal-item .pillrow { grid-column: 2; display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+  .ok { color: #7fd6a2; } .warn { color: #f0c36a; } .low { color: #f08a8a; }
+
+  /* Context mockups */
+  .mocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin-top: 10px; }
+  .mock { border: 1px solid #1b242e; border-radius: 3px; background: var(--bg-raised); padding: 8px; min-width: 0; }
+  .mock > h4 { margin: 0 0 8px; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .srow { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border: 1px solid transparent; border-radius: 2px; }
+  .srow:hover, .srow:focus-within { background: #121922; border-color: #202933; }
+  .srow .sd { margin-top: 5px; }
+  .srow .tt { flex: 1; min-width: 0; color: var(--text-2); }
+  .srow .tt small { display: block; color: var(--faint); font-family: var(--mono); font-size: 10px; margin-top: 1px; }
+  .composer-mini { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border: 1px solid #2d3a48; border-radius: 4px; background: var(--panel); color: var(--muted); }
+  .composer-mini .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .composer-mini .ctxring { position: relative; width: 22px; height: 22px; border: 2px solid #26313d; border-top-color: #4a7aa8; border-radius: 50%; flex: none; display: grid; place-items: center; }
+  .hdr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #1b242e; background: var(--panel); border-radius: 2px; }
+  .hdr .ti { color: var(--text); font-weight: 600; }
+  .hdr .sep { color: var(--faint); }
+  .tcard { border: 1px solid #2d3a48; border-left: 3px solid var(--c); border-radius: 2px; background: var(--panel); padding: 7px 10px; margin-bottom: 6px; }
+  .tcard .k { display: flex; align-items: center; gap: 8px; }
+  .tcard .d { color: var(--text-2); margin-top: 3px; }
+  .crew { border: 1px solid #2d3a48; border-left: 3px solid var(--c); border-radius: 2px; background: var(--panel); padding: 6px 9px; margin-bottom: 6px; }
+  .crew .l { display: flex; align-items: center; gap: 6px; }
+  .crew .t { color: var(--text-2); margin-top: 2px; }
+  .crew .sp { flex: 1; }
+  .crew .dim { color: #536273; font-family: var(--mono); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; }
+
+  /* Matrix */
+  .mx td, .mx th { padding: 4px 8px; }
+  .mx .cell { display: inline-flex; align-items: center; gap: 6px; min-width: 112px; }
+  .mx .stage { padding: 0; border: 0; background: transparent; }
+  .stagewrap { background: var(--surface-fix, #080b0f); }
+  body[data-surface="panel"] .stagewrap { --surface-fix: #0f141a; }
+  body[data-surface="raised"] .stagewrap { --surface-fix: #121922; }
+  .mxstage { background: #080b0f; padding: 8px; border-radius: 4px; }
+  body[data-surface="panel"] .mxstage { background: #0f141a; }
+  body[data-surface="raised"] .mxstage { background: #121922; }
+  .mxstage table { color: #c4d1df; border-collapse: collapse; width: 100%; font-size: 12px; }
+  .mxstage th { color: #8c9bac; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; text-align: left; padding: 4px 8px; border-bottom: 1px solid #202933; }
+  .mxstage td { padding: 5px 8px; border-bottom: 1px solid #141b23; }
+  .mxstage tr:hover td { background: #0f161d; }
+  .mxstage .cell { display: inline-flex; align-items: center; gap: 7px; min-width: 128px; font-family: var(--mono); font-size: 11px; }
+  .mxstage .colhead { color: #e8eef6; font-weight: 700; }
+</style>
+</head>
+<body data-surface="bg">
+<div class="wrap">
+  <h1>Status vocabulary, three proposals</h1>
+  <p class="lede">Gate G1 of the maintainability plan (decisions D4 and D11). The app has one set of status words but at least ten dot, pill, badge and edge treatments that disagree on colour. Below is exactly what ships today, then three complete colour mappings (<b>A</b>, <b>B</b>, <b>C</b>) for one status-dot component. Everything on this page is local and inert: no network, no forms.</p>
+  <div class="answer"><b>How to answer:</b> reply in chat with the letter, for example <b>“B”</b>. Mix and match is fine too (“A for sessions, C for tasks”, or “B but done = teal”). Nothing here changes the app until you choose.</div>
+
+  <nav class="nav" aria-label="Sections">
+    <a href="#today">Today</a>
+    <a href="#a"><span class="letter" style="width:22px;height:22px;font-size:12px;margin-right:4px">A</span>Amber works</a>
+    <a href="#b"><span class="letter" style="width:22px;height:22px;font-size:12px;margin-right:4px">B</span>Blue lives</a>
+    <a href="#c"><span class="letter" style="width:22px;height:22px;font-size:12px;margin-right:4px">C</span>Shape and colour</a>
+    <a href="#matrix">Side by side</a>
+    <span class="spacer"></span>
+    <span class="ctl"><label for="surface">Dark surface</label>
+      <select id="surface"><option value="bg">app background #080b0f</option><option value="panel">panel #0f141a</option><option value="raised">raised #121922</option></select></span>
+    <span class="ctl"><label><input type="checkbox" id="still"> Freeze motion (reduced-motion preview)</label></span>
+  </nav>
+  <p class="small">The app is dark-only (no light theme exists in <code>app/src/styles.css</code>), so there is no light variant to compare. The surface switch changes the dark stage under every sample and recomputes every contrast number. Ratios are WCAG 2 against the chosen surface; dots and rings need 3:1 (non-text), pill and label text needs 4.5:1.</p>
+
+  <!-- ===================== TODAY ===================== -->
+  <h2 id="today">Today: what ships</h2>
+  <p>Each row is the production CSS reproduced as-is (copied from the file named), shown in every state it can take. “Words” are what the UI prints, if anything.</p>
+  <div class="stage" id="today-stage"><div class="t-grid" id="today-grid"></div></div>
+
+  <h3>Inconsistencies found</h3>
+  <ul class="tight">
+    <li><b>“Active” has three colours.</b> Green in <code>.session-dot</code>, <code>.composer-dot</code>, <code>.context-status-dot</code> and the session pill; blue in <code>.context-ring-dot</code> and <code>.header-agent-dot</code>; and <b>amber</b> in the crew rail text (<code>.crew-status-text.status-active</code> beside a green <code>.session-dot</code> in the same row).</li>
+    <li><b>“Running / working” is amber everywhere except the minimap</b>, where <code>--mm-run</code> is blue (<code>#73b7ff</code>), and where <code>--mm-async</code> is amber (<code>#d9a441</code>) while every other surface makes async purple (<code>#b39cff</code>).</li>
+    <li><b>Same meaning, different hex.</b> Green is <code>#59c98b</code> (tokens) but <code>#74c08a</code> in the minimap; red is <code>#f07171</code> but <code>#e06c75</code> in the minimap; idle grey is <code>#596576</code>, <code>#627182</code>, <code>#647585</code> and <code>#7a8896</code> in different components.</li>
+    <li><b>Five size/shape recipes for one dot:</b> 7px with border, 6px solid, 5px solid with glow, 5px with a 2px cut-out ring, plus a 3px left edge on cards and a 2px edge in the minimap.</li>
+    <li><b>Four pulse recipes:</b> opacity + growing box-shadow at 1.4s, opacity only at 1.4s, opacity down to 0.3 at 1.5s, scale 1.35 with glow at 1.8s. <code>.status-dot</code> and <code>.header-agent-dot</code> share a keyframe, the rest do not; reduced-motion is handled per component.</li>
+    <li><b>Words drift.</b> Session: <code>.context-status</code> prints “idle” and “exited” where the list prints “on disk” and “stopped”. Task: “done” (SessionView, HeaderAgentSelect) vs “completed” (CrewRail, badge) vs “COMPLETED”; “async” (SessionView pill) vs “launched” (CrewRail, HeaderAgentSelect) vs “ASYNC-LAUNCHED” (badge) vs “async” (minimap legend).</li>
+    <li><b>Session states collapse differently.</b> <code>.composer-dot</code> and <code>.context-status-dot</code> paint starting, working and stopping alike (amber, pulsing); <code>.context-ring-dot</code> leaves starting grey; <code>.session-dot</code> pulses starting like working; the pill has no “starting” rule so it falls back to amber via the base style.</li>
+  </ul>
+
+  <!-- ===================== PROPOSALS ===================== -->
+  <div id="proposals"></div>
+
+  <h2 id="matrix">Side by side</h2>
+  <p>Every word, every proposal, as the single dot at its real 7px size. The “today” column is the dominant production reading for comparison (the session list and task row).</p>
+  <div class="mxstage scroll-x"><table id="mx"></table></div>
+
+  <h2>Shared rules for all three</h2>
+  <ul class="tight">
+    <li>One component, one size: <b>7px</b> everywhere (list, composer, header, crew rail, task row). A <b>5px</b> variant exists only for the centre of the context ring in the composer, where it sits in a 2px cut-out.</li>
+    <li>One pulse: opacity 1 to 0.55 with an expanding 3px halo, 1.4s ease-in-out. Used only by <b>starting</b>, <b>working</b> and <b>running</b>. Under <code>prefers-reduced-motion</code> the animation stops and the halo stays as a static 2px ring, so a still frame still reads “busy”.</li>
+    <li>The dot never carries text. The word is always printed next to it (list row meta, popover, pill, label); where only the dot is visible (composer bar), <code>aria-label</code> / tooltip carries the word.</li>
+    <li>Hover and focus only add a background or outline to the row; no sample on this page changes geometry on hover.</li>
+    <li>Session <b>stopped</b> (process exited, resumable) and <b>on disk</b> (never started) are both quiet but not identical: on disk is a hollow ring, stopped is a filled dim dot.</li>
+  </ul>
+
+  <h2 id="amendments">Amendments</h2>
+  <p>Two words added to the session vocabulary after this study, decided 2026-12-13. Proposal C is unchanged.</p>
+  <div class="stage" id="amendments-stage"><div class="t-grid">
+    <div class="t-row"><div class="t-meta"><b>stopping</b><span>decided 2026-12-13</span><span>tone of <code>working</code>: solid #73b7ff, pulsing</span></div>
+      <div class="t-states"><span class="t-state"><span class="sd pulse" style="--c:#73b7ff;--h:rgba(115,183,255,0.3)" aria-hidden="true"></span><span class="w">stopping</span></span></div></div>
+    <div class="t-row"><div class="t-meta"><b>not started</b><span>decided 2026-12-13</span><span>the <code>on disk</code> dot: hollow #6f8093</span></div>
+      <div class="t-states"><span class="t-state"><span class="sd hollow" style="--c:#6f8093;--h:rgba(111,128,147,0.3)" aria-hidden="true"></span><span class="w">not started</span></span></div></div>
+  </div></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- colour helpers ---------- */
+  function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function lum(rgb) {
+    var c = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function ratio(a, b) { var la = lum(a), lb = lum(b); var hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); }
+  function mix(fg, bg, t) { return fg.map(function (v, i) { return Math.round(v * t + bg[i] * (1 - t)); }); }
+  function toHex(rgb) { return "#" + rgb.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join(""); }
+  function rgba(h, a) { var r = hex2rgb(h); return "rgba(" + r[0] + "," + r[1] + "," + r[2] + "," + a + ")"; }
+  var SURFACES = { bg: "#080b0f", panel: "#0f141a", raised: "#121922" };
+  function surfaceRgb() { return hex2rgb(SURFACES[document.body.dataset.surface] || SURFACES.bg); }
+
+  /* ---------- data: D11 words ---------- */
+  var SESSION = ["on disk", "starting", "active", "working", "stopped", "error"];
+  var TASK = ["queued", "running", "done", "failed", "launched"];
+
+  /* Each entry: c = colour, plus flags: hollow, pulse, halo, dim, diamond. note = intent. */
+  var P = {
+    A: {
+      name: "Amber works, green is live",
+      short: "Closest to today's majority. Amber = in motion, green = ready, blue is dropped from status.",
+      why: [
+        "Matches the dominant production reading: session list, composer, context status and pill already say working = amber, active = green. Only the ring dot, header dot and crew text change (blue / amber active become green), so the fewest users will notice a difference.",
+        "Task and session share one grammar: amber pulse = something is executing now; green = finished or ready; red = broke; purple = handed off in the background; grey = waiting.",
+        "Weak spot: green means “active” for sessions and “done” for tasks, so a session that is merely open reads the same as a task that finished. Active gets a faint halo to separate it; <i>starting</i> is the hollow version of working."
+      ],
+      session: {
+        "on disk": { c: "#6f8093", hollow: 1, note: "hollow grey ring" },
+        "starting": { c: "#e5a84b", hollow: 1, pulse: 1, note: "hollow amber, pulsing" },
+        "active":  { c: "#59c98b", halo: 1, note: "solid green + faint halo" },
+        "working": { c: "#e5a84b", pulse: 1, note: "solid amber, pulsing" },
+        "stopped": { c: "#5b6877", dim: 1, note: "solid dim slate" },
+        "error":   { c: "#f07171", halo: 1, note: "solid red + halo" }
+      },
+      task: {
+        "queued":   { c: "#8394a8", hollow: 1, note: "hollow grey ring" },
+        "running":  { c: "#e5a84b", pulse: 1, note: "solid amber, pulsing" },
+        "done":     { c: "#59c98b", note: "solid green" },
+        "failed":   { c: "#f07171", note: "solid red" },
+        "launched": { c: "#b39cff", note: "solid violet (background task)" }
+      }
+    },
+    B: {
+      name: "Blue lives, amber is reserved",
+      short: "One cool “alive” hue for everything running; green only ever means finished; amber is freed for warnings.",
+      why: [
+        "The app accent is already blue (<code>#73b7ff</code>), and the context ring, header dot and minimap “run” edge already use it. B makes that the single “alive” colour: starting, active, working and running all share it, and differ only by form (hollow, solid, pulse).",
+        "Green then means exactly one thing across the product: <b>done</b> (a task) and nothing else. A resting open session is calm blue instead of the “success” green, so a finished task and an idle session can never be confused.",
+        "Amber leaves the status vocabulary, so it can mean “needs attention / warning” (context near full, permission asks) without competing with working. Weak spot: working vs active differ only by pulse and halo; under reduced motion the static halo has to carry it, which is the least separable pair of the three proposals."
+      ],
+      session: {
+        "on disk": { c: "#6f8093", hollow: 1, note: "hollow grey ring" },
+        "starting": { c: "#73b7ff", hollow: 1, pulse: 1, note: "hollow blue, pulsing" },
+        "active":  { c: "#73b7ff", note: "solid blue" },
+        "working": { c: "#73b7ff", pulse: 1, halo: 1, note: "solid blue, pulsing + halo" },
+        "stopped": { c: "#5b6877", dim: 1, note: "solid dim slate" },
+        "error":   { c: "#f07171", halo: 1, note: "solid red + halo" }
+      },
+      task: {
+        "queued":   { c: "#8394a8", hollow: 1, note: "hollow grey ring" },
+        "running":  { c: "#73b7ff", pulse: 1, halo: 1, note: "solid blue, pulsing" },
+        "done":     { c: "#59c98b", note: "solid green" },
+        "failed":   { c: "#f07171", note: "solid red" },
+        "launched": { c: "#b39cff", note: "solid violet (background task)" }
+      }
+    },
+    C: {
+      name: "Shape and colour, never colour alone",
+      short: "Green for live, blue for in-motion, and a diamond for anything that broke, so no state depends on telling red from green.",
+      why: [
+        "Every state is separable by <b>form</b> as well as hue: hollow ring = not running yet (on disk, starting, queued), solid = a settled fact, pulse = in motion, diamond = failed. Red and green share a luminance but not a shape, which holds up for deuteranopia and protanopia, and in greyscale or on a washed-out monitor.",
+        "Colour roles: green = active / done (live and good), blue = working / running / starting (the app accent, shared with ring and minimap), red diamond = error / failed, violet = launched, slate = quiet. Compared with A this moves working from amber to blue; compared with B it keeps green for “active”.",
+        "Weak spot: it is the largest visual change from today (working is no longer amber), and the diamond is a second shape the component must support. It is one CSS class, so the cost is small."
+      ],
+      session: {
+        "on disk": { c: "#6f8093", hollow: 1, note: "hollow grey ring" },
+        "starting": { c: "#73b7ff", hollow: 1, pulse: 1, note: "hollow blue, pulsing" },
+        "active":  { c: "#59c98b", halo: 1, note: "solid green + faint halo" },
+        "working": { c: "#73b7ff", pulse: 1, note: "solid blue, pulsing" },
+        "stopped": { c: "#5b6877", dim: 1, note: "solid dim slate" },
+        "error":   { c: "#f07171", diamond: 1, note: "red diamond" }
+      },
+      task: {
+        "queued":   { c: "#8394a8", hollow: 1, note: "hollow grey ring" },
+        "running":  { c: "#73b7ff", pulse: 1, note: "solid blue, pulsing" },
+        "done":     { c: "#59c98b", note: "solid green" },
+        "failed":   { c: "#f07171", diamond: 1, note: "red diamond" },
+        "launched": { c: "#b39cff", halo: 1, note: "solid violet + halo (background task)" }
+      }
+    }
+  };
+
+  /* ---------- builders ---------- */
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
+  function dot(spec, sm) {
+    var cls = "sd" + (sm ? " sm" : "") + (spec.hollow ? " hollow" : "") + (spec.pulse ? " pulse" : "") +
+      (spec.halo ? " halo" : "") + (spec.dim ? " dim" : "") + (spec.diamond ? " diamond" : "");
+    return '<span class="' + cls + '" style="--c:' + spec.c + ";--h:" + rgba(spec.c, 0.3) + '" aria-hidden="true"></span>';
+  }
+  function pillStyle(spec) {
+    var bg = hex2rgb("#080b0f");
+    var c = hex2rgb(spec.c);
+    return "--c:" + spec.c + ";--pb:" + toHex(mix(c, bg, 0.3)) + ";--pbg:" + toHex(mix(c, bg, 0.09));
+  }
+  function pill(spec, word) { return '<span class="pill" style="' + pillStyle(spec) + '">' + esc(word) + "</span>"; }
+  function lbl(spec, word) { return '<span class="lbl" style="--c:' + spec.c + '">' + esc(word) + "</span>"; }
+
+  /* ---------- TODAY ---------- */
+  var T = [];
+  function trow(title, code, src, size, states, extra) { T.push({ title: title, code: code, src: src, size: size, states: states, extra: extra || "" }); }
+  function st(inner, word, none) { return '<span class="t-state">' + inner + '<span class="w' + (none ? " none" : "") + '">' + esc(word) + "</span></span>"; }
+  var sd = function (cls) { return '<span class="session-dot ' + cls + '"></span>'; };
+  trow("Session list dot", ".session-dot", "styles.css (SessionSidebar.tsx, CommandPalette.tsx, CrewRail.tsx main row)", "7px incl. 1px border, pulse 1.4s",
+    [st(sd(""), "on disk"), st(sd("is-starting"), "starting"), st(sd("is-active"), "active"), st(sd("is-working"), "working"), st(sd("is-exited"), "stopped"), st(sd("is-error"), "error")]);
+  var cd = function (c) { return '<span class="composer-dot ' + c + '"></span>'; };
+  trow("Composer dot (compact bar)", ".composer-dot", "components/composer-dock.css (Composer.tsx)", "5px, glow 7px, pulse 1.4s opacity",
+    [st(cd("is-muted"), "idle / exited: no word", 1), st(cd("is-run"), "starting / working / stopping: no word", 1), st(cd("is-done"), "active: no word", 1), st(cd("is-fail"), "error: no word", 1)]);
+  var rs = function (c) { return '<span class="ring-host"><span class="context-status-dot ' + c + '"></span></span>'; };
+  trow("Context status dot (ring centre + popover)", ".context-status-dot / .context-pop-dot", "components/context-status.css (ContextStatus.tsx)", "5px with 2px cut-out, popover dot same, pulse 1.4s",
+    [st(rs("is-muted"), "idle"), st(rs("is-run"), "starting"), st(rs("is-run"), "working"), st(rs("is-run"), "stopping"), st(rs("is-muted"), "exited"), st(rs("is-done"), "active"), st(rs("is-fail"), "error")]);
+  var rr = function (c) { return '<span class="ring-host ' + c + '"><span class="context-ring-dot"></span></span>'; };
+  trow("Context ring dot (branch header)", ".context-ring-dot", "components/context-ring.css (ContextRing.tsx; D5 deletes this)", "5px with 2px cut-out, scale pulse 1.8s",
+    [st(rr(""), "idle / starting / exited: grey", 1), st(rr("is-status-active"), "active: BLUE", 1), st(rr("is-status-working"), "working", 1), st(rr("is-status-error"), "error", 1)]);
+  var hd = function (c) { return '<span class="header-agent-dot ' + c + '"></span>'; };
+  trow("Header agent dot", ".header-agent-dot", "components/session-header.css (HeaderAgentSelect.tsx)", "6px, pulse 1.5s opacity to 0.3",
+    [st(hd(""), "idle / exited: grey", 1), st(hd("is-starting"), "starting", 1), st(hd("is-active"), "active: BLUE", 1), st(hd("is-working"), "working", 1), st(hd("is-error"), "error", 1)]);
+  var sp = function (c, w) { return '<span class="session-status-pill ' + c + '">' + w + "</span>"; };
+  trow("Session status pill (session words)", ".session-status-pill", "styles.css (SessionView.tsx; MockCrewTwo.tsx)", "17px tall, mono 9px uppercase",
+    [st(sp("is-idle", "on disk"), "", 1), st(sp("", "starting"), "(no rule: base amber)", 1), st(sp("is-active", "active"), "", 1), st(sp("", "working"), "(base amber)", 1), st(sp("is-exited", "stopped"), "", 1), st(sp("is-error", "error"), "", 1)]);
+  trow("Session status pill (task words)", ".session-status-pill.is-running etc.", "components/crew-view.css; words from TASK_STATUS_COPY in SessionView.tsx", "same pill",
+    [st(sp("is-queued", "queued"), "", 1), st(sp("is-running", "running"), "", 1), st(sp("is-completed", "done"), "", 1), st(sp("is-failed", "failed"), "", 1), st(sp("is-async-launched", "async"), "", 1)]);
+  var sb = function (c, w) { return '<span class="status-badge status-' + c + '">' + w + "</span>"; };
+  trow("Status badge", ".status-badge", "styles.css (StatusBadge.tsx)", "mono 9px uppercase",
+    [st(sb("queued", "QUEUED"), "", 1), st(sb("running", "RUNNING"), "", 1), st(sb("completed", "COMPLETED"), "", 1), st(sb("failed", "FAILED"), "", 1), st(sb("async-launched", "ASYNC-LAUNCHED"), "", 1)]);
+  var td = function (c, p) { return '<span class="status-dot status-' + c + (p ? " is-pulsing" : "") + '"></span>'; };
+  trow("Task status dot (crew rail)", ".status-dot", "styles.css (StatusBadge.tsx StatusDot; CrewRail.tsx)", "6px, pulse 1.5s when active",
+    [st(td("queued"), "queued"), st(td("running", 1), "running"), st(td("completed"), "completed"), st(td("failed"), "failed"), st(td("async-launched"), "launched")]);
+  var cs = function (c, w) { return '<span class="crew-status-text status-' + c + '">' + w + "</span>"; };
+  trow("Crew rail status text", ".crew-status-text", "styles.css + components/crew-view.css (CrewRail.tsx)", "mono 9px uppercase, no box",
+    [st(cs("queued", "queued"), "", 1), st(cs("running", "running"), "", 1), st(cs("completed", "completed"), "", 1), st(cs("failed", "failed"), "", 1), st(cs("async-launched", "launched"), "", 1),
+     st(cs("idle", "on disk"), "", 1), st(cs("active", "active"), "AMBER", 1), st(cs("working", "working"), "", 1), st(cs("exited", "stopped"), "", 1), st(cs("error", "error"), "", 1)]);
+  var tc = function (c) { return '<span class="task-card status-' + c + '"></span>'; };
+  trow("Task card left edge", ".task-card", "styles.css (Transcript.tsx)", "3px left border",
+    [st(tc("queued"), "queued"), st(tc("running"), "running"), st(tc("completed"), "completed"), st(tc("failed"), "failed"), st(tc("async-launched"), "async-launched")]);
+  var me = function (c) { return '<i class="mm-edge ' + c + '"></i>'; };
+  trow("Minimap status edge", ".mm-edge", "components/session-minimap.css (SessionMinimap.tsx legend)", "2px inset edge on an 8x12 swatch; own palette",
+    [st(me("is-running"), "run: BLUE"), st(me("is-completed"), "done #74c08a"), st(me("is-failed"), "fail #e06c75"), st(me("is-queued"), "queue"), st(me("is-async"), "async: AMBER")]);
+
+  document.getElementById("today-grid").innerHTML = T.map(function (r) {
+    return '<div class="t-row"><div class="t-meta"><b>' + esc(r.title) + '</b><code>' + esc(r.code) + '</code><span>' + esc(r.src) + '</span><span>' + esc(r.size) + '</span></div><div class="t-states">' + r.states.join("") + "</div></div>";
+  }).join("");
+
+  /* ---------- PROPOSALS ---------- */
+  function contrastCell(spec) {
+    var s = surfaceRgb(), r = ratio(hex2rgb(spec.c), s);
+    var eff = spec.dim ? ratio(mix(hex2rgb(spec.c), s, 0.75), s) : r;
+    var cls = eff >= 4.5 ? "ok" : eff >= 3 ? "warn" : "low";
+    return '<span class="' + cls + '">' + eff.toFixed(2) + ":1</span>";
+  }
+  function pillContrast(spec) {
+    var bg = hex2rgb("#080b0f"), c = hex2rgb(spec.c), pb = mix(c, bg, 0.09);
+    var r = ratio(c, pb), cls = r >= 4.5 ? "ok" : "warn";
+    return '<span class="' + cls + '">' + r.toFixed(2) + ":1</span>";
+  }
+  function pal(group, words) {
+    return '<div class="pal">' + words.map(function (w) {
+      var s = group[w];
+      return '<div class="pal-item" tabindex="0">' + dot(s) + '<span class="nm">' + esc(w) + '</span>' +
+        '<span class="meta">' + s.c + " · " + esc(s.note) + '</span>' +
+        '<span class="meta">dot <span data-contrast="' + w + '">' + contrastCell(s) + '</span> · pill text ' + pillContrast(s) + '</span>' +
+        '<span class="pillrow">' + pill(s, w) + lbl(s, w) + "</span></div>";
+    }).join("") + "</div>";
+  }
+  function mocks(letter) {
+    var S = P[letter].session, K = P[letter].task;
+    var list = SESSION.map(function (w, i) {
+      var titles = ["Refactor the status module", "Spin up the dev server", "Review the diff", "Fix flaky tests", "Old experiment", "Migrate settings"];
+      return '<div class="srow" tabindex="0">' + dot(S[w]) + '<span class="tt">' + titles[i] + '<small>' + esc(w) + " · ~/dev/skein</small></span></div>";
+    }).join("");
+    var comp = ["working", "active", "error", "on disk"].map(function (w) {
+      return '<div class="composer-mini" style="margin-bottom:6px">' + dot(S[w]) + '<span class="txt">Send a prompt to Claude…</span><span class="mono small" style="color:#627182">' + esc(w) + '</span><span class="ctxring">' + dot(S[w], true) + "</span></div>";
+    }).join("");
+    var hdr = ["working", "active", "stopped", "error"].map(function (w) {
+      return '<div class="hdr" style="margin-bottom:6px">' + dot(S[w]) + '<span class="ti">main</span><span class="sep">·</span>' + pill(S[w], w) + '<span class="sep">·</span><span class="mono small" style="color:#8c9bac">model sonnet · 12 turns</span></div>';
+    }).join("");
+    var tcards = TASK.map(function (w, i) {
+      var d = ["Write the migration notes", "Run the lint sweep", "Audit CSS tokens", "Probe the server tests", "Index the report folder"][i];
+      return '<div class="tcard" style="--c:' + K[w].c + '"><div class="k">' + dot(K[w]) + pill(K[w], w) + '<span class="mono small" style="color:#627182">Explore</span></div><div class="d">' + d + "</div></div>";
+    }).join("");
+    var crew = TASK.map(function (w, i) {
+      var d = ["Write the migration notes", "Run the lint sweep", "Audit CSS tokens", "Probe the server tests", "Index the report folder"][i];
+      return '<div class="crew" style="--c:' + K[w].c + '"><div class="l">' + dot(K[w]) + lbl(K[w], w) + '<span class="dim">depth ' + (i % 2 + 1) + '</span><span class="sp"></span><span class="dim">open</span></div><div class="t">' + d + "</div></div>";
+    }).join("");
+    var cmain = '<div class="crew" style="--c:#35506a;margin-bottom:10px"><div class="l">' + dot(S["active"]) + lbl(S["active"], "active") + '<span class="sp"></span><span class="dim">main</span></div><div class="t">Refactor the status module</div></div>';
+    return '<div class="mocks">' +
+      '<div class="mock"><h4>Session list row (7px)</h4>' + list + "</div>" +
+      '<div class="mock"><h4>Composer compact bar (7px dot, 5px in the ring)</h4>' + comp + "</div>" +
+      '<div class="mock"><h4>Session header (dot + pill)</h4>' + hdr + "</div>" +
+      '<div class="mock"><h4>Task card kicker (dot + pill, 3px edge)</h4>' + tcards + "</div>" +
+      '<div class="mock"><h4>Crew rail (main row + task rows)</h4>' + cmain + crew + "</div>" +
+      "</div>";
+  }
+  var html = "";
+  ["A", "B", "C"].forEach(function (L) {
+    var p = P[L];
+    html += '<h2 id="' + L.toLowerCase() + '"><span class="letter">' + L + '</span>' + esc(p.name) + "</h2>" +
+      '<p class="lede">' + esc(p.short) + "</p>" +
+      "<h3>Why</h3><ul class=\"tight\">" + p.why.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      '<div class="stage"><h3 style="color:#8c9bac;margin-top:0">Session words (D11)</h3>' + pal(p.session, SESSION) +
+      '<h3 style="color:#8c9bac">Task words (D11)</h3>' + pal(p.task, TASK) +
+      "<h3 style=\"color:#8c9bac\">In context</h3>" + mocks(L) + "</div>" +
+      '<p class="small" style="margin-top:8px">Answer <b>“' + L + '”</b> in chat to choose this one.</p>';
+  });
+  document.getElementById("proposals").innerHTML = html;
+
+  /* ---------- MATRIX ---------- */
+  function today(kind, w) {
+    var m = {
+      session: { "on disk": '<span class="session-dot"></span>', "starting": '<span class="session-dot is-starting"></span>', "active": '<span class="session-dot is-active"></span>', "working": '<span class="session-dot is-working"></span>', "stopped": '<span class="session-dot is-exited"></span>', "error": '<span class="session-dot is-error"></span>' },
+      task: { "queued": td("queued"), "running": td("running", 1), "done": td("completed"), "failed": td("failed"), "launched": td("async-launched") }
+    };
+    return m[kind][w];
+  }
+  function renderMatrix() {
+    var rows = '<tr><th></th><th>Today</th><th class="colhead">A</th><th class="colhead">B</th><th class="colhead">C</th></tr>';
+    SESSION.forEach(function (w) {
+      rows += "<tr><td>session · " + w + '</td><td><span class="cell">' + today("session", w) + "session-list</span></td>" +
+        ["A", "B", "C"].map(function (L) { return '<td><span class="cell">' + dot(P[L].session[w]) + P[L].session[w].c + "</span></td>"; }).join("") + "</tr>";
+    });
+    TASK.forEach(function (w) {
+      rows += "<tr><td>task · " + w + '</td><td><span class="cell">' + today("task", w) + "status-dot</span></td>" +
+        ["A", "B", "C"].map(function (L) { return '<td><span class="cell">' + dot(P[L].task[w]) + P[L].task[w].c + "</span></td>"; }).join("") + "</tr>";
+    });
+    document.getElementById("mx").innerHTML = rows;
+  }
+  renderMatrix();
+
+  /* ---------- controls (local only) ---------- */
+  function refreshContrast() {
+    ["A", "B", "C"].forEach(function (L) {
+      var sec = document.getElementById(L.toLowerCase());
+      var stage = sec && sec.nextElementSibling; // lede
+      void stage;
+    });
+    // Re-render proposal palettes' contrast spans in place.
+    document.querySelectorAll("#proposals .stage").forEach(function (stage, idx) {
+      var L = ["A", "B", "C"][idx];
+      stage.querySelectorAll(".pal-item").forEach(function (item) {
+        var w = item.querySelector(".nm").textContent;
+        var spec = P[L].session[w] || P[L].task[w];
+        var span = item.querySelector("[data-contrast]");
+        if (spec && span) span.innerHTML = contrastCell(spec);
+      });
+    });
+  }
+  document.getElementById("surface").addEventListener("change", function (e) {
+    document.body.dataset.surface = e.target.value;
+    refreshContrast();
+  });
+  document.getElementById("still").addEventListener("change", function (e) {
+    document.body.classList.toggle("still", e.target.checked);
+  });
+})();
+</script>
+</body>
+</html>

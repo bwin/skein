@@ -1,0 +1,306 @@
+/* Context usage ring around the composer status dot, plus its fixed popover. */
+
+/* The composer has one ring. It lies above both layers, over the slot of the
+   one that shows; `useContextRing` sets `left` and `bottom` to that slot. From
+   the bottom left corner, because the card's height changes and is animated. */
+.composer-context {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+}
+
+.composer-card.is-height-animating .composer-context {
+  transition:
+    left var(--dur-base) var(--composer-ease),
+    bottom var(--dur-base) var(--composer-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-card.is-height-animating .composer-context {
+    transition: none;
+  }
+}
+
+/* The slots the ring overlays: one in the compact bar, one in the action row. The
+   slot keeps its size when it is empty. */
+
+.composer-mini-context {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  z-index: 3;
+  transform: translateY(-50%);
+}
+
+.composer-mini-context,
+.composer-context-slot {
+  display: flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Level with the 24px buttons of the row. */
+.composer-actions .composer-context-slot {
+  margin-bottom: var(--sp-3);
+}
+
+@container (max-width: 420px) {
+  .composer-mini-context {
+    left: 10px;
+  }
+}
+
+.context-status {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-round);
+  background: rgba(8, 12, 17, 0.55);
+  color: #627182;
+  cursor: pointer;
+  outline: none;
+}
+
+.context-status:hover {
+  background: #0d141b;
+}
+
+.context-status:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.context-status-ring {
+  display: block;
+  overflow: visible;
+}
+
+.context-status-track {
+  stroke: #202933;
+}
+
+.context-status.is-normal .context-status-progress {
+  stroke: var(--accent);
+}
+
+.context-status.is-warn .context-status-progress {
+  stroke: var(--run);
+}
+
+.context-status.is-over .context-status-progress {
+  stroke: var(--fail);
+}
+
+.context-status.is-unknown .context-status-track {
+  stroke: #33414e;
+}
+
+.context-status.is-unknown .context-status-ring {
+  opacity: 0.66;
+}
+
+.context-status-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  border-radius: var(--r-round);
+  box-shadow: 0 0 0 2px rgba(8, 12, 17, 0.85);
+  transform: translate(-50%, -50%);
+}
+
+/* Fixed popover: never part of the card's layout. */
+
+.context-pop {
+  z-index: var(--z-popover);
+  width: 272px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: var(--sp-9) var(--sp-10) var(--sp-10);
+  border: 1px solid var(--pop-border);
+  border-radius: var(--pop-radius);
+  background: var(--pop-bg);
+  box-shadow: var(--pop-shadow);
+  color: #8ca0b2;
+  font-family: var(--mono);
+  text-align: left;
+}
+
+.context-pop:focus {
+  outline: none;
+}
+
+.context-pop-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-10);
+  padding-bottom: var(--sp-6);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid #1b2733;
+  color: #667a8d;
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+}
+
+.context-pop-head span:last-child {
+  max-width: 40%;
+  overflow: hidden;
+  color: #8fa5b9;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.context-pop-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-4) 0 var(--sp-3);
+  color: #8da1b3;
+  font-size: var(--fs-9);
+}
+
+.context-pop-status b {
+  color: #d6e5f3;
+  font-size: var(--fs-9);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.context-pop-status span:last-child {
+  margin-left: auto;
+  color: #5b6d7f;
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.context-pop-value {
+  margin-top: var(--sp-5);
+  color: #8ca0b2;
+  font-size: var(--fs-10);
+  font-variant-numeric: tabular-nums;
+}
+
+.context-pop-value b {
+  color: #e1eefb;
+  font-size: var(--fs-11);
+  font-weight: 500;
+}
+
+.context-pop-value span {
+  margin-left: var(--sp-5);
+  color: var(--accent);
+}
+
+.context-pop-sub {
+  margin-top: var(--sp-2);
+  color: #5b6d7f;
+  font-size: var(--fs-9);
+  line-height: 1.4;
+}
+
+.context-pop-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-7);
+  border-top: 1px solid #1b2733;
+}
+
+.context-pop-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: var(--sp-8);
+  align-items: baseline;
+  color: #718698;
+  font-size: var(--fs-9);
+  line-height: 1.4;
+}
+
+.context-pop-row > span {
+  color: #536577;
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.context-pop-row > b {
+  min-width: 0;
+  overflow: hidden;
+  color: #b3c6d8;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-7);
+  border-top: 1px solid #1b2733;
+}
+
+.context-pop-compact {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+  height: 22px;
+  padding: 0 var(--sp-7);
+  border: 1px solid #263441;
+  border-radius: var(--r-2);
+  background: #0a1016;
+  color: #8fa5b9;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.context-pop-compact:hover {
+  border-color: #3b5268;
+  color: #d0e2f2;
+}
+
+.context-pop-compact:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.context-pop-glyph {
+  color: var(--accent);
+  font-size: var(--fs-9);
+}
+
+.context-pop-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #536577;
+  font-size: var(--fs-9);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .context-pop {
+    width: 252px;
+  }
+}

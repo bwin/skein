@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein Foundry Slab, slab-serif Sk">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <g fill="#EAF4FF">
+    <path d="M30 16 V26 H25 L24 22 H19 Q15.5 22 15.5 25 Q15.5 27 18.5 28.5 L25 31.5 Q31 34.3 31 39.2 Q31 48 21 48 H10 V37 H15 L16 42 H21 Q25 42 25 39 Q25 37 22 35.5 L16 32.7 Q9.5 29.8 9.5 24.8 Q9.5 16 19 16 Z"/>
+    <path d="M34 16 H42 V34.5 L48 29.5 H45.5 V26 H55 V29.5 H53 L47 35.2 L53 43.5 H55.5 V48 H46 V44.5 L42 39 V43.5 H44 V48 H33.5 V43.5 H36.5 V20.5 H34 Z"/>
+  </g>
+</svg>

@@ -1,0 +1,255 @@
+/* Queue row actions: grip, pause, steer, edit, retry, cancel. They share one
+   reveal (--queue-reveal, set per group in composer-queue.css). ------------- */
+
+.composer-queue-grip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--queue-reveal) * 16px);
+  height: var(--icon-btn-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  overflow: hidden;
+  background: transparent;
+  color: #718193;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  cursor: grab;
+  touch-action: none;
+  transition:
+    width var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-grip:hover,
+.composer-queue-grip:focus-visible {
+  background: #17212c;
+  color: #b9cde0;
+}
+
+.composer-queue-grip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.composer-queue-pause {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--queue-reveal) * 20px);
+  height: var(--icon-btn-sm);
+  margin-left: calc(var(--queue-reveal) * 6px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  overflow: hidden;
+  background: transparent;
+  color: #718193;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  cursor: pointer;
+  transition:
+    width var(--dur-base) ease,
+    margin-left var(--dur-base) ease,
+    background var(--dur-base) ease,
+    color var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-pause:hover:not(:disabled),
+.composer-queue-pause:focus-visible {
+  background: rgba(115, 183, 255, 0.12);
+  color: #cfe7ff;
+}
+
+.composer-queue-pause[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.composer-queue-pause:disabled {
+  opacity: calc(var(--queue-reveal) * var(--disabled-opacity));
+  cursor: default;
+}
+
+.composer-queue-pause:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.composer-queue-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: calc(var(--queue-reveal) * 20px);
+  overflow: hidden;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  transition:
+    max-width var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-actions.is-editing {
+  max-width: 90px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.composer-queue-steer {
+  flex: none;
+  max-width: calc(var(--queue-reveal) * 60px);
+  height: var(--icon-btn-sm);
+  padding: 0 calc(var(--queue-reveal) * 5px);
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  overflow: hidden;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  cursor: pointer;
+  transition:
+    max-width var(--dur-base) ease,
+    padding var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-actions.is-editing .composer-queue-steer {
+  max-width: 60px;
+  padding: 0 var(--sp-5);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.composer-queue-steer:hover:not(:disabled),
+.composer-queue-steer:focus-visible {
+  background: rgba(115, 183, 255, 0.12);
+  color: #cfe7ff;
+}
+
+.composer-queue-edit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  background: transparent;
+  color: #627182;
+  cursor: pointer;
+}
+
+.composer-queue-edit:hover:not([aria-disabled='true']) {
+  background: #17212c;
+  color: #cfe7ff;
+}
+
+.composer-queue-edit[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.composer-queue-steer:focus-visible,
+.composer-queue-edit:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.composer-queue-retry {
+  flex: none;
+  max-width: calc(var(--queue-reveal) * 60px);
+  min-width: 0;
+  height: var(--icon-btn-sm);
+  margin-left: calc(var(--queue-reveal) * 6px);
+  padding: 0 calc(var(--queue-reveal) * 5px);
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  overflow: hidden;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  cursor: pointer;
+  transition:
+    max-width var(--dur-base) ease,
+    margin-left var(--dur-base) ease,
+    padding var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-retry:hover:not(:disabled),
+.composer-queue-retry:focus-visible {
+  background: rgba(115, 183, 255, 0.12);
+  color: #cfe7ff;
+}
+
+.composer-queue-cancel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--queue-reveal) * 20px);
+  height: var(--icon-btn-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--icon-btn-sm-radius);
+  overflow: hidden;
+  background: transparent;
+  color: #627182;
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  line-height: 1;
+  opacity: var(--queue-reveal);
+  pointer-events: var(--queue-action-events);
+  cursor: pointer;
+  transition:
+    width var(--dur-base) ease,
+    opacity var(--dur-base) ease;
+}
+
+.composer-queue-cancel:hover:not(:disabled):not([aria-disabled='true']) {
+  background: #1a1012;
+  color: #ffb0b0;
+}
+
+.composer-queue-cancel[aria-disabled='true'] {
+  opacity: calc(var(--queue-reveal) * var(--disabled-opacity));
+  cursor: default;
+}
+
+.composer-queue-cancel:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-queue-grip,
+  .composer-queue-steer,
+  .composer-queue-actions,
+  .composer-queue-pause,
+  .composer-queue-retry,
+  .composer-queue-cancel {
+    transition: none !important;
+    animation: none !important;
+  }
+}

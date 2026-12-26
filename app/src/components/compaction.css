@@ -1,0 +1,295 @@
+/* Durable context-compaction seam ----------------------------------------- */
+/* Recommended composition: a transcript seam is the record. It is not a
+   toast, a veil or a takeover, and it never hides the transcript around it. */
+
+.compaction-seam {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--sp-9);
+  margin: 18px 0 20px;
+  min-width: 0;
+}
+
+.compaction-seam-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+.compaction-seam-rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #2a3542;
+}
+
+.compaction-seam-node {
+  position: relative;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  margin-top: var(--sp-8);
+  border: 1px solid var(--run);
+  border-radius: var(--r-round);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px rgba(229, 168, 75, 0.08);
+}
+
+.compaction-seam-body {
+  min-width: 0;
+  padding: var(--sp-10) var(--sp-12) 11px;
+  border: 1px solid #2a3542;
+  border-left: 2px solid var(--run);
+  background: rgba(229, 168, 75, 0.035);
+}
+
+.compaction-seam-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  margin-bottom: var(--sp-3);
+  overflow: hidden;
+  color: #a5814b;
+  font-family: var(--mono);
+  font-size: var(--fs-8);
+  letter-spacing: var(--eyebrow-track);
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.compaction-seam-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--r-round);
+  background: var(--run);
+}
+
+.compaction-seam-sep {
+  color: #3e4d5c;
+}
+
+.compaction-seam-trigger {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compaction-seam-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-12-5);
+  font-weight: 560;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+.compaction-seam-note {
+  max-width: 620px;
+  margin: var(--sp-4) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-11);
+  line-height: 1.55;
+}
+
+.compaction-seam-meter {
+  position: relative;
+  height: 3px;
+  margin: var(--sp-9) 0 var(--sp-7);
+  overflow: hidden;
+  background: #1b2530;
+}
+
+.compaction-seam-meter i {
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--run);
+  transform: translateX(-105%);
+  animation: compaction-seam-sweep 1.5s var(--ease-loop) infinite;
+}
+
+.compaction-seam-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-7);
+  min-width: 0;
+  margin-top: var(--sp-8);
+  color: #718395;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.045em;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.compaction-seam-meta b {
+  color: #b9c7d5;
+  font-weight: 400;
+}
+
+.compaction-seam-meta .is-done,
+.compaction-seam-meta .is-done b {
+  color: #73b98d;
+}
+
+.compaction-seam-details {
+  margin-top: var(--sp-9);
+  padding-top: var(--sp-7);
+  border-top: 1px solid #24303c;
+}
+
+.compaction-seam-summary {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: #8294a6;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.055em;
+  line-height: 1.4;
+}
+
+.compaction-seam-summary .ui-chevron {
+  margin-right: 1px;
+  vertical-align: middle;
+}
+
+.compaction-seam-summary:hover,
+.compaction-seam-summary:focus-visible {
+  color: var(--text-2);
+}
+
+.compaction-seam-summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.compaction-seam-details p {
+  margin: var(--sp-6) 0 0;
+  color: #9fb0c1;
+  font-size: var(--fs-10-5);
+  line-height: 1.55;
+}
+
+/* Requested: known, not started. Muted node, no meter. */
+.compaction-seam.is-requested .compaction-seam-node {
+  border-color: #40505f;
+  box-shadow: none;
+}
+
+.compaction-seam.is-requested .compaction-seam-body {
+  border-left-color: #40505f;
+  background: rgba(98, 113, 130, 0.035);
+}
+
+.compaction-seam.is-requested .compaction-seam-kicker {
+  color: #718395;
+}
+
+.compaction-seam.is-requested .compaction-seam-dot {
+  background: #627182;
+}
+
+/* Working: amber, indeterminate sweep. No percentage, no stage count. */
+.compaction-seam.is-working .compaction-seam-node {
+  animation: compaction-seam-pulse 1.3s var(--ease-loop) infinite;
+}
+
+/* Done: real pre/post numbers and a green boundary. */
+.compaction-seam.is-done .compaction-seam-node {
+  border-color: var(--done);
+  box-shadow: 0 0 0 3px rgba(89, 201, 139, 0.08);
+}
+
+.compaction-seam.is-done .compaction-seam-body {
+  border-left-color: var(--done);
+  background: rgba(89, 201, 139, 0.035);
+}
+
+.compaction-seam.is-done .compaction-seam-kicker {
+  color: #68a982;
+}
+
+.compaction-seam.is-done .compaction-seam-dot {
+  background: var(--done);
+}
+
+/* Failed: the turn ended without a boundary; context is unchanged. */
+.compaction-seam.is-failed .compaction-seam-node {
+  border-color: var(--fail);
+  box-shadow: 0 0 0 3px rgba(240, 113, 113, 0.07);
+}
+
+.compaction-seam.is-failed .compaction-seam-body {
+  border-left-color: var(--fail);
+  background: rgba(240, 113, 113, 0.035);
+}
+
+.compaction-seam.is-failed .compaction-seam-kicker {
+  color: #b47272;
+}
+
+.compaction-seam.is-failed .compaction-seam-dot {
+  background: var(--fail);
+}
+
+@keyframes compaction-seam-sweep {
+  0% {
+    transform: translateX(-105%);
+  }
+  55%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes compaction-seam-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .compaction-seam {
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: var(--sp-7);
+    margin: 15px 0 17px;
+  }
+
+  .compaction-seam-body {
+    padding: var(--sp-9) var(--sp-10) var(--sp-10);
+  }
+
+  .compaction-seam-note {
+    font-size: var(--fs-10-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compaction-seam-node,
+  .compaction-seam-meter i {
+    animation: none !important;
+  }
+
+  .compaction-seam.is-working .compaction-seam-meter i {
+    width: 100%;
+    transform: none;
+    opacity: 0.55;
+  }
+}

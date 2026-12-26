@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein logo: coil with thread tail">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path d="M32 18 C45.5 18 50 29.5 43 38.5 C36 47.5 20 45.5 17.5 34.5 C15 23.5 26 15.5 36 20"
+        fill="none" stroke="#EAF4FF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 20 C44 23.5 43.5 33.5 35.5 37"
+        fill="none" stroke="#6FC3FF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 18 C37 12.5 44 12.5 47 17"
+        fill="none" stroke="#6FC3FF" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

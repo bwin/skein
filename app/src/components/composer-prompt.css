@@ -1,0 +1,172 @@
+/* Prompt body and action row. ------------------------------------------- */
+
+.composer-body {
+  min-width: 0;
+  padding: var(--sp-9) var(--sp-12) var(--sp-8);
+}
+
+.composer-inline-error {
+  min-width: 0;
+  margin-bottom: var(--sp-6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fail);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+}
+
+.composer-card .composer-attachments {
+  margin-top: 0;
+  margin-bottom: var(--sp-6);
+}
+
+.composer-card .composer-input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: 19.375px;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: hidden;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #eef5fd;
+  font-family: var(--sans);
+  font-size: var(--fs-12-5);
+  line-height: 1.55;
+  outline: none;
+}
+
+.composer-card .composer-input::placeholder {
+  color: #6b7d8f;
+}
+
+.composer-card .composer-input:focus-visible {
+  border: 0;
+  outline: none;
+}
+
+.composer-card .composer-input:disabled {
+  opacity: var(--disabled-opacity);
+}
+
+/* One footer row: context · attach · settings · mic · send. The settings can
+   take more lines; the buttons stay level with the last one. */
+
+.composer-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-5);
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-top: var(--sp-8);
+  padding-top: var(--sp-8);
+  /* Spacing only: the prompt body and the action row share one glass surface. */
+  border-top: 0;
+}
+
+.composer-card .composer-attach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--icon-btn);
+  min-width: var(--icon-btn);
+  height: var(--icon-btn);
+  padding: 0;
+  border-radius: var(--icon-btn-radius);
+}
+
+.composer-attach svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.composer-actions-spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.composer-card .composer-send {
+  --split-h: var(--icon-btn);
+  --split-chev-w: var(--icon-btn);
+}
+
+.composer-card .composer-send .split-button-main {
+  border-top-left-radius: var(--icon-btn-radius);
+  border-bottom-left-radius: var(--icon-btn-radius);
+}
+
+.composer-card .composer-send .split-button-chev {
+  border-top-right-radius: var(--icon-btn-radius);
+  border-bottom-right-radius: var(--icon-btn-radius);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .composer-body {
+    padding: var(--sp-8) var(--sp-10) var(--sp-8);
+  }
+
+  .composer-actions {
+    gap: var(--sp-4);
+  }
+}
+
+@container (max-width: 420px) {
+  .composer-body {
+    padding: var(--sp-8) var(--sp-9) var(--sp-8);
+  }
+
+  .composer-actions {
+    flex-wrap: wrap;
+    row-gap: var(--sp-5);
+  }
+
+  .composer-actions-spacer {
+    display: none;
+  }
+
+  /* The settings take a line of their own above the buttons. */
+  .composer-actions .session-settings {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .composer-card .composer-send {
+    margin-left: auto;
+  }
+}
+
+/* The bare field (outside the card, e.g. the storybook field demo) keeps its own box. */
+
+.composer-input {
+  width: 100%;
+  min-height: 46px;
+  max-height: 150px;
+  margin-top: var(--sp-6);
+  padding: var(--sp-8) var(--sp-10);
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: #0b1015;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-11);
+  line-height: 1.55;
+  outline: none;
+}
+
+.composer-input:focus-visible {
+  border-color: var(--accent);
+}
+
+.composer-input:disabled {
+  opacity: var(--disabled-opacity);
+}

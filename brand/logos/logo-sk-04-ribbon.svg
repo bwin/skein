@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein logo: heavy flat-cut Sk, the k's leg folding out in blue">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path d="M38 41.16 L44.72 49.25 H54.48 L38 29.43 Z" fill="#6FC3FF"/>
+  <path d="M38 43.56 L53.67 24.75 H43.91 L38 31.84 Z" fill="#EAF4FF"/>
+  <path d="M25.98 23.75 A6.3 6.3 0 1 0 17.14 30.06 L23.3 32.79 A6.9 6.9 0 1 1 13.63 39.7 M38 14.75 V49.25"
+        fill="none" stroke="#EAF4FF" stroke-width="7.5"/>
+</svg>

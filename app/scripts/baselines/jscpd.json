@@ -1,0 +1,47 @@
+{
+  "mode": "enforced",
+  "roots": {
+    "src": {
+      "percentage": 1.26,
+      "threshold": 1.26,
+      "clones": 74,
+      "duplicatedLines": 791,
+      "lines": 62899
+    },
+    "server": {
+      "percentage": 0,
+      "threshold": 0,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "lines": 6819
+    },
+    "shared": {
+      "percentage": 0,
+      "threshold": 0,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "lines": 508
+    },
+    "electron": {
+      "percentage": 1.34,
+      "threshold": 1.34,
+      "clones": 3,
+      "duplicatedLines": 29,
+      "lines": 2166
+    },
+    "scripts": {
+      "percentage": 0,
+      "threshold": 0,
+      "clones": 0,
+      "duplicatedLines": 0,
+      "lines": 2758
+    },
+    "tests": {
+      "percentage": 0.15,
+      "threshold": 0.15,
+      "clones": 4,
+      "duplicatedLines": 43,
+      "lines": 29025
+    }
+  }
+}

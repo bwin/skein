@@ -1,0 +1,2780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein compact composer study: five one-line preview windows that follow the caret instead of always showing the tail, stacked together and unpacked. Fixed 456 × 44 px card, shared caret state, an editable full-prompt source, multiline and short-prompt cases, local only.">
+<title>Skein — compact composer, caret windows</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The product palette is scoped to .surface around the 44px composer mocks.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    scrollbar-color: #c7beae transparent;
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; }
+  button { color: inherit; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input, summary):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1460px, 100%);
+    margin: 0 auto;
+    padding: 28px clamp(14px, 3.2vw, 44px) 64px;
+  }
+
+  /* Masthead --------------------------------------------------------------- */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Intro ------------------------------------------------------------------ */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: end;
+    padding: 50px 0 30px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .intro-main { min-width: 0; }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker .k-sep { width: 26px; height: 1px; background: #c8ad82; }
+  .kicker .k-tag { color: var(--chrome-faint); letter-spacing: .11em; }
+  h1 {
+    margin: 18px 0 0;
+    max-width: 18ch;
+    font-size: clamp(38px, 5vw, 64px);
+    line-height: .98;
+    letter-spacing: -.045em;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  h1 em { font-style: normal; color: var(--chrome-accent); }
+  .lede {
+    max-width: 76ch;
+    margin: 20px 0 0;
+    color: var(--chrome-muted);
+    font-size: 14.5px;
+    line-height: 1.68;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .lede code {
+    padding: 0 4px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: #f8f5ee;
+    color: var(--chrome-ink-soft);
+    font-size: 11.5px;
+  }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px 18px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #b3aa9b; }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    padding: 11px 13px;
+    box-shadow: 0 16px 38px rgba(61, 51, 33, .09);
+  }
+  .spec-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .spec-row dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font: 9.5px/1.4 var(--mono);
+    text-align: right;
+  }
+  .spec-note {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-muted);
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .spec-note b { color: var(--chrome-ink); font-weight: 550; }
+
+  /* Study controls --------------------------------------------------------- */
+  .study-bar {
+    margin-top: 16px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .04);
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  .control-row + .control-row { border-top: 1px solid var(--chrome-rule-soft); }
+  .control-label {
+    flex: none;
+    color: var(--chrome-faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .seg {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+  }
+  .seg button {
+    margin: 0;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .seg button + button { border-left: 1px solid var(--chrome-rule); }
+  .seg button:hover { color: var(--chrome-ink); background: #fbf9f4; }
+  .seg button[aria-pressed="true"] { background: var(--chrome-ink); color: #f7f4ed; }
+  .seg button[aria-pressed="true"]:hover { background: #2b2822; color: #fffdf8; }
+
+  .range-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 260px;
+    min-width: 180px;
+  }
+  .range {
+    --fill: 50%;
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    width: 100%;
+    min-width: 120px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--chrome-accent) var(--fill), var(--chrome-rule) var(--fill));
+  }
+  .range::-moz-range-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--chrome-accent) var(--fill), var(--chrome-rule) var(--fill));
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4.5px;
+    border: 2px solid var(--chrome-paper-raised);
+    border-radius: 50%;
+    background: var(--chrome-ink);
+    box-shadow: 0 0 0 1px var(--chrome-accent);
+  }
+  .range::-moz-range-thumb {
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--chrome-paper-raised);
+    border-radius: 50%;
+    background: var(--chrome-ink);
+    box-shadow: 0 0 0 1px var(--chrome-accent);
+  }
+  .range:focus-visible { outline-offset: 4px; }
+  .range-readout {
+    flex: none;
+    min-width: 27ch;
+    color: var(--chrome-ink-soft);
+    font: 9px/1.4 var(--mono);
+    letter-spacing: .03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .range-readout { min-width: 0; white-space: normal; }
+  }
+  .control-note {
+    color: var(--chrome-faint);
+    font: 8px/1.45 var(--mono);
+    letter-spacing: .03em;
+  }
+
+  /* Full source disclosure ------------------------------------------------- */
+  .source-panel {
+    margin-top: 12px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+  }
+  .source-panel summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 7px 12px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--chrome-ink-soft);
+    font: 9px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .source-panel summary::-webkit-details-marker { display: none; }
+  .source-panel summary::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform .12s ease;
+  }
+  .source-panel[open] summary::before { transform: rotate(45deg); }
+  .source-panel summary:hover { color: var(--chrome-ink); background: #f8f5ee; }
+  .summary-meta {
+    margin-left: auto;
+    color: var(--chrome-faint);
+    font-size: 8px;
+    letter-spacing: .04em;
+    text-transform: none;
+    text-align: right;
+  }
+  .source-body {
+    padding: 0 12px 12px;
+    border-top: 1px solid var(--chrome-rule-soft);
+  }
+  .source-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0 6px;
+    color: var(--chrome-faint);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .source-head span:last-child {
+    text-align: right;
+    letter-spacing: .03em;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .source-pre {
+    max-height: 240px;
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    border: 1px solid #d9d1c3;
+    border-radius: 2px;
+    background: #f9f6ef;
+    color: var(--chrome-ink-soft);
+    font: 10.5px/1.65 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .source-input {
+    display: block;
+    width: 100%;
+    height: 154px;
+    min-height: 100px;
+    max-height: 320px;
+    resize: vertical;
+    caret-color: var(--chrome-accent);
+  }
+  .source-input:focus {
+    border-color: var(--chrome-accent);
+    background: #fbf9f3;
+  }
+  .source-note {
+    margin: 7px 0 0;
+    color: var(--chrome-faint);
+    font-size: 9.5px;
+    line-height: 1.5;
+  }
+  .source-note b { color: var(--chrome-muted); font-weight: 550; }
+
+  /* Variant cards ---------------------------------------------------------- */
+  .variants {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 24px;
+  }
+  .variant {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 18px 44px rgba(61, 51, 33, .08);
+    overflow: hidden;
+  }
+  .variant-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .variant-num {
+    flex: none;
+    width: 42px;
+    color: var(--chrome-rule-strong);
+    font: 10px/1 var(--mono);
+    letter-spacing: .06em;
+    padding-top: 2px;
+  }
+  .variant-title { flex: 1 1 auto; min-width: 0; }
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-faint);
+    font: 7px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tag.is-accent { border-color: #b9d0e2; background: var(--chrome-accent-soft); color: var(--chrome-accent); }
+  .tag.is-warn { border-color: #ddc9a4; background: #f7efdf; color: var(--chrome-amber); }
+  .variant h2 {
+    margin: 0;
+    color: var(--chrome-ink);
+    font-size: 17px;
+    line-height: 1.15;
+    letter-spacing: -.015em;
+    font-weight: 600;
+  }
+  .variant h2 span {
+    color: var(--chrome-muted);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: .01em;
+  }
+  .variant-rule {
+    margin: 5px 0 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+  .caret-badge {
+    flex: none;
+    min-width: 9ch;
+    padding: 4px 6px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-ink-soft);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .03em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .variant-body {
+    display: grid;
+    grid-template-columns: minmax(0, 920px) minmax(280px, 340px);
+    align-items: start;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 15px 16px 16px;
+  }
+
+  /* Dark product surface — production tokens only inside .surface ---------- */
+  .surface {
+    --app-bg: #080b0f;
+    --app-bg-raised: #0b0f14;
+    --app-panel: #0f141a;
+    --app-panel-2: #121922;
+    --app-line: #202933;
+    --app-line-strong: #2d3a48;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+
+    --bg: var(--app-bg);
+    --bg-raised: var(--app-bg-raised);
+    --panel: var(--app-panel);
+    --panel-2: var(--app-panel-2);
+    --line: var(--app-line);
+    --line-strong: var(--app-line-strong);
+    --text: var(--app-text);
+    --text-2: var(--app-text-2);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+
+    color-scheme: dark;
+    color: var(--text);
+  }
+  .surface ::selection { background: #274763; color: var(--text); }
+
+  .stage {
+    min-width: 0;
+    border: 1px solid #26313d;
+    border-radius: 8px;
+    background:
+      radial-gradient(120% 120% at 50% 120%, rgba(115, 183, 255, .08), transparent 58%),
+      linear-gradient(180deg, #090d12, #070a0e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+    overflow: hidden;
+  }
+  .stage-head,
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 12px;
+    color: var(--faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .stage-head { border-bottom: 1px solid rgba(232, 238, 246, .06); }
+  .stage-foot { border-top: 1px solid rgba(232, 238, 246, .06); }
+  .stage-head > span,
+  .stage-foot > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage-head .stage-size { margin-left: auto; color: #526373; letter-spacing: .04em; text-transform: none; }
+  .stage-head .stage-action {
+    flex: none;
+    color: #627182;
+    letter-spacing: .04em;
+    text-transform: none;
+    text-align: right;
+  }
+  .stage-foot .stage-caret { color: #8294a6; text-transform: none; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .stage-foot .stage-rule { margin-left: auto; color: #526373; letter-spacing: .04em; text-transform: none; text-align: right; }
+  .stage-dock { padding: 18px 79px; }
+  .stage-slot { display: flex; justify-content: center; min-width: 0; }
+
+  /* 44px compact composer card — production geometry ----------------------- */
+  .composer-card {
+    position: relative;
+    width: min(456px, 100%);
+    height: 44px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgba(232, 238, 246, .16);
+    border-radius: 16px;
+    background: rgba(10, 16, 22, .74);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 0 0 1px rgba(255, 255, 255, .025);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .composer-mini {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+    padding: 0 14px;
+    color: #eef5fd;
+  }
+  .context-status {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(8, 12, 17, .55);
+    color: #627182;
+  }
+  .context-ring { display: block; overflow: visible; }
+  .context-track { stroke: #202933; }
+  .context-progress { stroke: #73b7ff; }
+  .context-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #59c98b;
+    box-shadow: 0 0 0 2px rgba(8, 12, 17, .85), 0 0 7px rgba(89, 201, 139, .45);
+    transform: translate(-50%, -50%);
+  }
+
+  .preview-line {
+    position: relative;
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 19.375px;
+    overflow: hidden;
+    color: #eef5fd;
+    font: 12.5px/19.375px var(--sans);
+    white-space: pre;
+    text-overflow: clip;
+    outline: none;
+  }
+  .preview-line.is-placeholder,
+  .pv-placeholder { color: #6b7d8f; }
+  .pv-ell {
+    margin: 0 2px;
+    color: #7f93a6;
+    letter-spacing: .02em;
+  }
+  .pv-ell.is-left { margin-left: 0; }
+  .pv-ell.is-right { margin-right: 0; }
+  .pv-caret {
+    position: relative;
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    margin: 0 1px;
+    border-radius: 1px;
+    background: #73b7ff;
+    box-shadow:
+      0 0 0 1px rgba(8, 11, 15, .55),
+      0 0 7px rgba(115, 183, 255, .45);
+    vertical-align: -2px;
+  }
+  .preview-line.is-start .pv-caret { margin-left: 0; }
+  .preview-line.is-end .pv-caret { margin-right: 0; }
+  .pv-dot {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #73b7ff;
+    box-shadow: 0 0 0 1px rgba(8, 11, 15, .55), 0 0 6px rgba(115, 183, 255, .5);
+    pointer-events: none;
+  }
+
+  /* 00 · All-variations stack ---------------------------------------------- */
+  .stack-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stack-head .variant-num { padding-top: 0; }
+  .stack-head h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--chrome-ink);
+    font-size: 14px;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    font-weight: 600;
+  }
+  .stack-head h2 span {
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: .01em;
+  }
+  .stack-status {
+    flex: none;
+    max-width: 44ch;
+    color: var(--chrome-faint);
+    font: 8px/1.35 var(--mono);
+    letter-spacing: .03em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .stack-body { padding: 15px 16px 16px; }
+  .stack-surface {
+    width: min(760px, 100%);
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid rgba(232, 238, 246, .16);
+    border-radius: 16px;
+    background: rgba(10, 16, 22, .74);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+  .stack-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    min-width: 0;
+    padding-right: 12px;
+  }
+  .stack-row + .stack-row { box-shadow: inset 0 1px 0 rgba(232, 238, 246, .07); }
+  .stack-slot { flex: none; width: 456px; max-width: 100%; min-width: 0; }
+  .stack-row .composer-card {
+    width: 100%;
+    border-color: transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .stack-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 2px;
+    font-family: var(--sans);
+  }
+  .stack-label-num {
+    flex: none;
+    color: var(--muted);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stack-label-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Notes column ----------------------------------------------------------- */
+  .variant-notes {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .note-block {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--chrome-rule-soft);
+  }
+  .note-block:first-child { padding-top: 0; border-top: 0; }
+  .note-k {
+    padding-top: 1px;
+    color: var(--chrome-faint);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .note-block p {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .note-block p b { color: var(--chrome-ink); font-weight: 550; }
+  .note-block p .mono {
+    color: var(--chrome-ink-soft);
+    font-family: var(--mono);
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-top: 9px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.5 var(--mono);
+  }
+  .pc .pro { color: var(--chrome-done); }
+  .pc .con { color: var(--chrome-amber); }
+
+  /* Comparison ------------------------------------------------------------- */
+  .matrix-section {
+    margin-top: 26px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 18px 44px rgba(61, 51, 33, .08);
+  }
+  .matrix-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .matrix-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .matrix-note {
+    margin-left: auto;
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .05em;
+  }
+  .matrix-wrap { padding: 12px 16px 6px; overflow-x: auto; }
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 10px;
+    min-width: 640px;
+  }
+  .matrix th {
+    padding: 5px 7px;
+    vertical-align: bottom;
+    text-align: left;
+    border-bottom: 1px solid var(--chrome-rule-strong);
+    color: var(--chrome-faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .matrix th:nth-child(1) { width: 20%; }
+  .matrix th:nth-child(2) { width: 18%; }
+  .matrix th:nth-child(3) { width: 18%; }
+  .matrix th:nth-child(4) { width: 18%; }
+  .matrix th:nth-child(5) { width: 26%; }
+  .matrix td {
+    padding: 8px 7px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-ink-soft);
+    vertical-align: top;
+    line-height: 1.45;
+  }
+  .matrix tbody tr:last-child td { border-bottom: 0; }
+  .matrix tbody tr:hover { background: #f7f4ed; }
+  .matrix-name { display: block; color: var(--chrome-ink); font-size: 10.5px; font-weight: 550; }
+  .matrix-name span { display: block; margin-top: 1px; color: var(--chrome-faint); font: 7.5px/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  .matrix tr.is-pick { background: var(--chrome-accent-soft); }
+  .matrix tr.is-pick:hover { background: #dfeaf2; }
+  .matrix tr.is-pick td:first-child { box-shadow: inset 2px 0 0 var(--chrome-accent); }
+  .matrix .score { font-family: var(--mono); font-size: 9px; letter-spacing: .02em; }
+  .matrix .score.high { color: var(--chrome-done); }
+  .matrix .score.mid { color: var(--chrome-amber); }
+  .matrix .score.low { color: var(--chrome-fail); }
+
+  /* Recommendation --------------------------------------------------------- */
+  .recommend {
+    margin-top: 22px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background:
+      radial-gradient(90% 140% at 100% 0, rgba(42, 98, 143, .07), transparent 58%),
+      var(--chrome-paper-raised);
+    box-shadow: 0 18px 44px rgba(61, 51, 33, .09);
+  }
+  .recommend-head {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .recommend-head .kicker { color: var(--chrome-accent); }
+  .recommend-head h2 {
+    margin: 8px 0 0;
+    color: var(--chrome-ink);
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    font-weight: 600;
+  }
+  .recommend-head p {
+    max-width: 86ch;
+    margin: 8px 0 0;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .recommend-head p b { color: var(--chrome-ink); font-weight: 550; }
+  .recommend-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 0;
+  }
+  .recommend-cell {
+    min-width: 0;
+    padding: 14px 18px 16px;
+  }
+  .recommend-cell + .recommend-cell { border-left: 1px solid var(--chrome-rule); }
+  .recommend-cell h3 {
+    margin: 0 0 7px;
+    color: var(--chrome-faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .recommend-cell p,
+  .recommend-cell li {
+    color: var(--chrome-ink-soft);
+    font-size: 10.5px;
+    line-height: 1.58;
+  }
+  .recommend-cell p { margin: 0 0 8px; }
+  .recommend-cell p:last-child { margin-bottom: 0; }
+  .recommend-cell ul { margin: 0; padding-left: 15px; }
+  .recommend-cell li { margin: 0 0 5px; }
+  .recommend-cell li:last-child { margin-bottom: 0; }
+  .recommend-cell li b { color: var(--chrome-ink); font-weight: 550; }
+  .recommend-cell code {
+    padding: 0 3px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: #f7f4ed;
+    color: var(--chrome-ink-soft);
+    font-size: 9.5px;
+  }
+  .algo {
+    margin: 2px 0 0;
+    padding: 9px 10px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f9f6ef;
+    color: var(--chrome-ink-soft);
+    font: 9px/1.55 var(--mono);
+    white-space: pre-wrap;
+  }
+  .algo b { color: var(--chrome-accent); font-weight: 500; }
+
+  .footer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 30px;
+    padding-top: 14px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .04em;
+  }
+  .footer b { color: var(--chrome-muted); font-weight: 500; }
+
+  @media (max-width: 1240px) {
+    .variant-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .variant-notes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 18px;
+    }
+    .note-block { grid-template-columns: 1fr; gap: 3px; padding-top: 0; border-top: 0; }
+    .pc { grid-column: 1 / -1; }
+  }
+  @media (max-width: 1100px) {
+    .intro { grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .spec { max-width: 560px; }
+  }
+  @media (max-width: 900px) {
+    .stage-dock { padding: 16px 14px; }
+    .stage-head, .stage-foot { padding: 7px 10px; }
+  }
+  @media (max-width: 800px) {
+    .variant-body { padding: 13px 12px 14px; }
+    .variant-head { padding: 12px 12px 11px; gap: 12px; }
+    .stack-head { padding: 10px 12px; gap: 12px; }
+    .stack-body { padding: 13px 12px 14px; }
+    .variant-num { width: 28px; }
+    .caret-badge { min-width: 8ch; }
+  }
+  @media (max-width: 700px) {
+    .variant-notes { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .pc { grid-column: auto; }
+    .note-block { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+    /* Reserve three lines for the live window readout. Without it, a longer
+       "0 before / 29 after" line wraps and pushes every later card down. */
+    [data-readout] { min-height: 3.2em; }
+    /* The stack label moves above its card so the card keeps the full width. */
+    .stack-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      height: auto;
+      padding: 9px 12px;
+    }
+    .stack-label { order: -1; padding-left: 0; }
+    .stack-slot { width: 100%; }
+  }
+  @media (max-width: 620px) {
+    .stage-dock { padding: 13px 8px; }
+    .composer-mini { gap: 5px; padding: 0 10px; }
+    .stage-head .stage-size { display: none; }
+    .stage-head .stage-action { margin-left: auto; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 20px 12px 48px; }
+    .masthead-top { padding-bottom: 12px; }
+    .top-nav { gap: 11px; }
+    .intro { padding: 34px 0 22px; }
+    h1 { font-size: 38px; }
+    .lede { font-size: 13px; }
+    .control-row { padding: 9px 10px; gap: 8px 12px; }
+    .range-wrap { flex-basis: 100%; }
+    .variant-head { flex-wrap: wrap; }
+    .stack-head { flex-wrap: wrap; gap: 3px 10px; }
+    .stack-status { max-width: none; text-align: left; }
+    /* The stage footer already carries the live caret; avoid a second orphan
+       badge row in the narrow header. */
+    .caret-badge { display: none; }
+    .variant h2 { font-size: 16px; }
+    .matrix-wrap { padding: 10px 12px 4px; overflow-x: visible; }
+    .matrix, .matrix tbody, .matrix tr, .matrix td { display: block; width: 100%; min-width: 0; }
+    .matrix { min-width: 0; }
+    .matrix thead { display: none; }
+    .matrix tr { padding: 9px 0; border-bottom: 1px solid var(--chrome-rule-soft); }
+    .matrix tr:last-child { border-bottom: 0; }
+    .matrix td {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 0;
+      border: 0;
+      text-align: right;
+    }
+    .matrix td::before {
+      content: attr(data-label);
+      flex: none;
+      color: var(--chrome-faint);
+      font: 8px/1.4 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .matrix td:first-child { display: block; text-align: left; padding: 0 0 5px; }
+    .matrix td:first-child::before { content: none; }
+    .matrix tr.is-pick td:first-child { padding-left: 8px; }
+    .recommend-grid { grid-template-columns: minmax(0, 1fr); }
+    .recommend-cell + .recommend-cell { border-left: 0; border-top: 1px solid var(--chrome-rule); }
+    .footer { display: block; }
+    .footer span { display: block; margin-bottom: 5px; }
+  }
+  @media (max-width: 430px) {
+    h1 { font-size: 33px; }
+    .brand small { display: none; }
+    .caret-badge { margin-left: 0; }
+    .variant-num { width: 22px; }
+    .stage-head, .stage-foot { font-size: 7.5px; }
+    .stage-foot .stage-rule { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .seg button, .source-panel summary::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="index.html" aria-label="Skein brand studies">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+          <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+          <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <span>SKEIN</span>
+        <small>brand studies</small>
+      </a>
+      <nav class="top-nav" aria-label="Study links">
+        <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="composer-styles.html">Composer styles <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <header class="intro">
+    <div class="intro-main">
+      <div class="kicker">
+        <span>composer / caret windows</span>
+        <span class="k-sep" aria-hidden="true"></span>
+        <span class="k-tag">2026-12-07</span>
+      </div>
+      <h1>Show the line <em>around</em> the caret, not just the tail.</h1>
+      <p class="lede">
+        The compact composer is <b>44 px tall</b>, one line, and currently shows the end of a long
+        prompt with a leading ellipsis. This study keeps that card and asks a different question:
+        if the preview followed the <b>caret</b>, what should the window show? <b>00</b> stacks all
+        five rules on one continuous surface for a direct read; <b>01–05</b> unpack each. One
+        shared prompt and caret, no height growth, and two cursor presentations: a <b>2 px
+        tick</b> at the insertion point or a <b>3 px dot</b> under the next character, both an
+        overlay with no added width.
+      </p>
+      <div class="hero-meta">
+        <span><b>5</b> treatments</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>44 px</b> fixed card</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>1 line</b> preview</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>2</b> cursor styles</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>local · no requests</span>
+      </div>
+    </div>
+    <aside class="spec" aria-label="Compact composer specification">
+      <div class="spec-title"><span>compact spec</span><span>production</span></div>
+      <dl>
+        <div class="spec-row"><dt>card</dt><dd>456 × 44 px cap</dd></div>
+        <div class="spec-row"><dt>mini layer</dt><dd>42 px content</dd></div>
+        <div class="spec-row"><dt>preview</dt><dd>12.5 / 19.375 px</dd></div>
+        <div class="spec-row"><dt>cursor</dt><dd>tick / dot overlay · no extra space</dd></div>
+        <div class="spec-row"><dt>controls</dt><dd>ring · preview</dd></div>
+        <div class="spec-row"><dt>window</dt><dd>one line · clipped</dd></div>
+        <div class="spec-row"><dt>caret state</dt><dd>shared by all five</dd></div>
+      </dl>
+      <p class="spec-note">
+        <b>Fixed geometry is the test.</b> Every ellipsis, word snap and caret move happens inside
+        the 19.375 px preview line. The card never grows, widens or scrolls horizontally.
+      </p>
+    </aside>
+  </header>
+
+  <section class="study-bar" aria-label="Caret study controls">
+    <div class="control-row">
+      <span class="control-label">caret</span>
+      <div class="seg" role="group" aria-label="Caret position">
+        <button type="button" data-caret="0" aria-pressed="false">start</button>
+        <button type="button" data-caret="0.25" aria-pressed="false">¼</button>
+        <button type="button" data-caret="0.5" aria-pressed="true">middle</button>
+        <button type="button" data-caret="0.75" aria-pressed="false">¾</button>
+        <button type="button" data-caret="1" aria-pressed="false">end</button>
+      </div>
+      <div class="range-wrap">
+        <input class="range" type="range" min="0" max="1000" step="5" value="500"
+          aria-label="Caret position in the shared prompt" aria-valuetext="50 percent">
+        <span class="range-readout" data-caret-readout>caret 50% · grapheme 143 / 286</span>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">source</span>
+      <div class="seg" role="group" aria-label="Prompt sample">
+        <button type="button" data-sample="long" aria-pressed="false">long line</button>
+        <button type="button" data-sample="multi" aria-pressed="true">multiline</button>
+        <button type="button" data-sample="short" aria-pressed="false">short</button>
+      </div>
+      <span class="control-note">multiline: five logical lines · long line: one clipped line · short: fits entirely</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">cursor</span>
+      <div class="seg" role="group" aria-label="Preview cursor style">
+        <button type="button" data-cursor="caret" aria-pressed="true">caret</button>
+        <button type="button" data-cursor="dot" aria-pressed="false">dot</button>
+      </div>
+      <span class="control-note">dot: blue overlay under the next character · no added width</span>
+    </div>
+  </section>
+
+  <details class="source-panel" id="source-panel">
+    <summary>
+      <span>show full prompt</span>
+      <span class="summary-meta" data-source-meta>5 lines · 286 graphemes</span>
+    </summary>
+    <div class="source-body">
+      <div class="source-head">
+        <span>source · editable · outside the bar</span>
+        <span data-source-caret>caret 50% · grapheme 143 / 286</span>
+      </div>
+      <textarea class="source-pre source-input" data-source-input rows="6" spellcheck="false"
+        aria-label="Full prompt editor. The shared caret follows this selection."></textarea>
+      <p class="source-note">
+        <b>Editable.</b> The full prompt is the editor: typing updates this sample, its grapheme
+        count, its lines and every preview bar live. The shared caret follows the textarea
+        selection; the slider and caret buttons move the same selection. Edits stay on this
+        sample until the page reloads. The source editor keeps the native caret; the cursor
+        toggle styles only the compact previews.
+      </p>
+    </div>
+  </details>
+
+  <section class="variants" aria-label="All-variations stack and five caret-window treatments">
+
+    <!-- 00 · All variations -------------------------------------------------- -->
+    <article class="variant" id="v-all" data-variant="all" aria-labelledby="v-all-title">
+      <header class="stack-head">
+        <span class="variant-num" aria-hidden="true">00</span>
+        <h2 id="v-all-title">All variations <span>— one prompt, one caret, five windows</span></h2>
+        <span class="stack-status">preview only · local study</span>
+      </header>
+      <div class="stack-body">
+        <div class="stack-surface surface" role="group" aria-label="All five caret windows stacked">
+          <div class="stack-row" data-stack-mode="center" role="group" aria-label="Centered window">
+            <div class="stack-slot" data-stage-slot></div>
+            <span class="stack-label" aria-hidden="true"><span class="stack-label-num">01</span><span class="stack-label-name">Centered window</span></span>
+          </div>
+          <div class="stack-row" data-stack-mode="slot" role="group" aria-label="Fixed caret slot">
+            <div class="stack-slot" data-stage-slot></div>
+            <span class="stack-label" aria-hidden="true"><span class="stack-label-num">02</span><span class="stack-label-name">Fixed caret slot</span></span>
+          </div>
+          <div class="stack-row" data-stack-mode="line" role="group" aria-label="Current-line window">
+            <div class="stack-slot" data-stage-slot></div>
+            <span class="stack-label" aria-hidden="true"><span class="stack-label-num">03</span><span class="stack-label-name">Current-line window</span></span>
+          </div>
+          <div class="stack-row" data-stack-mode="word" role="group" aria-label="Word and clause window">
+            <div class="stack-slot" data-stage-slot></div>
+            <span class="stack-label" aria-hidden="true"><span class="stack-label-num">04</span><span class="stack-label-name">Word / clause window</span></span>
+          </div>
+          <div class="stack-row" data-stack-mode="sentence" role="group" aria-label="Current sentence window">
+            <div class="stack-slot" data-stage-slot></div>
+            <span class="stack-label" aria-hidden="true"><span class="stack-label-num">05</span><span class="stack-label-name">Current sentence window</span></span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 01 · Centered window ------------------------------------------------- -->
+    <article class="variant" id="v-center" data-variant="center" aria-labelledby="v-center-title">
+      <header class="variant-head">
+        <span class="variant-num" aria-hidden="true">01</span>
+        <div class="variant-title">
+          <div class="badges">
+            <span class="tag is-accent">balanced</span>
+            <span class="tag">single window</span>
+          </div>
+          <h2 id="v-center-title">Centered window <span>— equal context until an edge</span></h2>
+          <p class="variant-rule">The caret sits near the middle of the visible line; the window is split evenly and pins to either edge when there is nothing left to center.</p>
+        </div>
+        <span class="caret-badge" data-caret-badge>caret 50%</span>
+      </header>
+      <div class="variant-body">
+        <div class="stage surface">
+          <div class="stage-head">
+            <span>session · compact</span>
+            <span class="stage-size" data-stage-size>456 × 44 px</span>
+            <span class="stage-action" data-stage-note>local study</span>
+          </div>
+          <div class="stage-dock">
+            <div class="stage-slot" data-stage-slot></div>
+          </div>
+          <div class="stage-foot">
+            <span class="stage-caret" data-stage-caret>caret 50% · 143 / 286</span>
+            <span class="stage-rule" data-stage-rule>center · 50 / 50</span>
+          </div>
+        </div>
+        <aside class="variant-notes" aria-label="Centered window notes">
+          <div class="note-block">
+            <span class="note-k">window</span>
+            <p data-readout>Balanced context, clipped both sides.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">best for</span>
+            <p>Reviewing a phrase in place: when you land in the middle, the same amount of context is visible before and after. N is measured from the host width, not fixed.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">tradeoff</span>
+            <p>The text slides under a moving caret as you type. At the very start or end it must give up centering, or half the line is empty.</p>
+          </div>
+          <div class="pc">
+            <span class="pro">+ predictable split</span>
+            <span class="con">− caret x drifts while typing</span>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <!-- 02 · Fixed caret slot ------------------------------------------------ -->
+    <article class="variant" id="v-slot" data-variant="slot" aria-labelledby="v-slot-title">
+      <header class="variant-head">
+        <span class="variant-num" aria-hidden="true">02</span>
+        <div class="variant-title">
+          <div class="badges">
+            <span class="tag is-accent">typing first</span>
+            <span class="tag">34% target</span>
+          </div>
+          <h2 id="v-slot-title">Fixed caret slot <span>— 34% in, more context after</span></h2>
+          <p class="variant-rule">The caret parks at roughly a third of the line. Everything before it is past, everything after is still to come; the window grows outward from that slot.</p>
+        </div>
+        <span class="caret-badge" data-caret-badge>caret 50%</span>
+      </header>
+      <div class="variant-body">
+        <div class="stage surface">
+          <div class="stage-head">
+            <span>session · compact</span>
+            <span class="stage-size" data-stage-size>456 × 44 px</span>
+            <span class="stage-action" data-stage-note>local study</span>
+          </div>
+          <div class="stage-dock">
+            <div class="stage-slot" data-stage-slot></div>
+          </div>
+          <div class="stage-foot">
+            <span class="stage-caret" data-stage-caret>caret 50% · 143 / 286</span>
+            <span class="stage-rule" data-stage-rule>slot · 34 / 66</span>
+          </div>
+        </div>
+        <aside class="variant-notes" aria-label="Fixed slot notes">
+          <div class="note-block">
+            <span class="note-k">window</span>
+            <p data-readout>Fixed slot, more context after the caret.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">best for</span>
+            <p>Typing forward. The insertion point stays put, so the next words have room and the line does not recenter on every keystroke.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">tradeoff</span>
+            <p>At the end it strands most of the right side empty; at the start the whole line is “after”. Whole-word clipping can pull the rendered slot to roughly 23–45% across these widths. It reads as a writing view, not a reading view.</p>
+          </div>
+          <div class="pc">
+            <span class="pro">+ stable insertion point</span>
+            <span class="con">− blank tail at end</span>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <!-- 03 · Current-line window -------------------------------------------- -->
+    <article class="variant" id="v-line" data-variant="line" aria-labelledby="v-line-title">
+      <header class="variant-head">
+        <span class="variant-num" aria-hidden="true">03</span>
+        <div class="variant-title">
+          <div class="badges">
+            <span class="tag is-accent">multiline</span>
+            <span class="tag">logical line</span>
+          </div>
+          <h2 id="v-line-title">Current-line window <span>— one line, with line context</span></h2>
+          <p class="variant-rule">Show the logical line that contains the caret, with an ellipsis for previous and next lines. A single-line prompt falls back to the whole-prompt window.</p>
+        </div>
+        <span class="caret-badge" data-caret-badge>caret 50%</span>
+      </header>
+      <div class="variant-body">
+        <div class="stage surface">
+          <div class="stage-head">
+            <span>session · compact</span>
+            <span class="stage-size" data-stage-size>456 × 44 px</span>
+            <span class="stage-action" data-stage-note>local study</span>
+          </div>
+          <div class="stage-dock">
+            <div class="stage-slot" data-stage-slot></div>
+          </div>
+          <div class="stage-foot">
+            <span class="stage-caret" data-stage-caret>caret 50% · 143 / 286</span>
+            <span class="stage-rule" data-stage-rule>single line · clipped fallback</span>
+          </div>
+        </div>
+        <aside class="variant-notes" aria-label="Current-line notes">
+          <div class="note-block">
+            <span class="note-k">window</span>
+            <p data-readout>Logical line, with line clues outside it.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">best for</span>
+            <p>Multiline prompts where a line is a thought. It keeps the sentence under the caret intact instead of blending in the line above or below.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">tradeoff</span>
+            <p>On one long line it is just a clipped line. A very short current line exposes very little text, and an empty line shows only the marker and the line ellipses.</p>
+          </div>
+          <div class="pc">
+            <span class="pro">+ semantic unit</span>
+            <span class="con">− weak on single-line prompts</span>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <!-- 04 · Word / clause window ------------------------------------------- -->
+    <article class="variant" id="v-word" data-variant="word" aria-labelledby="v-word-title">
+      <header class="variant-head">
+        <span class="variant-num" aria-hidden="true">04</span>
+        <div class="variant-title">
+          <div class="badges">
+            <span class="tag is-accent">readability</span>
+            <span class="tag">word + clause</span>
+          </div>
+          <h2 id="v-word-title">Word / clause window <span>— a wider unit than a character</span></h2>
+          <p class="variant-rule">Clip at whole words and extend to the nearest clause end when it fits. The window is still one line, but its edges land on language rather than a character count.</p>
+        </div>
+        <span class="caret-badge" data-caret-badge>caret 50%</span>
+      </header>
+      <div class="variant-body">
+        <div class="stage surface">
+          <div class="stage-head">
+            <span>session · compact</span>
+            <span class="stage-size" data-stage-size>456 × 44 px</span>
+            <span class="stage-action" data-stage-note>local study</span>
+          </div>
+          <div class="stage-dock">
+            <div class="stage-slot" data-stage-slot></div>
+          </div>
+          <div class="stage-foot">
+            <span class="stage-caret" data-stage-caret>caret 50% · 143 / 286</span>
+            <span class="stage-rule" data-stage-rule>word / clause · 44 / 56</span>
+          </div>
+        </div>
+        <aside class="variant-notes" aria-label="Word and clause notes">
+          <div class="note-block">
+            <span class="note-k">window</span>
+            <p data-readout>Whole words, clause edge when it fits.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">best for</span>
+            <p>Scanning meaning. No severed word at either clip edge; a nearby comma, stop or dash closes the visible thought when the width allows it.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">tradeoff</span>
+            <p>Word lengths make the caret’s x less predictable, and snapping outward can show fewer characters than a pure width budget. “Clause” needs a definition that survives code and URLs.</p>
+          </div>
+          <div class="pc">
+            <span class="pro">+ no cut words</span>
+            <span class="con">− variable caret x</span>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <!-- 05 · Current sentence window ---------------------------------------- -->
+    <article class="variant" id="v-sentence" data-variant="sentence" aria-labelledby="v-sentence-title">
+      <header class="variant-head">
+        <span class="variant-num" aria-hidden="true">05</span>
+        <div class="variant-title">
+          <div class="badges">
+            <span class="tag is-accent">semantic</span>
+            <span class="tag">sentence</span>
+          </div>
+          <h2 id="v-sentence-title">Current sentence window <span>— one complete thought</span></h2>
+          <p class="variant-rule">Show the sentence that contains the caret, with an ellipsis for the sentences before and after. A long sentence centers and clamps inside itself; a prompt with no punctuation is one sentence and falls back to the centered clip.</p>
+        </div>
+        <span class="caret-badge" data-caret-badge>caret 50%</span>
+      </header>
+      <div class="variant-body">
+        <div class="stage surface">
+          <div class="stage-head">
+            <span>session · compact</span>
+            <span class="stage-size" data-stage-size>456 × 44 px</span>
+            <span class="stage-action" data-stage-note>local study</span>
+          </div>
+          <div class="stage-dock">
+            <div class="stage-slot" data-stage-slot></div>
+          </div>
+          <div class="stage-foot">
+            <span class="stage-caret" data-stage-caret>caret 50% · 143 / 286</span>
+            <span class="stage-rule" data-stage-rule>sentence 1 / 1 · prev + next clues</span>
+          </div>
+        </div>
+        <aside class="variant-notes" aria-label="Current sentence notes">
+          <div class="note-block">
+            <span class="note-k">window</span>
+            <p data-readout>Current sentence, with sentence clues outside it.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">best for</span>
+            <p>Prose prompts where a sentence is one thought. The complete sentence under the caret survives line breaks, while the neighboring sentences stay visible as ellipsis clues.</p>
+          </div>
+          <div class="note-block">
+            <span class="note-k">tradeoff</span>
+            <p>Punctuation is the unit: a missing stop merges two thoughts, a long sentence still clips around the caret, and abbreviations or code can fool the segmenter.</p>
+          </div>
+          <div class="pc">
+            <span class="pro">+ sentence semantics</span>
+            <span class="con">− depends on punctuation</span>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- Comparison ----------------------------------------------------------- -->
+  <section class="matrix-section" aria-labelledby="matrix-title">
+    <div class="matrix-head">
+      <h2 id="matrix-title">Comparison</h2>
+      <span class="matrix-note">judged against the same 44 px line and the same caret · scores assume the 2 px tick · the cursor style is a page-level toggle</span>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">treatment</th>
+            <th scope="col">context predictability</th>
+            <th scope="col">typing forward</th>
+            <th scope="col">multiline</th>
+            <th scope="col">is the caret obvious?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="treatment"><span class="matrix-name">01 Centered<span>balanced</span></span></td>
+            <td data-label="context"><span class="score high">high</span> — equal split until an edge</td>
+            <td data-label="typing"><span class="score mid">medium</span> — text slides under a moving caret</td>
+            <td data-label="multiline"><span class="score low">low</span> — newlines flatten to spaces</td>
+            <td data-label="caret">high — the marker is near the middle of the visible line</td>
+          </tr>
+          <tr>
+            <td data-label="treatment"><span class="matrix-name">02 Fixed slot<span>typing</span></span></td>
+            <td data-label="context"><span class="score mid">medium</span> - fixed target, word-safe drift</td>
+            <td data-label="typing"><span class="score high">high</span> — the insertion point stays put</td>
+            <td data-label="multiline"><span class="score low">low</span> — newlines flatten to spaces</td>
+            <td data-label="caret">high - the 34% target keeps the insertion point left of center</td>
+          </tr>
+          <tr>
+            <td data-label="treatment"><span class="matrix-name">03 Current line<span>multiline</span></span></td>
+            <td data-label="context"><span class="score high">high</span> within the line; low across lines</td>
+            <td data-label="typing"><span class="score mid">medium</span> — line-level stability</td>
+            <td data-label="multiline"><span class="score high">high</span> — the line is the unit</td>
+            <td data-label="caret">medium — a short line leaves the marker near an edge</td>
+          </tr>
+          <tr>
+            <td data-label="treatment"><span class="matrix-name">04 Word/clause<span>readability</span></span></td>
+            <td data-label="context"><span class="score mid">medium</span> — word lengths change the split</td>
+            <td data-label="typing"><span class="score mid">medium</span> — stable words, drifting x</td>
+            <td data-label="multiline"><span class="score low">low</span> — newlines flatten to spaces</td>
+            <td data-label="caret">medium — the marker moves with the word budget</td>
+          </tr>
+          <tr>
+            <td data-label="treatment"><span class="matrix-name">05 Current sentence<span>semantic</span></span></td>
+            <td data-label="context"><span class="score high">high</span> — the sentence is the unit</td>
+            <td data-label="typing"><span class="score mid">medium</span> — stable inside a sentence, jumps at punctuation</td>
+            <td data-label="multiline"><span class="score high">high</span> — sentences can cross line breaks</td>
+            <td data-label="caret">medium — long sentences clip around the caret</td>
+          </tr>
+          <tr class="is-pick">
+            <td data-label="treatment"><span class="matrix-name">Recommended hybrid<span>01 + 03 + 04</span></span></td>
+            <td data-label="context"><span class="score high">high</span> — center, clamp at edges</td>
+            <td data-label="typing"><span class="score mid">medium-high</span> — center is steady enough</td>
+            <td data-label="multiline"><span class="score high">high</span> — line semantics when lines exist</td>
+            <td data-label="caret">high — one static tick plus a numeric readout</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Recommendation ------------------------------------------------------- -->
+  <section class="recommend" aria-labelledby="recommend-title">
+    <div class="recommend-head">
+      <div class="kicker"><span>recommendation</span></div>
+      <h2 id="recommend-title">Clamped center, current line when it exists, word-safe clips.</h2>
+      <p>
+        Take <b>01</b> as the default geometry, but clamp it at the edges so the start has no
+        leading ellipsis and the end is not half empty. Switch to <b>03</b> when the prompt has
+        logical lines. Apply <b>04</b> to every clip edge: snap to a whole word, and reach for a
+        clause end only when it fits. Keep <b>02</b> as an optional editing mode if the compact
+        bar ever becomes the place you type; today the bar is a rest state, so a stable writing
+        slot is the wrong default. <b>05</b> is the semantic alternative when punctuation is
+        reliable; <b>03</b> remains the choice for line-shaped prompts.
+      </p>
+    </div>
+    <div class="recommend-grid">
+      <div class="recommend-cell">
+        <h3>window rule</h3>
+        <p><b>Short prompt.</b> If the whole prompt plus the marker fits, render it unchanged: no ellipses, caret at its real position.</p>
+        <p><b>Single line.</b> Measure a window around the caret. Center it when there is clipped context on both sides; when the window reaches the start or end, use the free width on the other side. Clip only at grapheme and word boundaries.</p>
+        <p><b>Multiline.</b> Use the line containing the caret. Show <code>…</code> when previous or next lines exist, then apply the same center-and-clamp rule inside the line.</p>
+        <p><b>Caret read.</b> A 2 px accent tick with a soft halo, plus the numeric <code>caret 50% · 143 / 286</code> readout — or the page-level dot: a 3 px blue dot centered under the next character, falling back to the collapsed insertion point at the end of the line or prompt. The dot is absolutely positioned from the after-text range, so it adds no width or height; dot mode re-fits the line with the tick’s 4 px freed. No blink, no fake I-beam, no native tooltip.</p>
+      </div>
+      <div class="recommend-cell">
+        <h3>implementation implication</h3>
+        <ul>
+          <li><b>selectionStart</b> is the source of truth, but only while the full layer is focused. On collapse or blur, copy it to <code>lastCaretRef</code> before the compact layer becomes inert.</li>
+          <li><b>No known caret</b> after a restored draft: fall back to the end of the text, which is today's tail preview, until the first selection event arrives.</li>
+          <li><b>Clamp</b> to text length; map UTF-16 offsets to graphemes with <code>Intl.Segmenter</code> so a surrogate pair or emoji is never split.</li>
+          <li><b>Re-measure</b> on host resize, font readiness and queue-count changes because the preview host's width changes; cache grapheme widths and trim the actual candidate string.</li>
+          <li><b>Focus/blur</b> changes whether the caret is live, not the geometry. While unfocused, the marker is a last-known position, not a promise that the bar is editable.</li>
+          <li><b>Short text</b> needs no ellipsis logic: render it unchanged, keep the static marker, and skip the window entirely.</li>
+        </ul>
+        <pre class="algo"><b>// compact layer, on collapse</b>
+lastCaretRef.current = textarea.selectionStart
+// on expand: restore it, or place at end
+textarea.setSelectionRange(lastCaretRef.current, lastCaretRef.current)</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span><b>composer-cursor-preview.html</b> · 00 stack + five treatments · editable source · local only · no network, uploads or model calls</span>
+    <span>manifest / index entry: <b>brand/prototypes.js</b> · <b>brand/index.html</b></span>
+  </footer>
+</main>
+
+<!-- One shell, cloned into all five stages so geometry cannot drift. -------- -->
+<template id="composer-template">
+  <div class="composer-card" data-composer>
+    <div class="composer-mini">
+      <span class="context-status" role="img" aria-label="Context: 68,000 of 200,000 tokens used, 34 percent. Session idle.">
+        <svg class="context-ring" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+          <circle class="context-track" cx="9" cy="9" r="7.5" fill="none" stroke-width="1.5"/>
+          <circle class="context-progress" cx="9" cy="9" r="7.5" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="47.12" stroke-dashoffset="31.1" transform="rotate(-90 9 9)"/>
+        </svg>
+        <span class="context-dot" aria-hidden="true"></span>
+      </span>
+
+      <div class="preview-line" data-preview role="group" aria-label="Compact prompt preview">
+        <span class="pv-placeholder">Send a prompt to Claude…</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+(() => {
+  'use strict'
+
+  const SAMPLES = {
+    long: {
+      label: 'Long single line',
+      kind: 'single',
+      text: 'Rewrite the harvest notes summary so each row names the tree instead of always showing the count. Keep the 44 old trees, the picking order and the one-line totals exactly where they are. The 🧵 label never leaves the branch. Preserve whole names, never split a graft, and keep the table legible in row 480 without a single tree of horizontal drift.',
+    },
+    multi: {
+      label: 'Multiline',
+      kind: 'multi',
+      text: 'Audit the spring pruning plan against one shared orchard map.\nThe plan should follow the rows, not the order of the old notes.\nUse a short remark for the trees around it.\nKeep the 44 old trees listed and preserve the 🧵 label at every graft.\nReport the measured spacing in rows 14, 8 and 4.',
+    },
+    short: {
+      label: 'Short prompt',
+      kind: 'single',
+      text: 'Check the grafts.',
+    },
+  }
+
+  const MODE = {
+    center: { ratio: 0.5, label: 'Centered window' },
+    slot: { ratio: 0.34, label: 'Fixed caret slot' },
+    line: { ratio: 0.5, label: 'Current-line window' },
+    word: { ratio: 0.44, label: 'Word and clause window', clause: true },
+    sentence: { ratio: 0.5, label: 'Current sentence window' },
+  }
+
+  const BOUNDARY = /[\s,.;:!?…—–\-()[\]{}"/|]/
+  const WHITESPACE = /\s/
+  const CLAUSE = /[.;:!?—]/
+  const SENTENCE_STOP = /[.!?…]/
+  const MARKER_WIDTH = 4
+  const ELLIPSIS_MARGIN = 4
+  const WIDTH_SLACK = 3
+
+  const state = { sample: 'multi', fraction: 0.5, cursor: 'caret' }
+  const cards = []
+  let measureEl = null
+  let measureCache = new Map()
+  let frame = 0
+  let sourceInput = null
+
+  function segment(text) {
+    const graphemes = []
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+      for (const part of segmenter.segment(text)) {
+        graphemes.push(part.segment)
+      }
+      return graphemes
+    }
+    for (const ch of text) graphemes.push(ch)
+    return graphemes
+  }
+
+  function prepare(sample) {
+    if (sample.graphemes && sample.lines) return sample
+    sample.graphemes = segment(sample.text)
+    sample.lines = []
+    let start = 0
+    for (let i = 0; i < sample.graphemes.length; i += 1) {
+      if (sample.graphemes[i] === '\n') {
+        sample.lines.push({ start, end: i })
+        start = i + 1
+      }
+    }
+    sample.lines.push({ start, end: sample.graphemes.length })
+    return sample
+  }
+
+  function isMultiline(sample) {
+    return sample.lines.length > 1
+  }
+
+  /**
+   * Sentence ranges, cached on the prepared sample. Intl.Segmenter handles
+   * abbreviations and quotes; the fallback only splits after terminal stops.
+   * UTF-16 offsets map to grapheme indices so a slice never splits a grapheme.
+   */
+  function prepareSentences(sample) {
+    if (sample.sentences) return sample
+    prepare(sample)
+    const ranges = []
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      // Newlines are paragraph boundaries to Intl.Segmenter. Flatten them to
+      // spaces for segmentation only: each one is replaced one-for-one, so the
+      // UTF-16 offsets still map directly back to the real sample text and a
+      // sentence can cross a line break.
+      const segmentText = sample.text.replace(/[\r\n]/g, ' ')
+      const segmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' })
+      for (const part of segmenter.segment(segmentText)) {
+        if (!part.segment) continue
+        ranges.push({
+          startOffset: part.index,
+          endOffset: part.index + part.segment.length,
+        })
+      }
+    } else {
+      let start = 0
+      for (let i = 0; i < sample.text.length; i += 1) {
+        if (!SENTENCE_STOP.test(sample.text[i])) continue
+        let end = i + 1
+        while (end < sample.text.length && SENTENCE_STOP.test(sample.text[end])) end += 1
+        ranges.push({ startOffset: start, endOffset: end })
+        start = end
+        i = end - 1
+      }
+      if (start < sample.text.length) {
+        ranges.push({ startOffset: start, endOffset: sample.text.length })
+      }
+    }
+    sample.sentences = ranges.map((range) => ({
+      start: offsetToGrapheme(sample, range.startOffset),
+      end: offsetToGrapheme(sample, range.endOffset),
+    }))
+    return sample
+  }
+
+  /** UTF-16 offset -> grapheme boundary index, snapping to the nearest edge. */
+  function offsetToGrapheme(sample, offset) {
+    prepare(sample)
+    const target = Math.max(0, Math.min(sample.text.length, offset))
+    let acc = 0
+    for (let i = 0; i < sample.graphemes.length; i += 1) {
+      const next = acc + sample.graphemes[i].length
+      if (target <= acc) return i
+      if (target < next) return target - acc < next - target ? i : i + 1
+      acc = next
+    }
+    return sample.graphemes.length
+  }
+
+  /** Grapheme boundary index -> UTF-16 offset, never inside a grapheme. */
+  function graphemeToOffset(sample, caret) {
+    prepare(sample)
+    const limit = Math.max(0, Math.min(sample.graphemes.length, caret))
+    let offset = 0
+    for (let i = 0; i < limit; i += 1) offset += sample.graphemes[i].length
+    return offset
+  }
+
+  function caretIndex(sample) {
+    const total = sample.graphemes.length
+    return Math.max(0, Math.min(total, Math.round(state.fraction * total)))
+  }
+
+  function resetSampleText(sample, text) {
+    sample.text = text
+    delete sample.graphemes
+    delete sample.lines
+    delete sample.sentences
+    return prepare(sample)
+  }
+
+  function isBoundary(ch) {
+    return !ch || BOUNDARY.test(ch)
+  }
+
+  function measure(text) {
+    if (!measureEl) return 0
+    if (measureCache.has(text)) return measureCache.get(text)
+    measureEl.textContent = text
+    const width = measureEl.getBoundingClientRect().width
+    measureCache.set(text, width)
+    return width
+  }
+
+  function ellipsisWidth() {
+    return measure('…') + ELLIPSIS_MARGIN
+  }
+
+  function slice(g, start, end) {
+    return g.slice(start, end).join('')
+  }
+
+  /**
+   * Fit one logical line (or one flattened prompt) into the preview host.
+   * `forceLeft` / `forceRight` reserve a line-context ellipsis even when the
+   * current line starts at its own edge. All indices are grapheme indices.
+   */
+  function fitWindow(g, caret, width, options) {
+    const total = g.length
+    const safeCaret = Math.max(0, Math.min(total, caret))
+    const usable = Math.max(0, width - WIDTH_SLACK)
+    const ell = ellipsisWidth()
+    const forceLeft = Boolean(options.forceLeft)
+    const forceRight = Boolean(options.forceRight)
+    const ratio = options.ratio
+    const markerWidth = options.markerWidth ?? MARKER_WIDTH
+
+    if (!total) {
+      return {
+        before: '', after: '', start: 0, end: 0, left: forceLeft, right: forceRight,
+        beforeN: 0, afterN: 0, full: true,
+      }
+    }
+
+    const fullText = g.join('')
+    const fullWidth =
+      (forceLeft ? ell : 0) +
+      measure(fullText) +
+      markerWidth +
+      (forceRight ? ell : 0)
+
+    if (fullWidth <= usable) {
+      return {
+        before: slice(g, 0, safeCaret),
+        after: slice(g, safeCaret, total),
+        start: 0,
+        end: total,
+        left: forceLeft,
+        right: forceRight,
+        beforeN: safeCaret,
+        afterN: total - safeCaret,
+        full: true,
+      }
+    }
+
+    const potentialLeft = forceLeft || safeCaret > 0
+    const potentialRight = forceRight || safeCaret < total
+    const avail = Math.max(
+      0,
+      usable -
+        markerWidth -
+        (potentialLeft ? ell : 0) -
+        (potentialRight ? ell : 0),
+    )
+    const beforeBudget = avail * ratio
+    const afterBudget = avail * (1 - ratio)
+
+    let start = safeCaret
+    let used = 0
+    while (start > 0) {
+      const w = measure(g[start - 1])
+      if (used + w > beforeBudget) break
+      start -= 1
+      used += w
+    }
+
+    let end = safeCaret
+    used = 0
+    while (end < total) {
+      const w = measure(g[end])
+      if (used + w > afterBudget) break
+      end += 1
+      used += w
+    }
+
+    function build(s, e) {
+      const left = forceLeft || s > 0
+      const right = forceRight || e < total
+      const before = slice(g, s, safeCaret)
+      const after = slice(g, safeCaret, e)
+      return {
+        start: s,
+        end: e,
+        left,
+        right,
+        before,
+        after,
+        width:
+          (left ? ell : 0) +
+          measure(before) +
+          markerWidth +
+          measure(after) +
+          (right ? ell : 0),
+      }
+    }
+
+    let win = build(start, end)
+    let guard = 0
+    while (win.width > usable && guard < total + 4) {
+      guard += 1
+      const beforeSpace = safeCaret - start
+      const afterSpace = end - safeCaret
+      if (afterSpace > 0 && (afterSpace >= beforeSpace || beforeSpace === 0)) {
+        end -= 1
+      } else if (beforeSpace > 0) {
+        start += 1
+      } else if (afterSpace > 0) {
+        end -= 1
+      } else {
+        break
+      }
+      win = build(start, end)
+    }
+
+    function snapStart(s) {
+      if (s <= 0 || s >= safeCaret) return s
+      if (isBoundary(g[s - 1]) || isBoundary(g[s])) return s
+      let back = s
+      while (back > 0 && !isBoundary(g[back - 1])) back -= 1
+      const grown =
+        options.maxSnapGrowth == null
+          ? 0
+          : measure(slice(g, back, s))
+      if (
+        back < s &&
+        build(back, end).width <= usable &&
+        grown <= (options.maxSnapGrowth ?? Infinity)
+      ) {
+        return back
+      }
+      let fwd = s
+      while (fwd < safeCaret && !isBoundary(g[fwd])) fwd += 1
+      while (fwd < safeCaret && isBoundary(g[fwd])) fwd += 1
+      if (fwd > s && fwd < safeCaret) return fwd
+      return s
+    }
+
+    function snapEnd(e) {
+      if (e >= total || e <= safeCaret) return e
+      if (isBoundary(g[e]) || isBoundary(g[e - 1])) return e
+      let fwd = e
+      while (fwd < total && !isBoundary(g[fwd])) fwd += 1
+      if (fwd > e && build(start, fwd).width <= usable) return fwd
+      let back = e
+      while (back > safeCaret && !isBoundary(g[back - 1])) back -= 1
+      if (back > safeCaret && back < e) return back
+      return e
+    }
+
+    start = snapStart(start)
+    end = snapEnd(end)
+
+    // At an edge, use the free width on the other side instead of leaving it
+    // blank. Grow by whole words, never inside one.
+    if (start === 0 && end < total) {
+      let growGuard = 0
+      while (end < total && growGuard < total + 4) {
+        growGuard += 1
+        let next = end
+        while (next < total && isBoundary(g[next])) next += 1
+        while (next < total && !isBoundary(g[next])) next += 1
+        if (next < total) next += 1
+        if (next <= end) break
+        if (build(0, next).width <= usable) end = next
+        else break
+      }
+    } else if (end === total && start > 0 && options.growBeforeAtEnd !== false) {
+      let growGuard = 0
+      while (start > 0 && growGuard < total + 4) {
+        growGuard += 1
+        let prev = start
+        while (prev > 0 && isBoundary(g[prev - 1])) prev -= 1
+        while (prev > 0 && !isBoundary(g[prev - 1])) prev -= 1
+        if (prev >= start) break
+        if (build(prev, total).width <= usable) start = prev
+        else break
+      }
+    }
+
+    // The word treatment reaches for a nearby clause end when it still fits.
+    if (options.clause && end < total) {
+      let j = end
+      const limit = Math.min(total, end + 18)
+      while (j < limit && !CLAUSE.test(g[j])) j += 1
+      if (j < limit && CLAUSE.test(g[j]) && build(start, j + 1).width <= usable) {
+        end = j + 1
+      }
+    }
+
+    while (start < safeCaret && WHITESPACE.test(g[start])) start += 1
+    while (end > safeCaret && WHITESPACE.test(g[end - 1])) end -= 1
+
+    win = build(start, end)
+    if (win.width > usable) {
+      // Last resort: drop the trailing line-context ellipsis before clipping
+      // the text host. This only matters at pathological widths.
+      if (!forceRight && win.right) {
+        end = Math.min(end, total)
+      }
+    }
+
+    return {
+      before: win.before,
+      after: win.after,
+      start: win.start,
+      end: win.end,
+      left: win.left,
+      right: win.right,
+      beforeN: safeCaret - win.start,
+      afterN: win.end - safeCaret,
+      full: false,
+    }
+  }
+
+  function computeFlat(modeKey, sample, caret, width) {
+    const flat = sample.graphemes.map((g) =>
+      g === '\n' || g === '\r' || g === '\t' ? ' ' : g,
+    )
+    const options = {
+      ratio: MODE[modeKey].ratio,
+      clause: Boolean(MODE[modeKey].clause),
+      // The fixed-slot treatment deliberately leaves the right side empty at
+      // the end: that blank tail is the tradeoff this variant exists to show.
+      growBeforeAtEnd: modeKey !== 'slot',
+      // Keep the slot within 20px: a whole extra word may not pull the caret
+      // away from its fixed x. Other modes may trade x for a word edge.
+      maxSnapGrowth: modeKey === 'slot' ? 20 : null,
+      markerWidth: state.cursor === 'dot' ? 0 : MARKER_WIDTH,
+    }
+    const result = fitWindow(flat, caret, width, options)
+    return { ...result, lineIndex: 0, lineCount: 1 }
+  }
+
+  function computeLine(sample, caret, width) {
+    const lines = sample.lines
+    let index = 0
+    for (let i = 0; i < lines.length; i += 1) {
+      if (caret <= lines[i].end && caret >= lines[i].start) {
+        index = i
+        break
+      }
+      if (i === lines.length - 1) index = i
+    }
+    const line = lines[index]
+    const lineG = sample.graphemes.slice(line.start, line.end)
+    const local = Math.max(0, Math.min(lineG.length, caret - line.start))
+    const result = fitWindow(lineG, local, width, {
+      ratio: MODE.line.ratio,
+      forceLeft: index > 0,
+      forceRight: index < lines.length - 1,
+      markerWidth: state.cursor === 'dot' ? 0 : MARKER_WIDTH,
+    })
+    return { ...result, lineIndex: index, lineCount: lines.length }
+  }
+
+  /**
+   * The sentence window slices the sentence that contains the caret and fits
+   * that slice, so snapping never leaves the sentence. Ellipses for the
+   * neighboring sentences are forced whenever text exists on that side.
+   */
+  function computeSentence(sample, caret, width) {
+    prepareSentences(sample)
+    const sentences = sample.sentences
+    const markerWidth = state.cursor === 'dot' ? 0 : MARKER_WIDTH
+
+    if (!sentences.length) {
+      const empty = fitWindow([], 0, width, {
+        ratio: MODE.sentence.ratio,
+        markerWidth,
+      })
+      return {
+        ...empty,
+        lineIndex: 0,
+        lineCount: sample.lines.length,
+        sentenceIndex: 0,
+        sentenceCount: 0,
+        sentenceStart: 0,
+        sentenceEnd: 0,
+      }
+    }
+
+    // At a boundary the caret belongs to the sentence it just left.
+    let index = sentences.length - 1
+    for (let i = 0; i < sentences.length; i += 1) {
+      if (caret <= sentences[i].end) {
+        index = i
+        break
+      }
+    }
+
+    let lineIndex = 0
+    for (let i = 0; i < sample.lines.length; i += 1) {
+      if (caret <= sample.lines[i].end) {
+        lineIndex = i
+        break
+      }
+      if (i === sample.lines.length - 1) lineIndex = i
+    }
+
+    const range = sentences[index]
+    // A sentence can cross a line break; the preview is one line, so flatten
+    // newlines and tabs to spaces, then trim edge whitespace. The caret keeps
+    // its place inside the trimmed sentence.
+    const flatSentence = sample.graphemes
+      .slice(range.start, range.end)
+      .map((g) => (g === '\n' || g === '\r' || g === '\t' ? ' ' : g))
+    let lead = 0
+    while (lead < flatSentence.length && WHITESPACE.test(flatSentence[lead])) lead += 1
+    let trail = flatSentence.length
+    while (trail > lead && WHITESPACE.test(flatSentence[trail - 1])) trail -= 1
+    const sentenceG = trail > lead ? flatSentence.slice(lead, trail) : flatSentence
+    const local = Math.max(0, Math.min(sentenceG.length, caret - range.start - lead))
+    const result = fitWindow(sentenceG, local, width, {
+      ratio: MODE.sentence.ratio,
+      forceLeft: range.start > 0,
+      forceRight: range.end < sample.graphemes.length,
+      markerWidth,
+    })
+    return {
+      ...result,
+      lineIndex,
+      lineCount: sample.lines.length,
+      sentenceIndex: index,
+      sentenceCount: sentences.length,
+      sentenceStart: range.start,
+      sentenceEnd: range.end,
+    }
+  }
+
+  function windowFor(card, sample, caret, width) {
+    // The sentence and current-line treatments treat newlines as structure.
+    // The other three flatten the prompt to one string and window the caret.
+    if (card.mode === 'sentence') {
+      return computeSentence(sample, caret, width)
+    }
+    if (isMultiline(sample) && card.mode === 'line') {
+      return computeLine(sample, caret, width)
+    }
+    return computeFlat(card.mode, sample, caret, width)
+  }
+
+  function clipsLabel(result) {
+    if (Number.isInteger(result.sentenceIndex)) {
+      if (result.full) {
+        return result.sentenceCount > 1
+          ? 'sentence shown whole, neighboring sentences clipped'
+          : 'whole prompt fits'
+      }
+      if (result.left && result.right) return 'clipped inside the sentence'
+      if (result.left) return 'clipped before within the sentence'
+      if (result.right) return 'clipped after within the sentence'
+      return 'sentence fits whole'
+    }
+    if (result.left && result.right) return 'clipped before and after'
+    if (result.left) return 'clipped before'
+    if (result.right) return 'clipped after'
+    return 'whole prompt fits'
+  }
+
+  function readoutFor(card, sample, result) {
+    if (card.mode === 'sentence') {
+      if (!result.sentenceCount) return 'No sentence yet · the prompt is empty.'
+      const sentenceNo = result.sentenceIndex + 1
+      const prev = result.sentenceIndex > 0 ? 'prev' : 'first'
+      const next = result.sentenceIndex < result.sentenceCount - 1 ? 'next' : 'last'
+      const windowBit = `Sentence ${sentenceNo}/${result.sentenceCount} · ${prev} + ${next} sentence clues · ${result.beforeN} before / ${result.afterN} after in sentence.`
+      const clipped = clipsLabel(result)
+      return `${windowBit} ${clipped.charAt(0).toUpperCase()}${clipped.slice(1)}.`
+    }
+    if (isMultiline(sample) && card.mode === 'line') {
+      const lineNo = result.lineIndex + 1
+      const prev = result.lineIndex > 0 ? 'prev' : 'first'
+      const next = result.lineIndex < result.lineCount - 1 ? 'next' : 'last'
+      return `Line ${lineNo}/${result.lineCount} · ${prev} + ${next} line clues · ${result.beforeN} before / ${result.afterN} after in line.`
+    }
+    if (result.full) {
+      return `Whole prompt fits · ${result.beforeN} before / ${result.afterN} after · no ellipses.`
+    }
+    const windowText = [
+      result.left ? '… ' : '',
+      `${result.beforeN} graphemes before`,
+      ' / ',
+      `${result.afterN} after`,
+      result.right ? ' …' : '',
+    ].join('')
+    let modeBit = isMultiline(sample) ? 'Newlines flatten to spaces.' : 'Balanced split.'
+    if (card.mode === 'slot') {
+      modeBit =
+        result.end === sample.graphemes.length && result.start > 0
+          ? 'Slot target 34%; the empty right side stays blank.'
+          : 'Slot target 34%; holds once there is context before it.'
+    } else if (card.mode === 'word') {
+      modeBit = isMultiline(sample) ? 'Newlines flatten; word-safe edges.' : 'Word-safe edges.'
+    } else if (card.mode === 'line') {
+      modeBit = 'Single-line fallback; balanced split.'
+    } else if (result.start === 0 || result.end === sample.graphemes.length) {
+      modeBit = 'Centered until the edge; clamped to use the free width.'
+    }
+    return `${modeBit} ${windowText}. ${clipsLabel(result)}.`
+  }
+
+  function makeEllipsis(side) {
+    const span = document.createElement('span')
+    span.className = `pv-ell is-${side}`
+    span.setAttribute('aria-hidden', 'true')
+    span.textContent = '…'
+    return span
+  }
+
+  /**
+   * The dot is an overlay: it is measured from the rendered text and absolutely
+   * positioned inside the preview line, so it never adds width, height or
+   * scroll extent. With no character after the caret (end of prompt or visible
+   * line) it falls back to the collapsed insertion point.
+   */
+  function placeDot(preview, beforeNode, afterNode, leftEllipsisNode) {
+    const previewRect = preview.getBoundingClientRect()
+    let caretRect = null
+    let centerX = 0
+
+    if (afterNode) {
+      const first = segment(afterNode.data)[0]
+      if (first) {
+        const range = document.createRange()
+        range.setStart(afterNode, 0)
+        range.setEnd(afterNode, first.length)
+        const rect = range.getBoundingClientRect()
+        if (rect.width || rect.height) {
+          caretRect = rect
+          centerX = rect.left - previewRect.left + rect.width / 2
+        }
+      }
+    }
+
+    if (!caretRect) {
+      const anchor = beforeNode
+        ? { node: beforeNode, offset: beforeNode.length }
+        : leftEllipsisNode
+          ? { node: leftEllipsisNode, offset: leftEllipsisNode.length }
+          : null
+      if (anchor) {
+        const range = document.createRange()
+        range.setStart(anchor.node, anchor.offset)
+        range.collapse(true)
+        caretRect = range.getBoundingClientRect()
+        centerX = caretRect.left - previewRect.left
+      }
+    }
+
+    const left = Math.min(
+      Math.max(0, centerX - 1.5),
+      Math.max(0, previewRect.width - 3),
+    )
+    const top = caretRect
+      ? Math.min(
+          Math.max(0, caretRect.bottom - previewRect.top - 1),
+          Math.max(0, previewRect.height - 3),
+        )
+      : Math.max(0, previewRect.height - 5)
+
+    const dot = document.createElement('span')
+    dot.className = 'pv-dot'
+    dot.setAttribute('aria-hidden', 'true')
+    dot.style.left = `${left}px`
+    dot.style.top = `${top}px`
+    preview.append(dot)
+    return { left, top, width: 3, height: 3 }
+  }
+
+  function applyResult(card, sample, result, caret, percent) {
+    const preview = card.preview
+    preview.replaceChildren()
+    let dotBox = null
+
+    if (!sample.graphemes.length) {
+      const placeholder = document.createElement('span')
+      placeholder.className = 'pv-placeholder'
+      placeholder.textContent = 'Send a prompt to Claude…'
+      preview.append(placeholder)
+      preview.classList.add('is-placeholder')
+      preview.classList.remove('is-start', 'is-end')
+    } else {
+      preview.classList.remove('is-placeholder')
+      if (result.left) preview.append(makeEllipsis('left'))
+      const leftEllipsisNode = result.left ? preview.firstChild.firstChild : null
+      let beforeNode = null
+      if (result.before) {
+        beforeNode = document.createTextNode(result.before)
+        preview.append(beforeNode)
+      }
+      if (state.cursor === 'dot') {
+        let afterNode = null
+        if (result.after) {
+          afterNode = document.createTextNode(result.after)
+          preview.append(afterNode)
+        }
+        if (result.right) preview.append(makeEllipsis('right'))
+        dotBox = placeDot(preview, beforeNode, afterNode, leftEllipsisNode)
+      } else {
+        const marker = document.createElement('span')
+        marker.className = 'pv-caret'
+        marker.setAttribute('aria-hidden', 'true')
+        preview.append(marker)
+        if (result.after) preview.append(document.createTextNode(result.after))
+        if (result.right) preview.append(makeEllipsis('right'))
+      }
+      preview.classList.toggle('is-start', caret === 0)
+      preview.classList.toggle('is-end', caret === sample.graphemes.length)
+    }
+
+    preview.dataset.cursor = state.cursor
+    preview.dataset.caret = String(caret)
+    preview.dataset.total = String(sample.graphemes.length)
+    preview.dataset.start = String(result.start)
+    preview.dataset.end = String(result.end)
+    preview.dataset.left = String(result.left)
+    preview.dataset.right = String(result.right)
+    preview.dataset.full = String(result.full)
+    preview.dataset.before = result.before
+    preview.dataset.after = result.after
+    preview.dataset.mode = card.mode
+    preview.dataset.line = String(result.lineIndex)
+    if (Number.isInteger(result.sentenceIndex)) {
+      preview.dataset.sentenceIndex = String(result.sentenceIndex)
+      preview.dataset.sentenceCount = String(result.sentenceCount)
+      preview.dataset.sentenceStart = String(result.sentenceStart)
+      preview.dataset.sentenceEnd = String(result.sentenceEnd)
+    } else {
+      delete preview.dataset.sentenceIndex
+      delete preview.dataset.sentenceCount
+      delete preview.dataset.sentenceStart
+      delete preview.dataset.sentenceEnd
+    }
+
+    const mode = MODE[card.mode]
+    const cursorLabel =
+      state.cursor === 'dot'
+        ? 'Insertion dot under the next character'
+        : '2 px caret tick at the insertion point'
+    preview.setAttribute(
+      'aria-label',
+      `Compact prompt preview, ${mode.label}. Caret at ${percent} percent. ${cursorLabel}. ${clipsLabel(result)}. Full prompt available under Show full prompt.`,
+    )
+
+    if (card.readout) card.readout.textContent = readoutFor(card, sample, result)
+    if (card.badge) card.badge.textContent = `caret ${percent}%`
+    if (card.stageCaret) {
+      card.stageCaret.textContent = `caret ${percent}% · ${caret} / ${sample.graphemes.length}`
+    }
+    if (card.stageSize) {
+      card.stageSize.textContent = `${Math.round(card.root.getBoundingClientRect().width)} × 44 px`
+    }
+    if (card.stageRule && card.mode === 'sentence') {
+      if (result.sentenceCount) {
+        const prev = result.sentenceIndex > 0 ? 'prev' : 'first'
+        const next = result.sentenceIndex < result.sentenceCount - 1 ? 'next' : 'last'
+        card.stageRule.textContent = `sentence ${result.sentenceIndex + 1} / ${result.sentenceCount} · ${prev} + ${next} clues`
+      } else {
+        card.stageRule.textContent = 'no sentence yet'
+      }
+    }
+    if (card.stageRule && card.mode === 'line') {
+      if (sample.kind === 'multi') {
+        const prev = result.lineIndex > 0 ? 'prev' : 'first'
+        const next = result.lineIndex < result.lineCount - 1 ? 'next' : 'last'
+        card.stageRule.textContent = `line ${result.lineIndex + 1} / ${result.lineCount} · ${prev} + ${next}`
+      } else {
+        card.stageRule.textContent = result.full
+          ? 'single line · whole prompt fits'
+          : 'single line · clipped fallback'
+      }
+    }
+
+    // Expose the rendered state for validation only; no production surface uses it.
+    card.lastState = {
+      mode: card.mode,
+      sample: state.sample,
+      cursor: state.cursor,
+      caret,
+      total: sample.graphemes.length,
+      start: result.start,
+      end: result.end,
+      left: result.left,
+      right: result.right,
+      full: result.full,
+      lineIndex: result.lineIndex,
+      lineCount: result.lineCount,
+      sentenceIndex: result.sentenceIndex ?? null,
+      sentenceCount: result.sentenceCount ?? null,
+      sentenceStart: result.sentenceStart ?? null,
+      sentenceEnd: result.sentenceEnd ?? null,
+      beforeN: result.beforeN,
+      afterN: result.afterN,
+      before: result.before,
+      after: result.after,
+      dot: dotBox,
+    }
+  }
+
+  function renderAll() {
+    if (!cards.length) return
+    const sample = prepare(SAMPLES[state.sample])
+    const total = sample.graphemes.length
+    const caret = caretIndex(sample)
+    const percent = total ? Math.round((caret / total) * 100) : 0
+
+    for (const card of cards) {
+      const width = card.preview.clientWidth
+      if (!width) continue
+      const result = windowFor(card, sample, caret, width)
+      applyResult(card, sample, result, caret, percent)
+    }
+
+    const range = document.querySelector('.range')
+    if (range) {
+      range.value = String(Math.round(state.fraction * 1000))
+      range.style.setProperty('--fill', `${state.fraction * 100}%`)
+      range.setAttribute(
+        'aria-valuetext',
+        `${percent} percent, caret ${caret} of ${total} graphemes, ${sample.label}`,
+      )
+    }
+
+    const readout = document.querySelector('[data-caret-readout]')
+    if (readout) {
+      readout.textContent = `caret ${percent}% · grapheme ${caret} / ${total}`
+    }
+
+    const meta = document.querySelector('[data-source-meta]')
+    if (meta) {
+      const lineCount = sample.lines.length
+      const structure = total === 0 ? 'empty' : lineCount > 1 ? `${lineCount} lines` : 'single line'
+      meta.textContent = `${structure} · ${total} graphemes`
+    }
+
+    const sourceCaret = document.querySelector('[data-source-caret]')
+    if (sourceCaret) {
+      sourceCaret.textContent = `caret ${percent}% · grapheme ${caret} / ${total}`
+    }
+
+    syncEditor(sample, caret)
+
+    document.querySelectorAll('[data-caret]').forEach((button) => {
+      const value = Number(button.dataset.caret)
+      button.setAttribute('aria-pressed', String(Math.abs(value - state.fraction) < 0.005))
+    })
+  }
+
+  /**
+   * The textarea is the source. Never rewrite it or reset its selection while
+   * it is focused: the browser owns the caret in that direction. Otherwise the
+   * shared caret fraction moves the textarea selection to the same grapheme.
+   */
+  function syncEditor(sample, caret) {
+    if (!sourceInput) return
+    if (document.activeElement === sourceInput) return
+    if (sourceInput.value !== sample.text) sourceInput.value = sample.text
+    const offset = graphemeToOffset(sample, caret)
+    if (sourceInput.selectionStart !== offset || sourceInput.selectionEnd !== offset) {
+      sourceInput.setSelectionRange(offset, offset)
+    }
+  }
+
+  function syncFromEditor() {
+    if (!sourceInput || document.activeElement !== sourceInput) return
+    const sample = prepare(SAMPLES[state.sample])
+    const total = sample.graphemes.length
+    const caret = offsetToGrapheme(sample, sourceInput.selectionStart)
+    const fraction = total ? caret / total : 0
+    if (Math.abs(fraction - state.fraction) < 1e-9) return
+    state.fraction = fraction
+    renderAll()
+  }
+
+  function onEditorInput() {
+    if (!sourceInput) return
+    const sample = resetSampleText(SAMPLES[state.sample], sourceInput.value)
+    const total = sample.graphemes.length
+    const caret = offsetToGrapheme(sample, sourceInput.selectionStart)
+    state.fraction = total ? caret / total : 0
+    renderAll()
+  }
+
+  function scheduleRender() {
+    if (frame) return
+    frame = window.requestAnimationFrame(() => {
+      frame = 0
+      measureCache = new Map()
+      renderAll()
+    })
+  }
+
+  function setSample(key) {
+    if (!SAMPLES[key]) return
+    state.sample = key
+    document.querySelectorAll('[data-sample]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.sample === key))
+    })
+    if (sourceInput) {
+      sourceInput.value = prepare(SAMPLES[key]).text
+      sourceInput.scrollTop = 0
+    }
+    renderAll()
+  }
+
+  function setFraction(value) {
+    state.fraction = Math.max(0, Math.min(1, value))
+    renderAll()
+  }
+
+  function setCursor(mode) {
+    if (mode !== 'caret' && mode !== 'dot') return
+    const selection = sourceInput
+      ? {
+          start: sourceInput.selectionStart,
+          end: sourceInput.selectionEnd,
+          direction: sourceInput.selectionDirection,
+        }
+      : null
+    state.cursor = mode
+    document.querySelectorAll('button[data-cursor]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.cursor === mode))
+    })
+    renderAll()
+    // The cursor style is presentation only: never disturb the source editor.
+    if (
+      sourceInput &&
+      selection &&
+      (sourceInput.selectionStart !== selection.start ||
+        sourceInput.selectionEnd !== selection.end)
+    ) {
+      sourceInput.setSelectionRange(selection.start, selection.end, selection.direction)
+    }
+  }
+
+  function init() {
+    measureEl = document.createElement('span')
+    measureEl.className = 'pv-measure'
+    measureEl.setAttribute('aria-hidden', 'true')
+    measureEl.style.cssText =
+      'position:absolute;left:-10000px;top:0;visibility:hidden;white-space:pre;font:12.5px/19.375px ' +
+      'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+    document.body.append(measureEl)
+
+    const template = document.getElementById('composer-template')
+    document.querySelectorAll('[data-stage-slot]').forEach((slot) => {
+      slot.append(template.content.cloneNode(true))
+    })
+
+    document.querySelectorAll('.variant').forEach((variant) => {
+      if (variant.dataset.variant === 'all') {
+        variant.querySelectorAll('[data-stack-mode]').forEach((row) => {
+          const card = row.querySelector('.composer-card')
+          if (!card) return
+          cards.push({
+            mode: row.dataset.stackMode,
+            root: card,
+            preview: card.querySelector('[data-preview]'),
+            readout: null,
+            badge: null,
+            stageCaret: null,
+            stageNote: null,
+            stageSize: null,
+            stageRule: null,
+            lastState: null,
+          })
+        })
+        return
+      }
+      const card = variant.querySelector('.composer-card')
+      if (!card) return
+      cards.push({
+        mode: variant.dataset.variant,
+        root: card,
+        preview: card.querySelector('[data-preview]'),
+        readout: variant.querySelector('[data-readout]'),
+        badge: variant.querySelector('[data-caret-badge]'),
+        stageCaret: variant.querySelector('[data-stage-caret]'),
+        stageNote: variant.querySelector('[data-stage-note]'),
+        stageSize: variant.querySelector('[data-stage-size]'),
+        stageRule: variant.querySelector('[data-stage-rule]'),
+        lastState: null,
+      })
+    })
+
+    document.querySelectorAll('[data-caret]').forEach((button) => {
+      button.addEventListener('click', () => setFraction(Number(button.dataset.caret)))
+    })
+
+    const range = document.querySelector('.range')
+    if (range) {
+      range.addEventListener('input', () => setFraction(Number(range.value) / 1000))
+    }
+
+    document.querySelectorAll('[data-sample]').forEach((button) => {
+      button.addEventListener('click', () => setSample(button.dataset.sample))
+    })
+
+    document.querySelectorAll('button[data-cursor]').forEach((button) => {
+      button.addEventListener('click', () => setCursor(button.dataset.cursor))
+    })
+
+    sourceInput = document.querySelector('[data-source-input]')
+    if (sourceInput) {
+      sourceInput.value = prepare(SAMPLES[state.sample]).text
+      sourceInput.addEventListener('input', onEditorInput)
+      sourceInput.addEventListener('select', syncFromEditor)
+      sourceInput.addEventListener('click', syncFromEditor)
+      sourceInput.addEventListener('keyup', syncFromEditor)
+      document.addEventListener('selectionchange', () => {
+        if (document.activeElement === sourceInput) syncFromEditor()
+      })
+    }
+
+    renderAll()
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => scheduleRender()).catch(() => {})
+    }
+    window.addEventListener('resize', scheduleRender)
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => scheduleRender())
+      document.querySelectorAll('.stage, .stack-surface').forEach((stage) => observer.observe(stage))
+    }
+
+    // Validation hook: read-only state plus explicit setters. No production use.
+    window.__caretPreview = {
+      getState: () => ({
+        sample: state.sample,
+        fraction: state.fraction,
+        cursor: state.cursor,
+        editor: sourceInput
+          ? {
+              value: sourceInput.value,
+              selectionStart: sourceInput.selectionStart,
+              selectionEnd: sourceInput.selectionEnd,
+              focused: document.activeElement === sourceInput,
+            }
+          : null,
+        cards: cards.map((card) => card.lastState),
+        samples: Object.fromEntries(
+          Object.entries(SAMPLES).map(([key, sample]) => {
+            prepare(sample)
+            return [
+              key,
+              {
+                graphemes: sample.graphemes,
+                lines: sample.lines,
+                sentences: sample.sentences ?? null,
+                text: sample.text,
+              },
+            ]
+          }),
+        ),
+      }),
+      setFraction,
+      setSample,
+      setCursor,
+      setMode: () => {},
+    }
+  }
+
+  init()
+})()
+</script>
+</body>
+</html>

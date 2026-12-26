@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: breathing dot">
+  <style>
+    .p15-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: l15-breathe 1.8s ease-in-out infinite; animation-duration: calc(1.8s * var(--dur-mult, 1)); }
+    @keyframes l15-breathe {
+      0%, 100% { transform: scale(.82); opacity: .72; }
+      50% { transform: scale(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p15-dot { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle cx="16" cy="16" r="10.2" stroke="#8c9bac" stroke-opacity=".38" stroke-width="2.2"/>
+  <circle class="p15-dot" cx="16" cy="16" r="3.4" fill="#73b7ff"/>
+</svg>

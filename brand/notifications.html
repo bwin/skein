@@ -1,0 +1,2884 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein transient notification study: self-dismissing notices above the composer and at the top of the session pane. Five treatments, pausing countdowns, status and alert roles, overflow and local-only states.">
+<title>Skein / transient notices, five seats</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     Product palette is scoped to .app-surface / .mock below.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html {
+    color-scheme: light;
+    scrollbar-color: #c7beae transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    min-height: 100%;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 26px clamp(8px, 3vw, 40px) 56px;
+  }
+
+  /* Masthead ------------------------------------------------------------- */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Hero ----------------------------------------------------------------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
+    gap: clamp(24px, 3.4vw, 52px);
+    align-items: end;
+    padding: 30px 0 26px;
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker .k-sep { width: 26px; height: 1px; background: #c8ad82; }
+  .kicker .k-tag { color: var(--chrome-faint); letter-spacing: .12em; }
+  h1 {
+    margin: 15px 0 0;
+    max-width: 19ch;
+    font-size: clamp(34px, 4.4vw, 52px);
+    line-height: .98;
+    letter-spacing: -.04em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .h1-dim { color: var(--chrome-accent); }
+  .lede {
+    max-width: 78ch;
+    margin: 15px 0 0;
+    color: var(--chrome-muted);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px 15px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #b3aa9b; }
+
+  .spec {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { flex: 1; padding: 5px 11px 7px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.4 var(--mono);
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 0;
+    padding: 8px 11px 10px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 9.5px;
+    line-height: 1.5;
+  }
+  .spec-note b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Stage ---------------------------------------------------------------- */
+  .stage {
+    --stage-pad: clamp(4px, 1vw, 10px);
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+    scroll-margin-top: 14px;
+  }
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px 9px;
+    flex-wrap: wrap;
+    min-height: 40px;
+    padding: 6px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .stage-title { color: var(--chrome-ink-soft); letter-spacing: .12em; white-space: nowrap; }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-hint { color: var(--chrome-faint); letter-spacing: .04em; }
+  .stage-spacer { flex: 1; min-width: 8px; }
+  .stage-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-accent);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stage-btn:hover { background: var(--chrome-paper-deep); border-color: #a99e8c; color: var(--chrome-ink); }
+  .stage-btn:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .stage-state {
+    color: var(--chrome-accent);
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stage-canvas {
+    padding: var(--stage-pad);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    overflow: hidden;
+  }
+  .stage-feedback {
+    margin: 0;
+    min-height: 28px;
+    padding: 7px 11px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font: 8px/1.6 var(--mono);
+    letter-spacing: .03em;
+    overflow-wrap: anywhere;
+  }
+  .stage-feedback b { color: var(--chrome-accent); font-weight: 500; }
+
+  /* Live controls -------------------------------------------------------- */
+  .live-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px 16px;
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+    font-family: var(--mono);
+  }
+  .ctl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ctl-label {
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .seg {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #fbf8f1;
+    overflow: hidden;
+  }
+  .seg button {
+    appearance: none;
+    min-height: 22px;
+    padding: 0 7px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--chrome-paper-deep); color: var(--chrome-ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -2px 0 var(--chrome-accent);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -2px; }
+  .ctl-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ctl-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink-soft);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ctl-action:hover { border-color: var(--chrome-accent); color: var(--chrome-ink); }
+  .ctl-action--primary {
+    border-color: var(--chrome-accent);
+    background: var(--chrome-accent);
+    color: #f7f4ed;
+  }
+  .ctl-action--primary:hover { background: #1d4d73; color: #fff; }
+  .ctl-action:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .live-readout {
+    margin-left: 2px;
+    color: var(--chrome-faint);
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .live-readout b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten.
+     ========================================================================== */
+  .app-surface,
+  .mock {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-panel-2: #101721;
+    --app-line: #1d2833;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    color-scheme: dark;
+  }
+  .mock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1120px;
+    height: 620px;
+    min-width: 0;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .mock ::selection { background: #274763; color: var(--app-text); }
+  .mock :where(a, button, select, textarea, input, [tabindex]):focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: 1px;
+  }
+  .mock ::-webkit-scrollbar { width: 8px; height: 8px; }
+  .mock ::-webkit-scrollbar-track { background: transparent; }
+  .mock ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .mock ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  /* Shell header --------------------------------------------------------- */
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 14px 8px;
+    border-bottom: 1px solid var(--app-line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { flex: 1 1 280px; min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    margin-bottom: 2px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border: 1px solid #2b4a38;
+    border-radius: 2px;
+    background: #0b1a12;
+    color: var(--app-done);
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status-pill[data-tone="warn"] {
+    border-color: #4b3a20;
+    background: #1b1710;
+    color: var(--app-run);
+  }
+  .status-pill[data-tone="bad"] {
+    border-color: #4b282c;
+    background: #1b1113;
+    color: var(--app-fail);
+  }
+  .head-provider, .head-id {
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    color: var(--app-faint);
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    display: block;
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+    min-width: 0;
+    margin-top: 3px;
+    font: 8px/1.4 var(--mono);
+    color: var(--app-faint);
+  }
+  .head-cwd {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+    padding-top: 1px;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 1px; min-width: 34px; }
+  .stat-label {
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--app-faint);
+  }
+  .stat-value { font: 8.5px/1.2 var(--mono); color: #d2e1f0; }
+
+  /* Shell body / transcript ---------------------------------------------- */
+  .mock-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+  }
+  .mock-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .pane {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--app-bg);
+    outline: none;
+    scrollbar-color: #2b3745 transparent;
+    scrollbar-width: thin;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .6); }
+  .mock-thread {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 16px 18px;
+  }
+  .thread-cap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 11px;
+    font: 6.5px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .thread-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx { margin: 0 0 11px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--app-faint);
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx p {
+    margin: 0 0 6px;
+    color: var(--app-text-2);
+    font-size: 11.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx p b { color: #eaf3fc; font-weight: 550; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 10px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-note { color: #8c9bac !important; font: 9px/1.5 var(--mono) !important; }
+
+  /* Minimap -------------------------------------------------------------- */
+  .mock-minimap {
+    flex: 0 0 46px;
+    width: 46px;
+    min-width: 0;
+    display: flex;
+    padding: 7px 5px 6px 1px;
+    border: 0;
+    border-left: 1px solid #121a23;
+    background: #070a0d;
+    cursor: pointer;
+  }
+  .mock-minimap:hover { background: #090f15; }
+  .mock-minimap:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -2px; }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-block {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+    pointer-events: none;
+  }
+  .mm-block.is-user { left: auto; right: 4px; width: 72%; background: rgba(115, 183, 255, .32); }
+  .mm-block.is-assistant { width: 84%; background: rgba(229, 168, 75, .28); }
+  .mm-block.is-tool { left: 8px; right: 8px; background: rgba(89, 201, 139, .58); }
+  .mm-window {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 11px;
+    height: 46px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  /* Composer ------------------------------------------------------------- */
+  .composer-dock {
+    position: relative;
+    flex: none;
+    min-width: 0;
+    padding: 5px clamp(8px, 2.8vw, 20px) 8px;
+    border-top: 1px solid #16202a;
+    background:
+      radial-gradient(68% 58% at 50% 108%, rgba(115, 183, 255, .08), transparent 72%),
+      linear-gradient(to top, rgba(15, 24, 34, .72), rgba(8, 11, 15, 0) 70%);
+  }
+  .composer-inner {
+    position: relative;
+    width: min(760px, 100%);
+    min-width: 0;
+    margin: 0 auto;
+  }
+  .composer-card {
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #0b1015;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .18);
+  }
+  .composer-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 6px 8px;
+    resize: none;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #090e13;
+    color: var(--app-text);
+    font: 10.5px/1.5 var(--mono);
+    outline: none;
+  }
+  .composer-input::placeholder { color: #526373; }
+  .composer-input:focus-visible { border-color: var(--app-accent); }
+  .composer-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .context-status {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-right: 1px;
+    border-radius: 50%;
+    background: rgba(8, 12, 17, .55);
+    color: #627182;
+  }
+  .context-ring { display: block; overflow: visible; }
+  .context-track { stroke: #202933; }
+  .context-progress { stroke: var(--app-accent); }
+  .attach-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #2b3d4d;
+    border-radius: 3px;
+    background: #0d151d;
+    color: #a9cce9;
+  }
+  .attach-btn:hover { background: #111c26; border-color: #3e5c74; color: #d7ecff; }
+  .attach-btn svg { width: 11px; height: 11px; }
+  .attach-chips { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 150px;
+    height: 22px;
+    padding: 0 2px 0 6px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #0b1015;
+    color: var(--app-text-2);
+    font: 7.5px/1 var(--mono);
+  }
+  .chip-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+  }
+  .chip-x {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #627182;
+  }
+  .chip-x:hover { background: #1a1012; color: #ffb0b0; }
+  .chip-x svg { width: 7px; height: 7px; }
+  .tool-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #0b1116;
+    color: #aebdcc;
+    font: 7px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .tool-chip b { color: #627182; font-weight: 400; }
+  .composer-spacer { flex: 1; min-width: 4px; }
+  .composer-send {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    min-width: 52px;
+    padding: 0 9px;
+    border: 1px solid #a9d4ff;
+    border-radius: 3px;
+    background: #a9d4ff;
+    color: #07121e;
+    font: 700 7px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .composer-send:hover { background: #c4e3ff; border-color: #c4e3ff; }
+  .composer-send:focus-visible { outline: 1px solid var(--app-accent); outline-offset: 2px; }
+
+  /* Shell footer --------------------------------------------------------- */
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    padding: 0 12px;
+    border-top: 1px solid var(--app-line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 7px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #a9bccd; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-local { color: #526373; letter-spacing: .05em; }
+
+  /* ==========================================================================
+     TRANSIENT NOTICES
+     Overlay hosts only: no box in the shell's layout.
+     ========================================================================== */
+  .notif-host {
+    position: absolute;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .notif-host--composer {
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);
+  }
+  .notif-host--top {
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  .notif-host--banner { gap: 0; }
+  .notif-host--center {
+    align-items: center;
+    gap: 5px;
+    padding: 7px 8px 6px;
+  }
+  .notif-host--corner {
+    align-items: flex-end;
+    gap: 6px;
+    padding: 8px;
+  }
+  .notif-host > .notif { pointer-events: auto; }
+
+  .mock[data-placement="top"] .mock-thread { padding-top: 58px; }
+  .mock--room .mock-thread { padding-top: var(--room, 56px); }
+  .mock--mini.mock--room .mock-thread { padding-top: var(--room, 56px); }
+
+  .notif {
+    --tone: var(--app-accent);
+    --tone-line: #294a63;
+    --tone-ink: #a9cce9;
+    --tone-bg: rgba(115, 183, 255, .06);
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--tone-line);
+    background: #0b1219;
+    color: var(--app-text-2);
+    font-family: var(--sans);
+    font-size: 10px;
+    line-height: 1.35;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .34);
+    animation: notif-in .16s ease-out both;
+  }
+  .notif.tone-warning {
+    --tone: var(--app-run);
+    --tone-line: #4b3a20;
+    --tone-ink: #d5b27a;
+    --tone-bg: rgba(229, 168, 75, .06);
+  }
+  .notif.tone-error {
+    --tone: var(--app-fail);
+    --tone-line: #4b282c;
+    --tone-ink: #e3a0a0;
+    --tone-bg: rgba(240, 113, 113, .05);
+  }
+  .notif.tone-success {
+    --tone: var(--app-done);
+    --tone-line: #2b4a38;
+    --tone-ink: #8fd6ae;
+    --tone-bg: rgba(89, 201, 139, .05);
+  }
+  @keyframes notif-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  .notif.is-leaving {
+    animation: none;
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity .14s ease, transform .14s ease;
+    pointer-events: none;
+  }
+
+  .notif-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: var(--tone);
+  }
+  .notif-icon svg { display: block; width: 100%; height: 100%; }
+
+  .notif--whisper {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 30px;
+    padding: 0 4px 0 8px;
+    border-radius: 2px;
+    background:
+      linear-gradient(90deg, var(--tone-bg), rgba(10, 16, 22, .97) 46%),
+      #0b1117;
+  }
+  .notif--whisper .notif-message {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d6e3f1;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .notif--card {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 36px;
+    padding: 1px 4px 1px 9px;
+    border-left: 2px solid var(--tone);
+    border-radius: 2px;
+    background:
+      linear-gradient(90deg, var(--tone-bg), rgba(10, 16, 22, .97) 52%),
+      #0b1219;
+  }
+  .notif--card .notif-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .notif-kicker {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 6px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--tone-ink);
+    white-space: nowrap;
+  }
+  .notif--card .notif-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #dbe7f3;
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+
+  .notif--banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 8px 6px 12px;
+    border: 0;
+    border-left: 2px solid var(--tone);
+    border-bottom: 1px solid var(--tone-line);
+    border-radius: 0;
+    background:
+      linear-gradient(90deg, var(--tone-bg), rgba(9, 14, 19, .985) 46%),
+      #0a1015;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, .24);
+  }
+  .notif--banner .notif-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .notif--banner .notif-kicker {
+    gap: 6px;
+    color: var(--tone-ink);
+  }
+  .notif--banner .notif-title {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e8f1fa;
+    font-size: 10px;
+    line-height: 1.3;
+    font-weight: 560;
+  }
+  .notif--banner .notif-detail {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--app-muted);
+    font-size: 8.5px;
+    line-height: 1.35;
+  }
+
+  .notif--toast {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: min(430px, 100%);
+    min-width: 0;
+    min-height: 36px;
+    padding: 2px 4px 2px 9px;
+    border-radius: 3px;
+    background:
+      linear-gradient(90deg, var(--tone-bg), rgba(10, 16, 22, .97) 50%),
+      #0b1219;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .4);
+  }
+  .notif--corner { width: min(312px, 100%); }
+  .notif--toast .notif-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .notif--toast .notif-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e3edf7;
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+  .notif--toast .notif-detail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--app-muted);
+    font-size: 7.5px;
+    line-height: 1.35;
+  }
+
+  .notif-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .notif-state {
+    flex: none;
+    display: inline-block;
+    width: 34px;
+    min-width: 34px;
+    overflow: hidden;
+    text-align: right;
+    color: var(--tone);
+    font: 600 6.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .1s ease;
+  }
+  .notif.is-paused .notif-state,
+  .notif.is-held .notif-state { opacity: 1; }
+
+  .notif-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--tone-line);
+    border-radius: 2px;
+    background: var(--tone-bg);
+    color: var(--tone-ink);
+    font: 6px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .notif-action:hover { background: rgba(255, 255, 255, .05); color: #eef5fc; }
+  .notif-action svg { flex: none; width: 8px; height: 8px; }
+  .notif-dismiss {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--app-faint);
+  }
+  .notif-dismiss:hover { background: rgba(255, 255, 255, .06); color: var(--app-text); }
+  .notif-dismiss svg { width: 8px; height: 8px; }
+
+  .notif-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .035);
+    pointer-events: none;
+  }
+  .notif-progress i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--tone);
+    opacity: .55;
+    transform: scaleX(var(--notif-left, 1));
+    transform-origin: left center;
+  }
+  .notif.is-paused .notif-progress i,
+  .notif.is-held .notif-progress i {
+    opacity: .95;
+    background-image: repeating-linear-gradient(90deg, var(--tone) 0 3px, transparent 3px 5px);
+  }
+
+  .overflow-chip {
+    flex: none;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    height: 15px;
+    padding: 0 5px;
+    border: 1px solid #2a3947;
+    border-radius: 2px;
+    background: #0c1218;
+    color: #627182;
+    font: 6px/1 var(--mono);
+    letter-spacing: .05em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .notif-host--top .overflow-chip { align-self: flex-end; margin: 4px 8px 0 0; }
+  .notif-host--corner .overflow-chip { align-self: flex-end; }
+  .notif-host--banner .overflow-chip { background: rgba(8, 11, 15, .9); }
+
+  /* Variations ----------------------------------------------------------- */
+  .variations { margin-top: 32px; }
+  .section-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+    gap: 18px 32px;
+    align-items: end;
+    padding-top: 16px;
+    border-top: 1px solid var(--chrome-rule);
+  }
+  .section-kicker {
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .section-head h2 {
+    margin: 6px 0 0;
+    font-size: clamp(24px, 2.6vw, 32px);
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .section-copy {
+    margin: 0;
+    max-width: 56ch;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .section-copy b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .variation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .variation {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 12px 28px rgba(61, 51, 33, .06);
+  }
+  .var-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--chrome-rule);
+    min-width: 0;
+  }
+  .var-num {
+    flex: none;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    color: var(--chrome-accent);
+  }
+  .var-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--chrome-ink);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+  }
+  .var-seat {
+    flex: none;
+    margin-left: 1px;
+    color: var(--chrome-faint);
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .var-replay {
+    margin-left: auto;
+    flex: none;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-accent);
+    font: 7px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .var-replay:hover { background: var(--chrome-paper-deep); border-color: #a99e8c; color: var(--chrome-ink); }
+  .var-replay:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .var-shell-wrap {
+    padding: 9px;
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .6px, transparent .6px);
+    background-size: 16px 16px;
+    background-position: 4px 4px;
+  }
+  .mock--mini { height: 396px; max-width: none; }
+  .mock--mini .mock-head { padding: 7px 10px 7px; gap: 8px; }
+  .mock--mini .head-title { font-size: 12.5px; }
+  .mock--mini .head-sub { display: none; }
+  .mock--mini .head-stats { gap: 3px 8px; }
+  .mock--mini .head-stat { min-width: 28px; }
+  .mock--mini .head-kicker { margin-bottom: 1px; }
+  .mock--mini .head-provider { display: none; }
+  .mock--mini .mock-thread { padding: 9px 12px 13px; }
+  .mock--mini .tx { margin-bottom: 8px; }
+  .mock--mini .tx p { font-size: 10.5px; line-height: 1.55; }
+  .mock--mini .mock-thread .thread-cap { margin-bottom: 8px; }
+  .mock--mini .composer-dock { padding: 4px 10px 7px; }
+  .mock--mini .composer-card { padding: 6px; }
+  .mock--mini .composer-input { height: 34px; font-size: 9.5px; }
+  .mock--mini .composer-actions { margin-top: 5px; flex-wrap: nowrap; }
+  .mock--mini .composer-send { height: 22px; min-width: 46px; }
+  .mock--mini .context-status { width: 16px; height: 16px; }
+  .mock--mini .context-ring { width: 16px; height: 16px; }
+  .var-caption {
+    margin: 0;
+    padding: 8px 10px 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .var-caption b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .var-foot {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 5px 10px 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    font: 6.5px/1.4 var(--mono);
+    color: var(--chrome-faint);
+    letter-spacing: .03em;
+  }
+  .var-state { color: var(--chrome-accent); }
+  .var-dot { color: var(--chrome-rule-strong); }
+  .var-spacer { flex: 1; min-width: 4px; }
+  .var-hint { color: var(--chrome-faint); text-align: right; }
+
+  /* Notes ---------------------------------------------------------------- */
+  .study-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .note-card {
+    min-width: 0;
+    padding: 11px 12px 12px;
+    border: 1px solid var(--chrome-rule);
+    background: #f8f5ee;
+  }
+  .note-card h3 {
+    margin: 0 0 5px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .note-card p {
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .note-card p + p { margin-top: 5px; }
+  .note-card b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .note-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 7px;
+  }
+  .num {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 2px 5px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-faint);
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .num b { color: var(--chrome-accent); font-weight: 500; }
+
+  .recommend {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 14px;
+    padding: 13px 15px 14px;
+    border: 1px solid var(--chrome-rule);
+    border-left: 2px solid var(--chrome-accent);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .recommend-kicker {
+    color: var(--chrome-amber);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .recommend h2 {
+    margin: 5px 0 0;
+    color: var(--chrome-ink);
+    font-size: 17px;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    font-weight: 550;
+  }
+  .recommend-body { min-width: 0; }
+  .recommend-body p {
+    margin: 0;
+    max-width: 94ch;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .recommend-body p + p { margin-top: 6px; }
+  .recommend-body b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .recommend-body code { font-size: 10px; }
+
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+  }
+  .foot p { margin: 0; color: var(--chrome-faint); font: 8px/1.7 var(--mono); letter-spacing: .03em; }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (max-width: 1180px) {
+    .variation-grid { grid-template-columns: minmax(0, 1fr); }
+    .mock--mini { height: 420px; }
+  }
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: minmax(0, 1fr) 310px; gap: 28px; }
+    .study-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
+    .spec { max-width: 560px; }
+    .section-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .study-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mock { height: 600px; }
+    .mock--mini { height: 420px; }
+  }
+  @media (max-width: 720px) {
+    .page { padding-top: 18px; }
+    .hero { padding-top: 24px; }
+    h1 { font-size: clamp(30px, 8vw, 40px); }
+    .study-notes { grid-template-columns: minmax(0, 1fr); }
+    .recommend { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .stage-hint { display: none; }
+    .live-bar { gap: 7px 12px; }
+  }
+  @media (max-width: 600px) {
+    .page { padding-left: 8px; padding-right: 8px; }
+    .stage { --stage-pad: 4px; }
+    .stage-bar { padding: 5px 7px; gap: 5px 7px; font-size: 7px; }
+    .stage-title { letter-spacing: .06em; }
+    .stage-divider { display: none; }
+    .stage-btn { height: 20px; padding: 0 6px; font-size: 7px; }
+    .live-bar { padding: 6px 7px; gap: 6px 10px; }
+    .ctl-label { font-size: 6px; }
+    .seg button { min-height: 21px; padding: 0 5px; font-size: 7px; }
+    .ctl-action { height: 22px; padding: 0 6px; font-size: 7px; }
+    .live-readout { flex-basis: 100%; margin-left: 0; }
+    .mock { height: 580px; }
+    .mock-head {
+      flex-wrap: wrap;
+      padding: 8px 10px 7px;
+      gap: 5px 10px;
+    }
+    .head-main { flex: 1 1 200px; }
+    .head-stats {
+      flex: 1 1 100%;
+      justify-content: flex-start;
+      gap: 3px 9px;
+      padding-top: 2px;
+    }
+    .head-cwd { max-width: 154px; }
+    .mock-thread { padding-left: 11px; padding-right: 11px; }
+    .mock-minimap { flex-basis: 40px; width: 40px; }
+    .mock-foot { padding: 0 8px; }
+    .foot-local { display: none; }
+    .composer-dock { padding-left: 7px; padding-right: 7px; }
+    .composer-card { padding: 6px; }
+    .composer-input { height: 38px; font-size: 10px; }
+    .tool-chip--effort { display: none; }
+    .attach-chip { max-width: 122px; }
+    .notif--whisper { gap: 6px; padding-left: 7px; }
+    .notif--whisper .notif-message { font-size: 9.5px; }
+    .notif-state { width: 27px; min-width: 27px; font-size: 6px; }
+    .notif--whisper .act-label { display: none; }
+    .notif-action { padding: 0 5px; }
+    .notif--banner { gap: 7px; padding: 6px 5px 6px 9px; }
+    .notif--banner .notif-title { font-size: 9.5px; }
+    .notif--banner .notif-detail { font-size: 8px; }
+    .notif--toast { width: 100%; }
+    .notif-host--center { align-items: stretch; padding: 6px; }
+    .notif-host--corner { padding: 6px; }
+    .notif--corner { width: min(312px, 100%); }
+    .mock[data-placement="top"] .mock-thread { padding-top: 68px; }
+    .mock--room .mock-thread { padding-top: calc(var(--room, 56px) + 14px); }
+    .mock--mini.mock--room .mock-thread { padding-top: calc(var(--room, 56px) + 14px); }
+    .mock--mini { height: 430px; }
+    .mock--mini .composer-actions { flex-wrap: nowrap; }
+    .var-head { flex-wrap: wrap; }
+    .var-seat { display: none; }
+    .var-replay { margin-left: auto; }
+    .var-caption { font-size: 10px; }
+    .var-spacer { display: none; }
+    .var-hint { flex-basis: 100%; text-align: left; }
+  }
+  @media (max-width: 430px) {
+    .brand small { display: none; }
+    .top-nav { gap: 8px 10px; font-size: 7.5px; }
+    .lede { font-size: 12.5px; }
+    .hero-meta { font-size: 7px; }
+    .spec-head { font-size: 7.5px; }
+    .spec-row { font-size: 7.5px; }
+    .stage-title { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    .head-stats { gap: 3px 7px; }
+    .head-stat { min-width: 29px; }
+    .tx p { font-size: 11px; }
+    .var-title { font-size: 10.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+    .notif { animation: none !important; }
+    .notif.is-leaving { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="masthead-top">
+    <a class="brand" href="index.html" aria-label="Skein brand studies">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+      </svg>
+      <span>SKEIN</span>
+      <small>brand studies</small>
+    </a>
+    <nav class="top-nav" aria-label="Study links">
+      <a href="inline-attachments.html">Inline attachments <span class="arrow" aria-hidden="true">↗</span></a>
+      <a href="usage-limits.html">Usage limits <span class="arrow" aria-hidden="true">↗</span></a>
+      <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <div class="kicker">
+        <span>APP CHROME · TRANSIENT NOTICES</span>
+        <span class="k-sep" aria-hidden="true"></span>
+        <span class="k-tag">five seats · 2026-12-07</span>
+      </div>
+      <h1>A word,<br><span class="h1-dim">then gone.</span></h1>
+      <p class="lede">
+        Transient app messages have two jobs: say the thing, then get out of the way. These notices
+        sit <b>above the composer</b> or <b>under the session header</b> as overlays, never as rows
+        that push the prompt down. Each carries a thin countdown rule; hovering or focusing a notice
+        holds the timer and <b>says “paused”</b>. Info and success are polite statuses; warning and
+        error are assertive alerts. Nothing takes focus when it arrives.
+      </p>
+      <div class="hero-meta">
+        <span><b>5</b> treatments</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>4</b> message kinds</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>3</b> visible max · +N overflow</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>0</b> requests</span>
+      </div>
+    </div>
+
+    <aside class="spec" aria-label="Study specification">
+      <div class="spec-head"><span>study card</span><b>overlay only</b></div>
+      <div class="spec-body">
+        <dl class="spec-row"><dt>seats</dt><dd>above composer · top pane</dd></dl>
+        <dl class="spec-row"><dt>stack</dt><dd><b>3</b> visible · +N older</dd></dl>
+        <dl class="spec-row"><dt>timer</dt><dd>4s / 6s · thin rule</dd></dl>
+        <dl class="spec-row"><dt>hold</dt><dd>hover + focus</dd></dl>
+        <dl class="spec-row"><dt>dismiss</dt><dd>× · <kbd>Esc</kbd> inside</dd></dl>
+        <dl class="spec-row"><dt>roles</dt><dd>status / alert</dd></dl>
+        <dl class="spec-row"><dt>focus</dt><dd>never stolen</dd></dl>
+        <dl class="spec-row"><dt>motion</dt><dd>OS setting honoured</dd></dl>
+        <dl class="spec-row"><dt>network</dt><dd><b>none</b></dd></dl>
+      </div>
+      <p class="spec-note">
+        The top seat reserves a lane inside the transcript’s scroll content, so the banner covers
+        that lane instead of moving the pane, the composer or the header. Above the composer, the
+        host is absolutely anchored at the card’s top edge.
+      </p>
+    </aside>
+  </header>
+
+  <main>
+    <section class="stage" id="live-stage" aria-labelledby="live-stage-title">
+      <header class="stage-bar">
+        <span class="stage-title" id="live-stage-title">transient notices · live</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">local fixture · trigger, hover, focus, dismiss</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-live-count>0 active · max 3</span>
+      </header>
+
+      <div class="live-bar">
+        <div class="ctl-group" role="group" aria-label="Notification placement">
+          <span class="ctl-label">placement</span>
+          <div class="seg">
+            <button type="button" data-live-placement="composer" aria-pressed="true">above composer</button>
+            <button type="button" data-live-placement="top" aria-pressed="false">top of screen</button>
+          </div>
+        </div>
+        <div class="ctl-group" role="group" aria-label="Message type">
+          <span class="ctl-label">message</span>
+          <div class="seg">
+            <button type="button" data-live-type="duplicate" aria-pressed="true">duplicate</button>
+            <button type="button" data-live-type="warning" aria-pressed="false">warning</button>
+            <button type="button" data-live-type="error" aria-pressed="false">error</button>
+            <button type="button" data-live-type="success" aria-pressed="false">success</button>
+          </div>
+        </div>
+        <div class="ctl-group" role="group" aria-label="Auto-dismiss duration">
+          <span class="ctl-label">duration</span>
+          <div class="seg">
+            <button type="button" data-live-duration="4000" aria-pressed="true" aria-label="Auto-dismiss after 4 seconds">4s</button>
+            <button type="button" data-live-duration="6000" aria-pressed="false" aria-label="Auto-dismiss after 6 seconds">6s</button>
+          </div>
+        </div>
+        <div class="ctl-actions">
+          <button type="button" class="ctl-action ctl-action--primary" data-live-trigger aria-label="Trigger notification">trigger</button>
+          <button type="button" class="ctl-action" data-live-clear aria-label="Clear all notifications">clear all</button>
+          <button type="button" class="ctl-action" data-live-replay aria-label="Replay the last notification">replay</button>
+        </div>
+        <span class="live-readout" data-live-readout><b>0</b> active · 4s</span>
+      </div>
+
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock app-surface" id="live-mock" data-placement="composer" role="group" aria-label="Live Skein session with transient notifications">
+            <header class="mock-head">
+              <div class="head-main">
+                <div class="head-kicker">
+                  <span class="status-pill" data-live-status><i aria-hidden="true"></i><span data-live-status-text>live</span></span>
+                  <span class="head-provider">anthropic</span>
+                  <span class="head-id">ses_08f2</span>
+                </div>
+                <span class="head-title">Transient notices review</span>
+                <div class="head-sub">
+                  <span class="head-cwd">C:\work\orchard</span>
+                  <span class="head-dot" aria-hidden="true">·</span>
+                  <span>main</span>
+                  <span class="head-dot" aria-hidden="true">·</span>
+                  <span>opus 4.6</span>
+                </div>
+              </div>
+              <div class="head-stats" aria-label="Session stats">
+                <span class="head-stat"><span class="stat-label">turns</span><span class="stat-value">04</span></span>
+                <span class="head-stat"><span class="stat-label">msgs</span><span class="stat-value">09</span></span>
+                <span class="head-stat"><span class="stat-label">context</span><span class="stat-value">5%</span></span>
+                <span class="head-stat"><span class="stat-label">files</span><span class="stat-value" data-live-files>1/8</span></span>
+              </div>
+            </header>
+
+            <div class="mock-body">
+              <div class="mock-main">
+                <div class="mock-transcript">
+                  <div class="pane">
+                    <div class="notif-host notif-host--top notif-host--banner" data-live-host="top"></div>
+                    <div class="mock-scroll" id="live-transcript" tabindex="0" aria-label="Transcript">
+                      <div class="mock-thread">
+                        <div class="thread-cap"><span>transcript</span><span class="thread-rule" aria-hidden="true"></span><span>live fixture</span></div>
+                        <article class="tx tx-user">
+                          <div class="tx-role"><span>you</span><span class="tx-rule" aria-hidden="true"></span><span>09:41</span></div>
+                          <div class="tx-user-block">
+                            <p>Water the north rows tonight and put the frost note on the board. The south rows must not get any water today.</p>
+                          </div>
+                        </article>
+                        <article class="tx tx-agent">
+                          <div class="tx-role"><span>skein</span><span class="tx-rule" aria-hidden="true"></span><span>09:42</span></div>
+                          <p>The north rows are set for tonight and the frost note is on the board. Notices on this page can come and go: hover or focus one to hold the countdown; <b>Escape</b> closes it from inside.</p>
+                          <p class="tx-note">fixture · spool.jpg is local · nothing sent</p>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" class="mock-minimap" id="live-minimap" aria-label="Scroll the transcript to the newest output">
+                    <span class="mm-track" aria-hidden="true">
+                      <span class="mm-block is-user" style="top:12px;height:9px"></span>
+                      <span class="mm-block is-assistant" style="top:28px;height:20px"></span>
+                      <span class="mm-block is-tool" style="top:55px;height:4px"></span>
+                      <span class="mm-block is-assistant" style="top:66px;height:15px"></span>
+                      <span class="mm-block is-user" style="top:90px;height:7px"></span>
+                      <span class="mm-block is-assistant" style="top:104px;height:24px"></span>
+                      <span class="mm-window"></span>
+                    </span>
+                  </button>
+                </div>
+
+                <div class="composer-dock">
+                  <div class="composer-inner">
+                    <div class="notif-host notif-host--composer" data-live-host="composer"></div>
+                    <div class="composer-card" id="live-composer">
+                      <textarea class="composer-input" id="live-prompt" rows="2" spellcheck="false" placeholder="Ask about the notice layout… (local fixture)"></textarea>
+                      <div class="composer-actions">
+                        <span class="context-status" aria-hidden="true">
+                          <svg class="context-ring" viewBox="0 0 18 18" width="18" height="18" fill="none">
+                            <circle class="context-track" cx="9" cy="9" r="7" stroke-width="1.6"/>
+                            <circle class="context-progress" cx="9" cy="9" r="7" stroke-width="1.6" stroke-dasharray="43.98" stroke-dashoffset="41.8" transform="rotate(-90 9 9)"/>
+                          </svg>
+                        </span>
+                        <button type="button" class="attach-btn" data-live-attach aria-label="Attach spool.jpg (local fixture)">
+                          <svg viewBox="0 0 14 14" aria-hidden="true" fill="none">
+                            <path d="M8.2 3.6 3.7 8.1a2.1 2.1 0 0 0 3 3l4.2-4.2a3.1 3.1 0 0 0-4.4-4.4L2.2 6.8a4.2 4.2 0 0 0 5.9 5.9l3.6-3.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                          </svg>
+                        </button>
+                        <div class="attach-chips" data-live-chips></div>
+                        <span class="tool-chip"><b>model</b> opus 4.6</span>
+                        <span class="tool-chip tool-chip--effort"><b>effort</b> high</span>
+                        <span class="composer-spacer"></span>
+                        <button type="button" class="composer-send" data-live-send>send</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="mock-foot">
+              <span class="foot-fixture" data-live-foot>no notices · composer idle</span>
+              <span class="foot-dot" aria-hidden="true">·</span>
+              <span>3 visible max · older counted</span>
+              <span class="foot-spacer"></span>
+              <span class="foot-local">file:// · no network</span>
+            </footer>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage-feedback" id="live-feedback" aria-live="polite">
+        <b>No notices yet.</b> Pick a message and a seat, then trigger. Hover or focus a notice to
+        hold its countdown; dismiss with × or Escape from inside. The composer box is the stable
+        reference.
+      </p>
+    </section>
+
+    <section class="variations" aria-labelledby="variations-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">treatments</div>
+          <h2 id="variations-title">Five seats for a short message</h2>
+        </div>
+        <p class="section-copy">
+          Each specimen starts <b>held</b> so it stays readable. Replay starts the real 4s or 6s
+          lifecycle; hover or focus holds it and says so. Dismiss with the × or Escape from inside.
+          None of these hosts occupy a row in the shell.
+        </p>
+      </div>
+
+      <div class="variation-grid">
+        <article class="variation" data-variation="1" aria-label="Variation 1: composer whisper">
+          <header class="var-head">
+            <span class="var-num">01</span>
+            <h3 class="var-title">Composer whisper</h3>
+            <span class="var-seat">above composer · one line</span>
+            <button type="button" class="var-replay" data-var-replay="1" aria-label="Replay the composer whisper notice">replay</button>
+          </header>
+          <div class="var-shell-wrap"><div class="var-shell" data-var-shell="1"></div></div>
+          <p class="var-caption">One 30px strip anchored 6px above the card: severity icon, message, dismiss and a thin countdown. <b>No action</b> — the duplicate needs none. 4s.</p>
+          <div class="var-foot"><span class="var-state" data-var-status>specimen held</span><span class="var-dot" aria-hidden="true">·</span><span data-var-time>4s</span><span class="var-spacer"></span><span class="var-hint">replay runs the timer</span></div>
+        </article>
+
+        <article class="variation" data-variation="2" aria-label="Variation 2: composer card stack">
+          <header class="var-head">
+            <span class="var-num">02</span>
+            <h3 class="var-title">Composer card stack</h3>
+            <span class="var-seat">above composer · max 3</span>
+            <button type="button" class="var-replay" data-var-replay="2" aria-label="Replay the composer card stack">replay</button>
+          </header>
+          <div class="var-shell-wrap"><div class="var-shell" data-var-shell="2"></div></div>
+          <p class="var-caption">Four held notices, <b>three shown</b>, one counted above. The newest sits on the composer edge; each card keeps its severity border, action, dismiss and countdown. 6s.</p>
+          <div class="var-foot"><span class="var-state" data-var-status>specimen held</span><span class="var-dot" aria-hidden="true">·</span><span data-var-time>6s</span><span class="var-spacer"></span><span class="var-hint">replay runs the timer</span></div>
+        </article>
+
+        <article class="variation" data-variation="3" aria-label="Variation 3: top banner">
+          <header class="var-head">
+            <span class="var-num">03</span>
+            <h3 class="var-title">Top banner</h3>
+            <span class="var-seat">top pane · full width</span>
+            <button type="button" class="var-replay" data-var-replay="3" aria-label="Replay the top banner">replay</button>
+          </header>
+          <div class="var-shell-wrap"><div class="var-shell" data-var-shell="3"></div></div>
+          <p class="var-caption">Full-width under the header. The transcript reserves a lane; the banner overlays it, so the pane, header and composer stay put. Title, detail, review, dismiss, countdown. 6s.</p>
+          <div class="var-foot"><span class="var-state" data-var-status>specimen held</span><span class="var-dot" aria-hidden="true">·</span><span data-var-time>6s</span><span class="var-spacer"></span><span class="var-hint">replay runs the timer</span></div>
+        </article>
+
+        <article class="variation" data-variation="4" aria-label="Variation 4: top-center toast">
+          <header class="var-head">
+            <span class="var-num">04</span>
+            <h3 class="var-title">Top-center toast</h3>
+            <span class="var-seat">top pane · centered</span>
+            <button type="button" class="var-replay" data-var-replay="4" aria-label="Replay the top-center toast">replay</button>
+          </header>
+          <div class="var-shell-wrap"><div class="var-shell" data-var-shell="4"></div></div>
+          <p class="var-caption">A compact centered card below the header, stacking downward if more arrive. Success is a <b>polite</b> status with open and dismiss; no alert colour. 4s.</p>
+          <div class="var-foot"><span class="var-state" data-var-status>specimen held</span><span class="var-dot" aria-hidden="true">·</span><span data-var-time>4s</span><span class="var-spacer"></span><span class="var-hint">replay runs the timer</span></div>
+        </article>
+
+        <article class="variation" data-variation="5" aria-label="Variation 5: top-right toast stack">
+          <header class="var-head">
+            <span class="var-num">05</span>
+            <h3 class="var-title">Top-right toast stack</h3>
+            <span class="var-seat">top pane · newest first</span>
+            <button type="button" class="var-replay" data-var-replay="5" aria-label="Replay the top-right toast stack">replay</button>
+          </header>
+          <div class="var-shell-wrap"><div class="var-shell" data-var-shell="5"></div></div>
+          <p class="var-caption">Conventional corner stack, newest first, compact actions inside each card. The rate-limit notice leads; the restored draft sits below. 6s.</p>
+          <div class="var-foot"><span class="var-state" data-var-status>specimen held</span><span class="var-dot" aria-hidden="true">·</span><span data-var-time>6s</span><span class="var-spacer"></span><span class="var-hint">replay runs the timer</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="study-notes" aria-label="What the study tests">
+      <article class="note-card">
+        <h3>01 · overlay, not a row</h3>
+        <p>The live host is absolutely anchored to the composer's top edge; the top host lives in the
+          transcript pane. The top seat reserves a lane inside the scroll content, so the banner has
+          an anchor and still does not push the pane. The shell's reference box does not change when
+          a notice arrives or leaves.</p>
+        <div class="note-nums">
+          <span class="num"><b>3</b> visible</span>
+          <span class="num"><b>+N</b> older</span>
+          <span class="num"><b>0</b> px composer move</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>02 · time you can see</h3>
+        <p>The rule is the timer: it starts full and drains left to right. Hover or focus the notice
+          and it freezes, while a reserved <b>paused</b> slot appears in place. Leaving or blurring
+          resumes from the same point. Specimens start held rather than paused, so the study stays
+          readable.</p>
+        <div class="note-nums">
+          <span class="num"><b>4s</b> / <b>6s</b></span>
+          <span class="num"><b>hover</b> + <b>focus</b></span>
+          <span class="num"><b>no</b> percentage</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>03 · roles and keys</h3>
+        <p>Duplicate and success are <code>role="status"</code> with <code>aria-live="polite"</code>.
+          Warning, error and the rate limit are <code>role="alert"</code> with
+          <code>aria-live="assertive"</code>. Arrival never calls focus. The × is named after its
+          message; Escape closes the notice only when focus is inside it.</p>
+        <div class="note-nums">
+          <span class="num"><b>status</b></span>
+          <span class="num"><b>alert</b></span>
+          <span class="num"><b>Esc</b> inside</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="recommend" aria-labelledby="recommend-title">
+      <div class="recommend-kicker">recommendation</div>
+      <div>
+        <h2 id="recommend-title">Keep actions close to the draft.</h2>
+        <div class="recommend-body">
+          <p>
+            Use the <b>composer whisper</b> for quiet duplicates and successes; use the <b>card
+            stack</b> when a notice needs retry or open and there may be more than one. Reserve the
+            <b>top banner</b> for session-wide warnings like an attachment limit, with a real
+            reserved lane. Top-center is the gentlest top-of-pane seat; top-right is conventional
+            but the first to crowd a narrow shell. In all five, the countdown is the only time
+            signal and the composer never moves.
+          </p>
+          <p>
+            Dismiss is never the only affordance when a retry exists. Info and success stay polite;
+            warning and error remain alerts. A held or paused notice still shows its reason in the
+            same reserved slot, so nothing shifts under the pointer.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>transient notices · five seats · <b>2026-12-07</b> · local study · no requests · no storage</p>
+    <p>above composer / top pane · 4s / 6s · <b>3</b> visible · <b>+N</b> older</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------------ data */
+  const MESSAGES = {
+    duplicate: {
+      text: "spool.jpg was already attached",
+      title: "File already attached",
+      detail: "The file is already in this turn’s tray.",
+      tone: "info",
+      role: "status",
+      label: "Info",
+      action: null,
+    },
+    warning: {
+      text: "Attachment limit reached — 8 files max",
+      title: "Attachment limit reached",
+      detail: "8 files max — remove one to attach another.",
+      tone: "warning",
+      role: "alert",
+      label: "Warning",
+      action: "review",
+      actionLabel: "review",
+      actionName: "Review attached files",
+    },
+    error: {
+      text: "Couldn't send — the connection dropped",
+      title: "Couldn't send",
+      detail: "The connection dropped. The draft is still in the composer.",
+      tone: "error",
+      role: "alert",
+      label: "Error",
+      action: "retry",
+      actionLabel: "retry",
+      actionName: "Retry sending",
+    },
+    success: {
+      text: "Draft restored",
+      title: "Draft restored",
+      detail: "The unsent prompt is back in the composer.",
+      tone: "success",
+      role: "status",
+      label: "Success",
+      action: "open",
+      actionLabel: "open",
+      actionName: "Open restored draft",
+    },
+    limit: {
+      text: "Rate limited — retrying in 8s (2/5)",
+      title: "Rate limited",
+      detail: "Retrying in 8s (2/5). The turn is still alive.",
+      tone: "warning",
+      role: "alert",
+      label: "Limit",
+      action: "retry",
+      actionLabel: "retry",
+      actionName: "Retry the turn",
+    },
+  };
+
+  const ICONS = {
+    info: '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1.8" y="1.8" width="7.2" height="7.2" rx="1.3" stroke="currentColor" stroke-width="1.15"/><rect x="5" y="5" width="7.2" height="7.2" rx="1.3" stroke="currentColor" stroke-width="1.15" opacity=".65"/></svg>',
+    warning: '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.7 12.6 11.9H1.4L7 1.7Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path d="M7 5.1v2.6M7 9.9v.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    error: '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.15"/><path d="m5 5 4 4M9 5l-4 4" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+    success: '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.15"/><path d="m4.2 7.1 1.9 1.9 3.7-4.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    limit: '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.15"/><path d="M7 3.9v3.3l2.2 1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    close: '<svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2.2 2.2 5.6 5.6M7.8 2.2 2.2 7.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+    retry: '<svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M8.3 4.4A3.4 3.4 0 1 0 8 6.9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M8.5 1.9v2.7H5.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    open: '<svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M3 7 7.1 2.9M4.3 2.7h3v3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    review: '<svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.8 2.4h6.4M1.8 5h6.4M1.8 7.6h4.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+    remove: '<svg viewBox="0 0 8 8" fill="none" aria-hidden="true"><path d="m1.5 1.5 5 5M6.5 1.5l-5 5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+  };
+
+  const toneIcon = (tone) => ICONS[tone === "limit" ? "limit" : tone] || ICONS.info;
+
+  /* ------------------------------------------------------------ page refs */
+  const liveMock = document.getElementById("live-mock");
+  const liveHosts = {
+    composer: liveMock.querySelector('[data-live-host="composer"]'),
+    top: liveMock.querySelector('[data-live-host="top"]'),
+  };
+  const liveTranscript = document.getElementById("live-transcript");
+  const liveComposer = document.getElementById("live-composer");
+  const livePrompt = document.getElementById("live-prompt");
+  const liveAttach = liveMock.querySelector("[data-live-attach]");
+  const liveChips = liveMock.querySelector("[data-live-chips]");
+  const liveSend = liveMock.querySelector("[data-live-send]");
+  const liveFiles = liveMock.querySelector("[data-live-files]");
+  const liveFoot = liveMock.querySelector("[data-live-foot]");
+  const liveStatus = liveMock.querySelector("[data-live-status]");
+  const liveStatusText = liveMock.querySelector("[data-live-status-text]");
+  const liveTrigger = document.querySelector("[data-live-trigger]");
+  const liveClear = document.querySelector("[data-live-clear]");
+  const liveReplay = document.querySelector("[data-live-replay]");
+  const liveFeedback = document.getElementById("live-feedback");
+  const liveCount = document.querySelector("[data-live-count]");
+  const liveReadout = document.querySelector("[data-live-readout]");
+
+  const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const prefersReduced = () => reduceQuery.matches;
+
+  /* --------------------------------------------------------------- helpers */
+  const allGroups = [];
+  const notifByEl = new WeakMap();
+  let rafId = 0;
+  let lastFrame = 0;
+  let liveStatusTimer = 0;
+  let attached = true;
+
+  function fmtSeconds(ms) {
+    return (ms / 1000).toFixed(0) + "s";
+  }
+
+  function setFeedback(text) {
+    if (liveFeedback) liveFeedback.textContent = text;
+  }
+
+  function createOverflowChip() {
+    const chip = document.createElement("span");
+    chip.className = "overflow-chip";
+    return chip;
+  }
+
+  function countVisible(group) {
+    const items = group.items;
+    if (items.length <= group.maxVisible) return items.length;
+    return group.maxVisible;
+  }
+
+  function updateStack(group) {
+    const host = group.host();
+    if (!host) return;
+
+    const items = group.items.filter((item) => !item.removed);
+    let visible = items.slice(-group.maxVisible);
+    const focused = items.find((item) => item.el.contains(document.activeElement));
+    if (focused && !visible.includes(focused)) visible = visible.concat(focused);
+
+    for (const item of items) {
+      const show = visible.includes(item);
+      item.el.hidden = !show;
+      if (!show) {
+        item.el.style.order = "";
+        continue;
+      }
+      if (group.orient === "newest-first") {
+        const idx = visible.indexOf(item);
+        item.el.style.order = String(visible.length - 1 - idx);
+      } else {
+        item.el.style.order = "";
+      }
+    }
+
+    const hiddenCount = items.length - visible.length;
+    let chip = group.overflowEl;
+    if (hiddenCount > 0) {
+      if (!chip) {
+        chip = createOverflowChip();
+        group.overflowEl = chip;
+      }
+      if (chip.parentNode !== host) host.appendChild(chip);
+      chip.hidden = false;
+      chip.textContent = "+" + hiddenCount + " older";
+      chip.style.order = group.orient === "newest-first" ? "9999" : "-9999";
+    } else if (chip) {
+      chip.hidden = true;
+    }
+  }
+
+  function updateLiveMeta() {
+    const n = live.items.length;
+    const shown = countVisible(live);
+    const label = n === 0 ? "0 active · max 3" : n + " active · " + shown + " shown";
+    if (liveCount) liveCount.textContent = label;
+    if (liveReadout) {
+      liveReadout.innerHTML = "<b>" + n + "</b> active · " + fmtSeconds(live.duration);
+    }
+    if (liveFoot) {
+      liveFoot.textContent = n
+        ? n + " notice" + (n === 1 ? "" : "s") + " · " + (live.placement === "top" ? "top pane" : "above composer")
+        : "no notices · composer idle";
+    }
+  }
+
+  function updateVariationMeta(group) {
+    if (!group.statusEl) return;
+    const n = group.items.length;
+    if (n === 0) {
+      group.statusEl.textContent = "dismissed · replay to restore";
+      return;
+    }
+    if (group.items.some((item) => item.held)) {
+      group.statusEl.textContent = "specimen held";
+      return;
+    }
+    group.statusEl.textContent = "running · " + fmtSeconds(group.duration);
+  }
+
+  function updateGroupMeta(group) {
+    if (group.kind === "variation") updateVariationMeta(group);
+  }
+
+  function syncPause(item) {
+    if (item.removed) return;
+    const wasPaused = item.paused;
+    item.paused = !item.held && (item.pointer || item.focus);
+    item.el.classList.toggle("is-paused", item.paused);
+    item.el.classList.toggle("is-held", item.held);
+    const stateEl = item.el.querySelector(".notif-state");
+    if (stateEl) stateEl.textContent = item.held ? "held" : item.paused ? "paused" : "";
+    item.el.dataset.state = item.held ? "held" : item.paused ? "paused" : "running";
+    if (wasPaused && !item.paused) ensureLoop();
+    if (item.held) updateGroupMeta(item.group);
+  }
+
+  function setProgress(item) {
+    const ratio = Math.max(0, Math.min(1, item.remaining / item.duration));
+    item.el.style.setProperty("--notif-left", String(ratio));
+  }
+
+  function tick(now) {
+    rafId = 0;
+    const dt = lastFrame ? Math.min(now - lastFrame, 100) : 16;
+    lastFrame = now;
+    let active = false;
+
+    for (const group of allGroups) {
+      for (const item of [...group.items]) {
+        if (item.removed) continue;
+        if (item.held || item.paused) continue;
+        item.remaining -= dt;
+        if (item.remaining <= 0) {
+          item.remaining = 0;
+          setProgress(item);
+          removeItem(item, { moveFocus: true });
+        } else {
+          setProgress(item);
+          active = true;
+        }
+      }
+    }
+
+    if (active) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      lastFrame = 0;
+    }
+  }
+
+  function ensureLoop() {
+    if (rafId) return;
+    lastFrame = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function notifMarkup(msg, shape) {
+    const state = '<span class="notif-state" aria-hidden="true"></span>';
+    const dismiss =
+      '<button class="notif-dismiss" type="button" data-notif-dismiss aria-label="Dismiss notification: ' +
+      msg.text.replace(/"/g, "&quot;") +
+      '">' +
+      ICONS.close +
+      "</button>";
+    const action = msg.action
+      ? '<button class="notif-action" type="button" data-notif-action="' +
+        msg.action +
+        '" aria-label="' +
+        msg.actionName +
+        '">' +
+        ICONS[msg.action] +
+        '<span class="act-label">' +
+        msg.actionLabel +
+        "</span></button>"
+      : "";
+
+    if (shape === "banner") {
+      return (
+        '<span class="notif-icon" aria-hidden="true">' +
+        toneIcon(msg.tone) +
+        "</span>" +
+        '<div class="notif-copy">' +
+        '<span class="notif-kicker">' +
+        msg.label +
+        " " +
+        state +
+        "</span>" +
+        '<span class="notif-title">' +
+        msg.title +
+        "</span>" +
+        '<span class="notif-detail">' +
+        msg.detail +
+        "</span>" +
+        "</div>" +
+        '<div class="notif-actions">' +
+        action +
+        dismiss +
+        "</div>" +
+        '<span class="notif-progress" aria-hidden="true"><i></i></span>'
+      );
+    }
+
+    if (shape === "whisper") {
+      return (
+        '<span class="notif-icon" aria-hidden="true">' +
+        toneIcon(msg.tone) +
+        "</span>" +
+        '<span class="notif-message"><span class="sr-only">' +
+        msg.label +
+        ": </span>" +
+        msg.text +
+        "</span>" +
+        state +
+        action +
+        dismiss +
+        '<span class="notif-progress" aria-hidden="true"><i></i></span>'
+      );
+    }
+
+    if (shape === "card") {
+      return (
+        '<span class="notif-icon" aria-hidden="true">' +
+        toneIcon(msg.tone) +
+        "</span>" +
+        '<div class="notif-copy">' +
+        '<span class="notif-kicker">' +
+        msg.label +
+        "</span>" +
+        '<span class="notif-title">' +
+        msg.text +
+        "</span>" +
+        "</div>" +
+        state +
+        action +
+        dismiss +
+        '<span class="notif-progress" aria-hidden="true"><i></i></span>'
+      );
+    }
+
+    return (
+      '<span class="notif-icon" aria-hidden="true">' +
+      toneIcon(msg.tone) +
+      "</span>" +
+      '<div class="notif-copy">' +
+      '<span class="notif-title">' +
+      msg.text +
+      "</span>" +
+      (shape === "corner" ? '<span class="notif-detail">' + msg.detail + "</span>" : "") +
+      "</div>" +
+      state +
+      action +
+      dismiss +
+      '<span class="notif-progress" aria-hidden="true"><i></i></span>'
+    );
+  }
+
+  function bindHost(group, host) {
+    if (!host || host.dataset.bound === "1") return;
+    host.dataset.bound = "1";
+
+    host.addEventListener("click", (event) => {
+      const notifEl = event.target.closest("[data-notif]");
+      if (!notifEl) return;
+      const item = notifByEl.get(notifEl);
+      if (!item || item.removed) return;
+
+      const dismiss = event.target.closest("[data-notif-dismiss]");
+      if (dismiss) {
+        removeItem(item, { moveFocus: true });
+        return;
+      }
+
+      const actionBtn = event.target.closest("[data-notif-action]");
+      if (actionBtn) {
+        group.onAction(actionBtn.dataset.notifAction, item);
+      }
+    });
+
+    host.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const notifEl = event.target.closest("[data-notif]");
+      if (!notifEl) return;
+      const item = notifByEl.get(notifEl);
+      if (!item || item.removed) return;
+      event.preventDefault();
+      removeItem(item, { moveFocus: true });
+    });
+  }
+
+  function makeNotification(group, key, options = {}) {
+    const msg = MESSAGES[key];
+    if (!msg) return null;
+    const shape = options.shape || group.shape;
+    const held = Boolean(options.held);
+    const el = document.createElement("div");
+
+    const shapeClass = shape === "corner" ? "notif--toast notif--corner" : "notif--" + shape;
+    el.className = "notif " + shapeClass + " tone-" + msg.tone;
+    el.dataset.notif = "";
+    el.dataset.tone = msg.tone;
+    el.dataset.role = msg.role;
+    el.dataset.state = held ? "held" : "running";
+    el.setAttribute("role", msg.role);
+    el.setAttribute("aria-live", msg.role === "alert" ? "assertive" : "polite");
+    el.setAttribute("aria-atomic", "true");
+    el.innerHTML = notifMarkup(msg, shape);
+
+    const item = {
+      group,
+      key,
+      msg,
+      shape,
+      el,
+      duration: options.duration || group.duration || 4000,
+      remaining: options.duration || group.duration || 4000,
+      held,
+      pointer: false,
+      focus: false,
+      paused: false,
+      removed: false,
+      seq: group.seq++,
+    };
+
+    el._notifItem = item;
+    notifByEl.set(el, item);
+    setProgress(item);
+
+    el.addEventListener("pointerenter", () => {
+      item.pointer = true;
+      syncPause(item);
+    });
+    el.addEventListener("pointerleave", () => {
+      item.pointer = false;
+      syncPause(item);
+    });
+    el.addEventListener("focusin", () => {
+      item.focus = true;
+      syncPause(item);
+    });
+    el.addEventListener("focusout", (event) => {
+      if (!el.contains(event.relatedTarget)) {
+        item.focus = false;
+        syncPause(item);
+      }
+    });
+
+    const host = group.host();
+    host.appendChild(el);
+    group.items.push(item);
+    bindHost(group, host);
+    syncPause(item);
+    updateStack(group);
+    if (group.kind === "variation") updateVariationMeta(group);
+    updateLiveMeta();
+    if (!held) ensureLoop();
+    return item;
+  }
+
+  function removeItem(item, options = {}) {
+    if (!item || item.removed) return;
+    const group = item.group;
+    const moveFocus = options.moveFocus !== false;
+    const keepStatus = Boolean(options.keepStatus);
+    const instant = Boolean(options.instant) || prefersReduced();
+    const hadFocus = item.el.contains(document.activeElement);
+
+    item.removed = true;
+    const idx = group.items.indexOf(item);
+    if (idx >= 0) group.items.splice(idx, 1);
+
+    item.el.classList.add("is-leaving");
+    item.el.style.pointerEvents = "none";
+
+    const finish = () => {
+      if (item.el.parentNode) item.el.remove();
+      updateStack(group);
+      if (!keepStatus) updateGroupMeta(group);
+      updateLiveMeta();
+    };
+
+    if (instant) {
+      finish();
+    } else {
+      window.setTimeout(finish, 160);
+    }
+
+    if (hadFocus && moveFocus && group.focusFallback) {
+      group.focusFallback.focus({ preventScroll: true });
+    }
+    if (group.kind === "live") {
+      updateLiveMeta();
+      if (!keepStatus) updateGroupMeta(group);
+    } else if (!keepStatus) {
+      updateVariationMeta(group);
+    }
+  }
+
+  function clearGroup(group) {
+    for (const item of [...group.items]) {
+      item.removed = true;
+      if (item.el.parentNode) item.el.remove();
+    }
+    group.items.length = 0;
+    if (group.overflowEl) {
+      group.overflowEl.remove();
+      group.overflowEl = null;
+    }
+    if (group.host()) {
+      group.host().querySelectorAll(".overflow-chip").forEach((chip) => chip.remove());
+    }
+    updateGroupMeta(group);
+    updateLiveMeta();
+  }
+
+  /* ---------------------------------------------------------------- live */
+  const live = {
+    kind: "live",
+    placement: "composer",
+    type: "duplicate",
+    duration: 4000,
+    lastType: null,
+    items: [],
+    maxVisible: 3,
+    overflowEl: null,
+    seq: 0,
+    focusFallback: liveTrigger,
+    host() { return liveHosts[this.placement]; },
+    get shape() { return this.placement === "top" ? "banner" : "whisper"; },
+    get orient() { return this.placement === "top" ? "newest-first" : "oldest-first"; },
+    onAction(action, item) {
+      if (action === "retry") {
+        removeItem(item, { moveFocus: true, keepStatus: true });
+        pulseLiveStatus("retrying", "warn");
+        setFeedback("Retry queued — local fixture. Nothing leaves the page.");
+      } else if (action === "review") {
+        removeItem(item, { moveFocus: false, keepStatus: true });
+        liveAttach.focus({ preventScroll: true });
+        setFeedback("Files focused — review the attachment tray. This is a local fixture.");
+      } else if (action === "open") {
+        removeItem(item, { moveFocus: false, keepStatus: true });
+        livePrompt.focus({ preventScroll: true });
+        setFeedback("Draft focused — the local prompt is back in the composer.");
+      } else {
+        removeItem(item, { moveFocus: true, keepStatus: true });
+      }
+    },
+  };
+  allGroups.push(live);
+  bindHost(live, liveHosts.composer);
+  bindHost(live, liveHosts.top);
+
+  function triggerLive(type) {
+    const key = MESSAGES[type] ? type : live.type;
+    const item = makeNotification(live, key, {
+      held: false,
+      duration: live.duration,
+      shape: live.placement === "top" ? "banner" : "whisper",
+    });
+    live.lastType = key;
+    const seat = live.placement === "top" ? "top of the screen" : "above the composer";
+    setFeedback(
+      "Triggered " + key + " " + seat + " · " + fmtSeconds(live.duration) +
+      " · hover or focus to hold; × or Escape dismisses."
+    );
+    updateLiveMeta();
+    return item;
+  }
+
+  function pulseLiveStatus(text, tone) {
+    if (!liveStatus || !liveStatusText) return;
+    liveStatusText.textContent = text;
+    if (tone) liveStatus.dataset.tone = tone;
+    else delete liveStatus.dataset.tone;
+    window.clearTimeout(liveStatusTimer);
+    liveStatusTimer = window.setTimeout(() => {
+      liveStatusText.textContent = "live";
+      delete liveStatus.dataset.tone;
+    }, 1800);
+  }
+
+  function setLivePlacement(placement) {
+    if (placement !== "composer" && placement !== "top") return;
+    if (placement === live.placement) return;
+    clearGroup(live);
+    live.placement = placement;
+    liveMock.dataset.placement = placement;
+    document.querySelectorAll("[data-live-placement]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.livePlacement === placement));
+    });
+    setFeedback(
+      placement === "top"
+        ? "Top of screen. A reserved lane in the transcript holds the banner; the composer and shell do not move."
+        : "Above the composer. The whisper host is anchored to the card’s top edge; the card and shell do not move."
+    );
+    updateLiveMeta();
+  }
+
+  function setLiveType(type) {
+    if (!MESSAGES[type]) return;
+    live.type = type;
+    document.querySelectorAll("[data-live-type]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.liveType === type));
+    });
+  }
+
+  function setLiveDuration(ms) {
+    if (ms !== 4000 && ms !== 6000) return;
+    live.duration = ms;
+    document.querySelectorAll("[data-live-duration]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.liveDuration) === ms));
+    });
+    setFeedback("New notices auto-dismiss after " + fmtSeconds(ms) + ". Notices already up keep their own timer.");
+    updateLiveMeta();
+  }
+
+  document.querySelectorAll("[data-live-placement]").forEach((btn) => {
+    btn.addEventListener("click", () => setLivePlacement(btn.dataset.livePlacement));
+  });
+  document.querySelectorAll("[data-live-type]").forEach((btn) => {
+    btn.addEventListener("click", () => setLiveType(btn.dataset.liveType));
+  });
+  document.querySelectorAll("[data-live-duration]").forEach((btn) => {
+    btn.addEventListener("click", () => setLiveDuration(Number(btn.dataset.liveDuration)));
+  });
+
+  liveTrigger.addEventListener("click", () => {
+    triggerLive(live.type);
+  });
+
+  liveClear.addEventListener("click", () => {
+    const had = live.items.length;
+    const hadFocus = live.items.some((item) => item.el.contains(document.activeElement));
+    clearGroup(live);
+    if (hadFocus) liveTrigger.focus({ preventScroll: true });
+    setFeedback(had ? "Cleared " + had + " notice" + (had === 1 ? "" : "s") + " — placement unchanged." : "No notices to clear.");
+  });
+
+  liveReplay.addEventListener("click", () => {
+    const type = live.lastType || live.type;
+    triggerLive(type);
+  });
+
+  /* ---------------------------------------------------------- live shell */
+  function renderAttached() {
+    if (!liveChips) return;
+    liveChips.innerHTML = attached
+      ? '<span class="attach-chip"><span class="chip-name">spool.jpg</span>' +
+        '<button type="button" class="chip-x" data-live-remove aria-label="Remove spool.jpg attachment">' +
+        ICONS.remove +
+        "</button></span>"
+      : "";
+    if (liveFiles) liveFiles.textContent = attached ? "1/8" : "0/8";
+    if (liveAttach) {
+      liveAttach.setAttribute(
+        "aria-label",
+        attached ? "Attach spool.jpg again (local fixture)" : "Attach spool.jpg (local fixture)"
+      );
+    }
+  }
+
+  renderAttached();
+
+  liveAttach.addEventListener("click", () => {
+    if (attached) {
+      triggerLive("duplicate");
+      setFeedback("spool.jpg is already attached — the duplicate notice is local.");
+    } else {
+      attached = true;
+      renderAttached();
+      setFeedback("Attached spool.jpg — local fixture. No file is read.");
+    }
+  });
+
+  liveChips.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-live-remove]");
+    if (!remove) return;
+    attached = false;
+    renderAttached();
+    setFeedback("Removed spool.jpg — local fixture. The composer remains stable.");
+  });
+
+  liveSend.addEventListener("click", () => {
+    triggerLive("error");
+    pulseLiveStatus("send failed", "bad");
+    setFeedback("Send blocked — the connection dropped (local fixture). The draft was not cleared.");
+  });
+
+  document.getElementById("live-minimap").addEventListener("click", () => {
+    liveTranscript.scrollTo({
+      top: liveTranscript.scrollHeight,
+      behavior: prefersReduced() ? "auto" : "smooth",
+    });
+  });
+
+  /* ---------------------------------------------------------- variations */
+  const VARIATIONS = {
+    1: {
+      title: "Notice lane",
+      shape: "whisper",
+      placement: "composer",
+      duration: 4000,
+      messages: ["duplicate"],
+      room: 0,
+    },
+    2: {
+      title: "Card stack",
+      shape: "card",
+      placement: "composer",
+      duration: 6000,
+      messages: ["duplicate", "warning", "success", "error"],
+      room: 0,
+    },
+    3: {
+      title: "Attachment review",
+      shape: "banner",
+      placement: "top",
+      duration: 6000,
+      messages: ["warning"],
+      room: 58,
+      hostClass: "notif-host--banner",
+    },
+    4: {
+      title: "Draft restored",
+      shape: "toast",
+      placement: "top",
+      duration: 4000,
+      messages: ["success"],
+      room: 54,
+      hostClass: "notif-host--center",
+    },
+    5: {
+      title: "Corner stack",
+      shape: "corner",
+      placement: "top",
+      duration: 6000,
+      messages: ["success", "limit"],
+      room: 100,
+      hostClass: "notif-host--corner",
+    },
+  };
+
+  function ringMarkup() {
+    return (
+      '<span class="context-status" aria-hidden="true">' +
+      '<svg class="context-ring" viewBox="0 0 18 18" width="18" height="18" fill="none">' +
+      '<circle class="context-track" cx="9" cy="9" r="7" stroke-width="1.6"/>' +
+      '<circle class="context-progress" cx="9" cy="9" r="7" stroke-width="1.6" stroke-dasharray="43.98" stroke-dashoffset="41.8" transform="rotate(-90 9 9)"/>' +
+      "</svg></span>"
+    );
+  }
+
+  function miniThread() {
+    return (
+      '<div class="thread-cap"><span>transcript</span><span class="thread-rule" aria-hidden="true"></span><span>local fixture</span></div>' +
+      '<article class="tx tx-user">' +
+      '<div class="tx-role"><span>you</span><span class="tx-rule" aria-hidden="true"></span><span>09:41</span></div>' +
+      '<div class="tx-user-block"><p>Keep the pears out of the lower shed. I want to sort them and store them tonight.</p></div>' +
+      "</article>" +
+      '<article class="tx tx-agent">' +
+      '<div class="tx-role"><span>skein</span><span class="tx-rule" aria-hidden="true"></span><span>09:42</span></div>' +
+      '<p>The pears are on the shelf by the door. Nothing behind them has to move when they go out.</p>' +
+      "</article>"
+    );
+  }
+
+  function shellMarkup(n, cfg) {
+    const roomClass = cfg.room ? " mock--room" : "";
+    const roomStyle = cfg.room ? ' style="--room:' + cfg.room + 'px"' : "";
+    const hostClass = cfg.hostClass || "";
+    return (
+      '<div class="mock mock--mini app-surface' + roomClass + '" role="group" aria-label="Variation ' + n + ' session shell" data-mini-mock="' + n + '"' + roomStyle + ">" +
+      '<header class="mock-head mock-head--mini">' +
+      '<div class="head-main">' +
+      '<div class="head-kicker"><span class="status-pill"><i aria-hidden="true"></i>live</span>' +
+      '<span class="head-provider">anthropic</span><span class="head-id">ses_0' + n + "f</span></div>" +
+      '<span class="head-title">' + cfg.title + "</span>" +
+      "</div>" +
+      '<div class="head-stats" aria-label="Session stats">' +
+      '<span class="head-stat"><span class="stat-label">turns</span><span class="stat-value">02</span></span>' +
+      '<span class="head-stat"><span class="stat-label">msgs</span><span class="stat-value">05</span></span>' +
+      '<span class="head-stat"><span class="stat-label">context</span><span class="stat-value">3%</span></span>' +
+      "</div></header>" +
+      '<div class="mock-body"><div class="mock-main">' +
+      '<div class="mock-transcript"><div class="pane">' +
+      '<div class="notif-host notif-host--top ' + hostClass + '" data-host-top></div>' +
+      '<div class="mock-scroll" tabindex="0" aria-label="Variation ' + n + ' transcript"><div class="mock-thread">' +
+      miniThread() +
+      "</div></div></div>" +
+      '<button type="button" class="mock-minimap" aria-label="Scroll variation ' + n + ' transcript to the newest output">' +
+      '<span class="mm-track" aria-hidden="true">' +
+      '<span class="mm-block is-user" style="top:10px;height:7px"></span>' +
+      '<span class="mm-block is-assistant" style="top:23px;height:16px"></span>' +
+      '<span class="mm-block is-tool" style="top:45px;height:3px"></span>' +
+      '<span class="mm-block is-user" style="top:55px;height:6px"></span>' +
+      '<span class="mm-window"></span></span></button>' +
+      "</div>" +
+      '<div class="composer-dock"><div class="composer-inner">' +
+      '<div class="notif-host notif-host--composer" data-host-composer></div>' +
+      '<div class="composer-card">' +
+      '<textarea class="composer-input" rows="1" spellcheck="false" aria-label="Prompt for variation ' + n + ' (local fixture)" placeholder="Ask about the notice… (local fixture)"></textarea>' +
+      '<div class="composer-actions">' + ringMarkup() +
+      '<span class="tool-chip"><b>model</b> opus 4.6</span>' +
+      '<span class="composer-spacer"></span>' +
+      '<button type="button" class="composer-send" data-var-send="' + n + '" aria-label="Send the prompt and replay the notice (local demo)">send</button>' +
+      "</div></div></div></div>" +
+      "</div></div></div>"
+    );
+  }
+
+  function seedVariation(group, run) {
+    for (const key of group.messages) {
+      makeNotification(group, key, {
+        held: !run,
+        duration: group.duration,
+        shape: group.shape,
+      });
+    }
+    updateVariationMeta(group);
+  }
+
+  function replayVariation(group) {
+    clearGroup(group);
+    group.items.length = 0;
+    seedVariation(group, true);
+  }
+
+  function focusVariationComposer(group) {
+    const textarea = group.mock.querySelector("textarea");
+    if (textarea) textarea.focus({ preventScroll: true });
+  }
+
+  for (const n of Object.keys(VARIATIONS)) {
+    const cfg = VARIATIONS[n];
+    const article = document.querySelector('[data-variation="' + n + '"]');
+    const shellHost = article.querySelector('[data-var-shell="' + n + '"]');
+    shellHost.innerHTML = shellMarkup(n, cfg);
+    const mock = shellHost.querySelector(".mock");
+    const isComposer = cfg.placement === "composer";
+    const host = mock.querySelector(isComposer ? "[data-host-composer]" : "[data-host-top]");
+    const group = {
+      kind: "variation",
+      id: "v" + n,
+      mock,
+      shape: cfg.shape,
+      placement: cfg.placement,
+      duration: cfg.duration,
+      messages: cfg.messages,
+      items: [],
+      maxVisible: 3,
+      orient: "newest-first",
+      overflowEl: null,
+      seq: 0,
+      hostEl: host,
+      focusFallback: article.querySelector("[data-var-replay]"),
+      statusEl: article.querySelector("[data-var-status]"),
+      host() { return this.hostEl; },
+      onAction(action, item) {
+        if (action === "retry") {
+          removeItem(item, { moveFocus: true, keepStatus: true });
+          group.statusEl.textContent = "retry queued · local fixture";
+        } else if (action === "review" || action === "open") {
+          removeItem(item, { moveFocus: false, keepStatus: true });
+          focusVariationComposer(group);
+          group.statusEl.textContent =
+            action === "review" ? "review requested · composer focused" : "draft opened · composer focused";
+        } else {
+          removeItem(item, { moveFocus: true, keepStatus: true });
+        }
+      },
+    };
+    // The composer stack stays in arrival order (newest at the composer edge);
+    // every top host is newest first.
+    group.orient = isComposer ? "oldest-first" : "newest-first";
+    allGroups.push(group);
+    bindHost(group, group.hostEl);
+    seedVariation(group, false);
+
+    article.querySelector("[data-var-replay]").addEventListener("click", () => {
+      replayVariation(group);
+    });
+    mock.querySelector("[data-var-send]").addEventListener("click", () => {
+      replayVariation(group);
+    });
+    mock.querySelector(".mock-minimap").addEventListener("click", () => {
+      const scroller = mock.querySelector(".mock-scroll");
+      scroller.scrollTo({
+        top: scroller.scrollHeight,
+        behavior: prefersReduced() ? "auto" : "smooth",
+      });
+    });
+  }
+
+  updateLiveMeta();
+})();
+</script>
+</body>
+</html>

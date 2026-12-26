@@ -1,0 +1,45 @@
+/* Modal: the fixed scrim and the box it centres. Every selector is wrapped in
+   :where(), so any class passed by the caller wins whatever the file order. */
+
+:where(.modal-scrim) {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--scrim-modal);
+  backdrop-filter: var(--scrim-blur);
+}
+
+:where(.modal-scrim[data-layer='settings']) {
+  z-index: var(--z-settings);
+}
+
+:where(.modal-scrim[data-layer='palette']) {
+  z-index: var(--z-palette);
+}
+
+:where(.modal-scrim[data-layer='consent']) {
+  z-index: var(--z-consent);
+}
+
+:where(.modal) {
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--dialog-border);
+  border-radius: var(--dialog-radius);
+  background: var(--dialog-bg);
+  box-shadow: var(--dialog-shadow);
+}
+
+:where(.modal:focus) {
+  outline: none;
+}
+
+:where(.modal:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}

@@ -1,0 +1,35 @@
+{
+  "name": "subagent-noverbose",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-012000000000",
+  "resume": null,
+  "mode": "default",
+  "extra": [
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-012000000000",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    "Let exactly one subagent collect the markdown headings of HARVEST.md and return them as a list. Do not open HARVEST.md yourself. Then answer with the number of headings and nothing else."
+  ],
+  "startedAt": "2026-03-02T12:40:00.000Z",
+  "durationMs": 2400,
+  "exitCode": 1,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\subagent-noverbose.jsonl",
+    "bytes": 0,
+    "events": 0
+  }
+}

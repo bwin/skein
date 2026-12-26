@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: shuttle crossing the weft">
+  <style>
+    .p07-shuttle { transform-box: fill-box; transform-origin: 50% 50%; animation: l07-run 1.6s ease-in-out infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l07-run {
+      0%, 100% { transform: translateX(-7px) rotate(-2.5deg); }
+      50% { transform: translateX(7px) rotate(2.5deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p07-shuttle { animation-play-state: paused !important; }
+    }
+  </style>
+  <path d="M3 27 L29 5" stroke="#eaf4ff" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/>
+  <g transform="translate(16 16) rotate(-40)">
+    <g class="p07-shuttle">
+      <path d="M-6 0 C-4.6 -2.5 -1.6 -3.1 1.2 -2.8 C3.8 -2.5 5.4 -1.4 6 0 C5.4 1.4 3.8 2.5 1.2 2.8 C-1.6 3.1 -4.6 2.5 -6 0 Z" fill="#73b7ff"/>
+    </g>
+  </g>
+</svg>

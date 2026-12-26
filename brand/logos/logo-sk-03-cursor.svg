@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein logo: lowercase sk with a block cursor on the k">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path d="M26.75 24.75 H18.12 A5.38 5.38 0 0 0 18.12 35.5 H21.38 A5.38 5.38 0 0 1 21.38 46.25 H12.75"
+        fill="none" stroke="#EAF4FF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="33.25" y="10" width="21.5" height="43.5" rx="3.5" fill="#6FC3FF"/>
+  <path d="M40 16.5 V46.25 M48.5 27.5 L41.5 36.5 L49 46.25"
+        fill="none" stroke="#0E141B" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

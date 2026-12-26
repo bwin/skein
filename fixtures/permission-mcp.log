@@ -1,0 +1,2 @@
+{"t":1772451601690,"kind":"server_start"}
+{"t":1772451603452,"kind":"permission_request","params":{"name":"request_approval","arguments":{"tool_name":"Write","input":{"file_path":"C:\\work\\orchard\\row-13.txt","content":"plant here next year\n"},"tool_use_id":"toolu_010901OrchardMadeUp00000"},"_meta":{"claudecode/toolUseId":"toolu_010901OrchardMadeUp00000","progressToken":2}},"decision":{"behavior":"deny","message":"user rejected: this row is closed for the season"}}

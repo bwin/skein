@@ -1,0 +1,42 @@
+{
+  "name": "long-concurrency",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-015000000000",
+  "resume": null,
+  "mode": "default",
+  "extra": [
+    "--allowedTools",
+    "Bash(sleep *),PowerShell(Start-Sleep *)",
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-015000000000",
+    "--allowedTools",
+    "Bash(sleep *),PowerShell(Start-Sleep *)",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    {
+      "text": "Start two subagents at once, in one message. Each of them first runs sleep 44 in Bash, and only then opens HARVEST.md and counts its lines. Neither opens anything before the wait is over. Tell me both numbers."
+    }
+  ],
+  "startedAt": "2026-03-02T13:40:00.000Z",
+  "durationMs": 110900,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\long-concurrency.jsonl",
+    "bytes": 296346,
+    "events": 408
+  }
+}

@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A minimap placement study in three orders: scrollbar on the content edge with the map outside, map between content and an outermost scrollbar, and a minimap that is the only scroll control.">
+<title>Skein — minimap outside, inside, or the scrollbar</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     Study chrome — light paper. Product tokens are scoped to .panel below.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, input { font: inherit; }
+  button { color: inherit; -webkit-tap-highlight-color: transparent; }
+  code { font-family: var(--mono); }
+  :where(a, button, input):focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 2px; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c7beae; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #b3a996; border: 3px solid transparent; background-clip: padding-box; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 26px 28px 44px;
+  }
+
+  /* Study head -------------------------------------------------------------- */
+  .top { padding-bottom: 15px; border-bottom: 1px solid var(--chrome-rule); }
+  .top-line { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .kicker::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+    box-shadow: 0 0 0 3px rgba(42, 98, 143, .1);
+  }
+  .proto-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  h1 {
+    margin: 12px 0 0;
+    max-width: 1080px;
+    font: 610 clamp(30px, 3.2vw, 41px)/1.04 var(--sans);
+    letter-spacing: -.033em;
+    color: var(--chrome-ink);
+  }
+  .lede { max-width: 950px; margin: 10px 0 0; color: var(--chrome-muted); font-size: 12.5px; line-height: 1.62; }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .facts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .055em;
+    color: var(--chrome-faint);
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 18px;
+    padding: 1px 6px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: var(--chrome-paper-raised);
+    white-space: nowrap;
+  }
+  .facts .fact-key { color: var(--chrome-faint); letter-spacing: .1em; text-transform: uppercase; }
+  .facts b { color: var(--chrome-ink-soft); font-weight: 400; }
+
+  /* One scroll control ------------------------------------------------------ */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+    padding: 9px 11px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .05);
+  }
+  .control-key { flex: 0 0 auto; min-width: 0; }
+  .control-key .k {
+    display: block;
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .control-key .s {
+    display: block;
+    margin-top: 3px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .01em;
+    color: var(--chrome-muted);
+    white-space: nowrap;
+  }
+  .range-wrap { flex: 1 1 260px; min-width: 150px; display: flex; align-items: center; }
+  .scroll-range {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .scroll-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border: 1px solid #c8bfae;
+    border-radius: 2px;
+    background: #ddd5c7;
+  }
+  .scroll-range::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 16px;
+    margin-top: -7px;
+    border: 1px solid #1d4c71;
+    border-radius: 2px;
+    background: var(--chrome-accent);
+    box-shadow: 0 1px 2px rgba(26, 20, 12, .28);
+  }
+  .scroll-range:hover::-webkit-slider-thumb { background: #3578a9; }
+  .scroll-range::-moz-range-track {
+    height: 4px;
+    border: 1px solid #c8bfae;
+    border-radius: 2px;
+    background: #ddd5c7;
+  }
+  .scroll-range::-moz-range-thumb {
+    width: 12px;
+    height: 14px;
+    border: 1px solid #1d4c71;
+    border-radius: 2px;
+    background: var(--chrome-accent);
+    box-shadow: 0 1px 2px rgba(26, 20, 12, .28);
+  }
+  .scroll-range:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 3px; }
+  .control-read {
+    flex: 0 0 auto;
+    min-width: 142px;
+    text-align: right;
+    color: var(--chrome-muted);
+    font: 9px/1.4 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .control-read b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Panel row --------------------------------------------------------------- */
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 15px;
+  }
+  .panel {
+    --app-bg: #080b0f;
+    --app-bg-raised: #0b0f14;
+    --app-panel: #0f141a;
+    --app-line: #202933;
+    --app-line-strong: #2d3a48;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-queued: #8394a8;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #2b3540;
+    border-radius: 4px;
+    background: var(--app-bg);
+    color: var(--app-text);
+    color-scheme: dark;
+    font-family: var(--sans);
+    box-shadow: 0 18px 46px rgba(26, 20, 12, .18);
+  }
+  .panel ::selection { background: #274763; color: var(--app-text); }
+  .panel code {
+    padding: 0 3px;
+    border-radius: 2px;
+    background: #18212b;
+    color: #d4e4f4;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--app-line);
+    background: linear-gradient(180deg, rgba(232, 238, 246, .028), transparent);
+  }
+  .panel-id {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #33414f;
+    border-radius: 2px;
+    background: #0c1218;
+    color: var(--app-accent);
+    font: 600 9px/1 var(--mono);
+  }
+  .panel-titles { min-width: 0; flex: 0 1 auto; }
+  .panel-titles h2 {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--app-text);
+    font-size: 11.5px;
+    font-weight: 580;
+    letter-spacing: -.005em;
+  }
+  .panel-sub {
+    display: block;
+    margin-top: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--app-faint);
+    font: 7.5px/1.25 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .panel-order {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .015em;
+    white-space: nowrap;
+  }
+  .panel-order .po-content { color: #8294a6; }
+  .panel-order .po-scrollbar { color: var(--app-run); }
+  .panel-order .po-map { color: var(--app-accent); }
+  .panel-order .po-arrow { color: #465565; }
+
+  .panel-body {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    height: 512px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Transcript content ------------------------------------------------------ */
+  .transcript {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--app-bg);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .transcript::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  .transcript:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -1px; }
+  .fixture { padding: 18px 20px 30px; }
+  .turn { margin: 0; }
+  .turn + .turn { margin-top: 22px; }
+  .role-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    color: var(--app-faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .role-line .role { flex: none; }
+  .turn.is-user .role { color: #8fb7ff; }
+  .turn.is-assistant .role { color: #7fbcf0; }
+  .role-line .rule { flex: 1; height: 1px; background: #18202a; }
+  .role-line .stamp { flex: none; color: #526273; letter-spacing: .04em; }
+  .turn-body { min-width: 0; }
+  .turn.is-user .turn-body { border-right: 2px solid #315b8c; padding-right: 12px; }
+  .turn-body p {
+    margin: 0 0 8px;
+    color: var(--app-text-2);
+    font-size: 12.5px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .turn.is-user .turn-body p { color: #d3dfed; }
+  .turn-body p:last-child { margin-bottom: 0; }
+  .turn-body strong { color: var(--app-text); font-weight: 560; }
+
+  /* Tool group -------------------------------------------------------------- */
+  .tool-group {
+    margin: 10px 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--app-line);
+    border-radius: 2px;
+    background: #0c1116;
+  }
+  .tool-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 26px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #1a232d;
+    color: var(--app-faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .tool-head .th-caret { width: 6px; height: 6px; border: solid #526273; border-width: 0 1px 1px 0; transform: rotate(45deg); margin: -2px 1px 0 1px; }
+  .tool-head .th-label { color: #8c9bac; }
+  .tool-head .th-spacer { flex: 1; }
+  .tool-head .th-count { color: #526273; }
+  .tool-head .th-state { display: inline-flex; align-items: center; gap: 4px; color: #74c08a; }
+  .tool-head .th-state::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #74c08a; }
+  .tool-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 24px;
+    padding: 3px 8px;
+    border-top: 1px solid #151d26;
+    color: var(--app-muted);
+    font: 9.5px/1.35 var(--mono);
+  }
+  .tool-line:first-of-type { border-top: 0; }
+  .tool-line .t-dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: #74c08a; }
+  .tool-line .t-name { flex: none; color: #7fd6c2; font-weight: 600; }
+  .tool-line .t-file {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+  }
+  .tool-line .t-meta { flex: none; color: #526273; font-size: 8px; white-space: nowrap; }
+
+  /* Warning ----------------------------------------------------------------- */
+  .warning {
+    margin: 10px 0 12px;
+    padding: 9px 10px 9px 12px;
+    border: 1px solid #4b3a20;
+    border-left: 2px solid var(--app-run);
+    background: rgba(229, 168, 75, .04);
+  }
+  .warning-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #d5b27a;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .warning-kicker::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--app-run); }
+  .warning-title { margin: 3px 0 3px; color: var(--app-text); font-size: 11.5px; font-weight: 560; }
+  .warning p { margin: 0; color: var(--app-muted); font-size: 10.5px; line-height: 1.55; }
+  .warning-meta {
+    margin-top: 5px;
+    color: #8d7a5c;
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .fixture-end {
+    margin-top: 18px;
+    padding-top: 9px;
+    border-top: 1px solid #151d26;
+    color: #465565;
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  /* Custom 8px scrollbar ---------------------------------------------------- */
+  .sbar {
+    position: relative;
+    flex: 0 0 8px;
+    width: 8px;
+    min-width: 0;
+    background: #0d141c;
+    box-shadow: inset 1px 0 0 #18222c, inset -1px 0 0 #070a0d;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .sbar-thumb {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    left: 1px;
+    height: 40%;
+    border-radius: 2px;
+    background: #394959;
+    box-shadow: inset 0 0 0 1px rgba(232, 238, 246, .045);
+    cursor: grab;
+    will-change: transform;
+  }
+  .sbar:hover .sbar-thumb { background: #435464; }
+  .sbar.is-dragging .sbar-thumb { background: #4d6072; cursor: grabbing; }
+
+  /* Minimap ----------------------------------------------------------------- */
+  .map {
+    flex: 0 0 68px;
+    width: 68px;
+    min-width: 0;
+    padding: 8px;
+    background: #080b0f;
+  }
+  .map-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+  .map-surface { position: absolute; inset: 5px 4px; overflow: hidden; }
+  .map-block { position: absolute; min-height: 2px; border-radius: 3px; }
+  .map-block.is-user { right: 0; width: 76%; background: rgba(115, 183, 255, .28); }
+  .map-block.is-assistant { left: 0; width: 92%; background: rgba(229, 168, 75, .26); }
+  .map-band {
+    --mm-fill: rgba(139, 155, 176, .86);
+    --mm-edge: #74c08a;
+    position: absolute;
+    right: 3px;
+    left: 3px;
+    min-height: 1px;
+    border-radius: 2px;
+    background-color: var(--mm-fill);
+    box-shadow: inset 2px 0 0 var(--mm-edge);
+  }
+  .map-band.is-file { --mm-fill: rgba(111, 168, 255, .86); }
+  .map-band.is-shell { --mm-fill: rgba(229, 168, 75, .86); }
+  .map-band.is-search { --mm-fill: rgba(79, 195, 200, .86); }
+  .map-band.is-agent { --mm-fill: rgba(179, 156, 255, .86); }
+  .map-band.is-web { --mm-fill: rgba(111, 206, 147, .86); }
+  .map-band.is-other { --mm-fill: rgba(139, 155, 176, .86); }
+  .map-band.is-thinking { --mm-fill: rgba(198, 138, 164, .86); --mm-edge: transparent; }
+  .map-band.status-running { --mm-edge: var(--app-accent); }
+  .map-band.status-completed { --mm-edge: #74c08a; }
+  .map-band.status-failed { --mm-edge: #e06c75; }
+  .map-band.status-queued { --mm-edge: var(--app-queued); }
+  .map-band.status-async { --mm-edge: #d9a441; }
+  .map-viewport {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    min-height: 18px;
+    border: 1px solid var(--app-accent);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .16);
+    box-shadow:
+      0 0 0 1px rgba(8, 11, 15, .42),
+      inset 0 0 0 1px rgba(234, 244, 255, .05);
+    z-index: 2;
+    cursor: grab;
+    will-change: transform;
+  }
+  .map-track:hover .map-viewport { background: rgba(115, 183, 255, .22); }
+  .map-track.is-dragging .map-viewport { background: rgba(115, 183, 255, .27); cursor: grabbing; }
+  .map-track:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -1px; }
+  .panel[data-panel="c"] .map-track { cursor: grab; }
+  .panel[data-panel="c"] .map-track.is-dragging { cursor: grabbing; }
+  body.is-scrubbing { user-select: none; }
+
+  /* Ownership annotation + measured order ---------------------------------- */
+  .ownership {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 14px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 10px 24px rgba(61, 51, 33, .045);
+  }
+  .own { min-width: 0; padding: 10px 12px; }
+  .own + .own { border-left: 1px solid var(--chrome-rule); }
+  .own-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--chrome-faint);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+  }
+  .own-key b { color: var(--chrome-accent); font-weight: 500; }
+  .own p { margin: 5px 0 0; color: var(--chrome-muted); font-size: 11px; line-height: 1.55; }
+  .own p strong { color: var(--chrome-ink-soft); font-weight: 600; }
+
+  .measure {
+    margin-top: 10px;
+    padding: 8px 10px 9px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: rgba(235, 230, 220, .55);
+  }
+  .measure-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    color: var(--chrome-faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .measure-head .mh-right { letter-spacing: .03em; text-transform: none; }
+  .measure-head b { color: var(--chrome-ink-soft); font-weight: 400; }
+  .measure-row {
+    display: flex;
+    align-items: baseline;
+    gap: 3px 9px;
+    flex-wrap: wrap;
+    margin-top: 5px;
+    color: var(--chrome-muted);
+    font: 8.5px/1.55 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .measure-tag { flex: none; width: 12px; color: var(--chrome-accent); }
+  .measure-pos { min-width: 0; overflow-wrap: anywhere; }
+  .measure-order { color: var(--chrome-ink-soft); }
+  .measure-order .mo-arrow { color: var(--chrome-faint); }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 26px;
+    padding-top: 11px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .04em;
+  }
+  .page-foot b { color: var(--chrome-ink-soft); font-weight: 400; }
+
+  /* Responsive -------------------------------------------------------------- */
+  @media (max-width: 1180px) {
+    .page { padding: 22px 16px 38px; }
+    .panels { grid-template-columns: 1fr; }
+    .ownership { grid-template-columns: 1fr; }
+    .own + .own { border-left: 0; border-top: 1px solid var(--chrome-rule); }
+    .panel-body { height: 512px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 17px 10px 32px; }
+    .lede { font-size: 11.5px; }
+    .controls { gap: 9px; }
+    .range-wrap { order: 3; flex-basis: 100%; }
+    .control-read { margin-left: auto; min-width: 0; }
+    .panel-body { height: 460px; }
+    .ownership { grid-template-columns: 1fr; }
+    .own + .own { border-left: 0; border-top: 1px solid var(--chrome-rule); }
+    .fixture { padding: 16px 14px 24px; }
+    .panel-order { flex-basis: 100%; margin-left: 26px; }
+    .map { flex-basis: 60px; width: 60px; padding: 7px; }
+    .measure-row { font-size: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="top-line">
+      <span class="kicker">Skein / transcript rail / placement study</span>
+      <span class="proto-tag">prototype only</span>
+    </div>
+    <h1>Minimap outside, inside, or the scrollbar itself.</h1>
+    <p class="lede">
+      Three ownership models for the same transcript. <b>A</b> keeps the scrollbar
+      on the content edge and the map outside it; <b>B</b> puts the map between
+      the content and an outermost scrollbar; <b>C</b> removes the separate bar
+      and makes the map the only scroll control. Same fixture, palette, map
+      geometry, height and shared scroll position — C's content gains the
+      <b>8 px</b> the bar used.
+    </p>
+    <ul class="facts">
+      <li><span class="fact-key">variable</span> <b>order + ownership</b></li>
+      <li><span class="fact-key">variations</span> <b>3</b></li>
+      <li><span class="fact-key">fixture</span> <b>identical</b></li>
+      <li><span class="fact-key">scroll</span> <b>linked</b></li>
+      <li><span class="fact-key">assets</span> <b>none</b></li>
+    </ul>
+  </header>
+
+  <div class="controls">
+    <div class="control-key">
+      <span class="k" id="scroll-label">scroll all three transcripts</span>
+      <span class="s" id="scroll-help">one position · 3 panes, 2 thumbs, 3 map viewports</span>
+    </div>
+    <div class="range-wrap">
+      <input class="scroll-range" id="scroll-range" type="range" min="0" max="1000" step="1" value="0"
+             aria-labelledby="scroll-label" aria-describedby="scroll-help" aria-valuetext="0 of 0 pixels">
+    </div>
+    <output class="control-read" for="scroll-range" data-scroll-readout><b>0</b> px · 0%</output>
+  </div>
+
+  <main>
+    <section class="panels" aria-label="Three minimap and scrollbar order variations">
+      <section class="panel" data-panel="a" aria-labelledby="panel-a-title">
+        <div class="panel-head">
+          <span class="panel-id" aria-hidden="true">A</span>
+          <div class="panel-titles">
+            <h2 id="panel-a-title"><span class="sr-only">A · </span>Skein / current</h2>
+            <span class="panel-sub">minimap outside the scroller</span>
+          </div>
+          <span class="panel-order">
+            <span class="sr-only">Column order, left to right: content, scrollbar, minimap.</span>
+            <span class="po-content" aria-hidden="true">content</span>
+            <span class="po-arrow" aria-hidden="true">&rarr;</span>
+            <span class="po-scrollbar" aria-hidden="true">scrollbar</span>
+            <span class="po-arrow" aria-hidden="true">&rarr;</span>
+            <span class="po-map" aria-hidden="true">minimap</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="transcript" data-scroller data-fixture-host tabindex="0" role="region" aria-label="Panel A transcript"></div>
+          <div class="sbar" data-sbar aria-hidden="true">
+            <div class="sbar-thumb" data-sbar-thumb></div>
+          </div>
+          <div class="map" data-map aria-hidden="true">
+            <div class="map-track" data-map-track>
+              <div class="map-surface" data-map-surface>
+                <div class="map-viewport" data-map-viewport></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="b" aria-labelledby="panel-b-title">
+        <div class="panel-head">
+          <span class="panel-id" aria-hidden="true">B</span>
+          <div class="panel-titles">
+            <h2 id="panel-b-title"><span class="sr-only">B · </span>Sublime / original</h2>
+            <span class="panel-sub">scrollbar outermost</span>
+          </div>
+          <span class="panel-order">
+            <span class="sr-only">Column order, left to right: content, minimap, scrollbar.</span>
+            <span class="po-content" aria-hidden="true">content</span>
+            <span class="po-arrow" aria-hidden="true">&rarr;</span>
+            <span class="po-map" aria-hidden="true">minimap</span>
+            <span class="po-arrow" aria-hidden="true">&rarr;</span>
+            <span class="po-scrollbar" aria-hidden="true">scrollbar</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="transcript" data-scroller data-fixture-host tabindex="0" role="region" aria-label="Panel B transcript"></div>
+          <div class="map" data-map aria-hidden="true">
+            <div class="map-track" data-map-track>
+              <div class="map-surface" data-map-surface>
+                <div class="map-viewport" data-map-viewport></div>
+              </div>
+            </div>
+          </div>
+          <div class="sbar" data-sbar aria-hidden="true">
+            <div class="sbar-thumb" data-sbar-thumb></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="c" aria-labelledby="panel-c-title">
+        <div class="panel-head">
+          <span class="panel-id" aria-hidden="true">C</span>
+          <div class="panel-titles">
+            <h2 id="panel-c-title"><span class="sr-only">C · </span>Minimap only</h2>
+            <span class="panel-sub" id="map-scroll-hint">minimap is the scrollbar · drag the map to scroll</span>
+          </div>
+          <span class="panel-order">
+            <span class="sr-only">Column order, left to right: content, minimap. The minimap is the scrollbar.</span>
+            <span class="po-content" aria-hidden="true">content</span>
+            <span class="po-arrow" aria-hidden="true">&rarr;</span>
+            <span class="po-map" aria-hidden="true">minimap</span>
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="transcript" id="transcript-c" data-scroller data-fixture-host tabindex="0" role="region" aria-label="Panel C transcript"></div>
+          <div class="map" data-map>
+            <div class="map-track" data-map-track tabindex="0" role="scrollbar"
+                 aria-label="Panel C transcript scrollbar (minimap)" aria-orientation="vertical"
+                 aria-controls="transcript-c" aria-describedby="map-scroll-hint"
+                 aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-valuetext="0 of 0 pixels">
+              <div class="map-surface" data-map-surface aria-hidden="true">
+                <div class="map-viewport" data-map-viewport></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <aside class="ownership" aria-label="Scroll control ownership difference">
+      <div class="own">
+        <span class="own-key"><b>A</b> Skein / current</span>
+        <p><strong>The scrollbar belongs to the content scroller.</strong> The 8 px track sits at the transcript's own right edge; the minimap is a sibling after it, outside the scroll container.</p>
+      </div>
+      <div class="own">
+        <span class="own-key"><b>B</b> Sublime / original</span>
+        <p><strong>The scrollbar is the outermost column.</strong> The minimap sits between the content and the 8 px track, so the content scroller ends at the map and the bar frames the whole panel.</p>
+      </div>
+      <div class="own">
+        <span class="own-key"><b>C</b> Minimap only</span>
+        <p><strong>The minimap is the scrollbar.</strong> There is no separate scrollbar track: drag the viewport, wheel over the map, or focus it and press Home / End. The content runs to the map and gains the 8 px the bar used.</p>
+      </div>
+    </aside>
+
+    <section class="measure" aria-label="Measured column order">
+      <div class="measure-head">
+        <span>measured · left &rarr; right</span>
+        <span class="mh-right">at <b data-viewport>1440</b> px · <b data-width-note>content width A/B 0 px · C 0 px</b></span>
+      </div>
+      <div class="measure-row">
+        <span class="measure-tag">A</span>
+        <span class="measure-pos" data-measure-a>content 0–0 · scrollbar 0–0 · minimap 0–0</span>
+        <span class="measure-order" data-order-a>content &rarr; scrollbar &rarr; minimap</span>
+      </div>
+      <div class="measure-row">
+        <span class="measure-tag">B</span>
+        <span class="measure-pos" data-measure-b>content 0–0 · minimap 0–0 · scrollbar 0–0</span>
+        <span class="measure-order" data-order-b>content &rarr; minimap &rarr; scrollbar</span>
+      </div>
+      <div class="measure-row">
+        <span class="measure-tag">C</span>
+        <span class="measure-pos" data-measure-c>content 0–0 · minimap 0–0</span>
+        <span class="measure-order" data-order-c>content &rarr; minimap</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <span>Skein / minimap scroll order · three ways</span>
+    <span>prototype · no production change</span>
+    <span>local only · no requests</span>
+  </footer>
+</div>
+
+<template id="fixture-template">
+  <div class="fixture" data-fixture>
+    <article class="turn is-user" data-mm-role="user">
+      <div class="role-line"><span class="role">you</span><span class="rule"></span><span class="stamp">09:41</span></div>
+      <div class="turn-body">
+        <p>Since the new pump came, the south plot is watered at ten in the evening and the north plot after midnight. The north plot lies on the dry slope and suffers first. Write a second plan B next to the current plan A, with the north plot at the start and the young trees last.</p>
+        <p>Use the tank size from the spring sheet and the same run times in A and B. The gauge at the gate tells us on Sunday which plot is drier.</p>
+      </div>
+    </article>
+
+    <article class="turn is-assistant" data-mm-role="assistant">
+      <div class="role-line"><span class="role">skein</span><span class="rule"></span><span class="stamp">09:42</span></div>
+      <div class="turn-body">
+        <p>That is a question of order, not of quantity. In <strong>A</strong> the south plot keeps its early hours next to the pump; the north plot follows after it, once the tank is full. In <strong>B</strong> the north plot moves to the front of the night and the south plot becomes the last one.</p>
+
+        <div class="tool-group">
+          <div class="tool-head">
+            <span class="th-caret" aria-hidden="true"></span>
+            <span class="th-label">tool group</span>
+            <span class="th-count">3 calls</span>
+            <span class="th-spacer"></span>
+            <span class="th-state">completed</span>
+          </div>
+          <div class="tool-line" data-mm-band="file" data-mm-status="completed">
+            <span class="t-dot" aria-hidden="true"></span>
+            <span class="t-name">Read</span>
+            <span class="t-file">drip-lines.md</span>
+            <span class="t-meta">769 lines · 12ms</span>
+          </div>
+          <div class="tool-line" data-mm-band="file" data-mm-status="completed">
+            <span class="t-dot" aria-hidden="true"></span>
+            <span class="t-name">Edit</span>
+            <span class="t-file">watering-plan.ts</span>
+            <span class="t-meta">+6 −2 · 8ms</span>
+          </div>
+          <div class="tool-line" data-mm-band="shell" data-mm-status="completed">
+            <span class="t-dot" aria-hidden="true"></span>
+            <span class="t-name">Bash</span>
+            <span class="t-file">npm run plan</span>
+            <span class="t-meta">2.1s</span>
+          </div>
+        </div>
+
+        <p>The plan still uses the same measured rows. Nothing about the length of a run or the size of the tank depends on which plot comes first; the only change is the order of three valves.</p>
+
+        <div class="warning" data-mm-band="other" data-mm-status="async">
+          <div class="warning-kicker">build warning</div>
+          <div class="warning-title">Chunk larger than 500 kB after minification.</div>
+          <p>The plan compiles to one printed page. This warning belongs to the shared build, not to a difference between A and B.</p>
+          <div class="warning-meta">vite · non-fatal · 2.1s</div>
+        </div>
+
+        <p>If the dry slope is the point, B helps it before the tank runs low. If the young trees are the point, A keeps the water where the roots already expect it.</p>
+      </div>
+    </article>
+
+    <article class="turn is-user" data-mm-role="user">
+      <div class="role-line"><span class="role">you</span><span class="rule"></span><span class="stamp">09:46</span></div>
+      <div class="turn-body">
+        <p>Plan B starts at the far valve, and Tom reads the gauge near the pump. He would have to walk the whole field in the dark each time, so A stays in use until Sunday.</p>
+        <p>Is there enough water in the tank for plan B until six in the morning?</p>
+      </div>
+    </article>
+
+    <article class="turn is-assistant" data-mm-role="assistant">
+      <div class="role-line"><span class="role">skein</span><span class="rule"></span><span class="stamp">09:47</span></div>
+      <div class="turn-body">
+        <p>Yes. The 8 mm pipe is still fed by the same pump; the water only takes the longer way first. The plan above sets one start time, and both plots take their own share, their own valve and their own hour.</p>
+        <p>The trade is distance, not quantity: A keeps the pump close to the first row, B keeps it close to the last. The north plot is the one that changes places.</p>
+      </div>
+    </article>
+
+    <article class="turn is-user" data-mm-role="user">
+      <div class="role-line"><span class="role">you</span><span class="rule"></span><span class="stamp">09:49</span></div>
+      <div class="turn-body">
+        <p>The young trees come last in both plans. In a dry week the tank may be empty by then, and they have the shortest roots of all. How do they get their water in plan B?</p>
+      </div>
+    </article>
+
+    <article class="turn is-assistant" data-mm-role="assistant">
+      <div class="role-line"><span class="role">skein</span><span class="rule"></span><span class="stamp">09:50</span></div>
+      <div class="turn-body">
+        <p>The young trees are not a second plan. Both orders read the same <code>rows.csv</code> from the notes, and the timer sends one start to both. The last valve is a part of that run in A and B; only its hour changes.</p>
+        <p>The remaining question is purely what needs water first: the dry slope or the young trees. Keep the south plot first in A, or let the north plot start the night in B.</p>
+        <div class="fixture-end">end of fixture · shared by A and B</div>
+      </div>
+    </article>
+  </div>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  const panels = Array.from(document.querySelectorAll('[data-panel]'));
+  const template = document.getElementById('fixture-template');
+  if (panels.length !== 3 || !template) return;
+
+  // One fixture, cloned into all three panels. No IDs live inside it.
+  for (const panel of panels) {
+    const host = panel.querySelector('[data-fixture-host]');
+    if (host) host.appendChild(template.content.cloneNode(true));
+  }
+
+  const scrollers = panels.map((panel) => panel.querySelector('[data-scroller]'));
+  const range = document.getElementById('scroll-range');
+  const readout = document.querySelector('[data-scroll-readout]');
+  const panelC = panels.find((panel) => panel.dataset.panel === 'c');
+  const cScroller = panelC ? panelC.querySelector('[data-scroller]') : null;
+  const cTrack = panelC ? panelC.querySelector('[data-map-track]') : null;
+  const measureEls = {
+    a: document.querySelector('[data-measure-a]'),
+    b: document.querySelector('[data-measure-b]'),
+    c: document.querySelector('[data-measure-c]'),
+    orderA: document.querySelector('[data-order-a]'),
+    orderB: document.querySelector('[data-order-b]'),
+    orderC: document.querySelector('[data-order-c]'),
+    viewport: document.querySelector('[data-viewport]'),
+    widthNote: document.querySelector('[data-width-note]'),
+  };
+  if (scrollers.some((scroller) => !scroller) || !range) return;
+
+  let layoutRaf = 0;
+  const applied = new Map();
+
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  const maxScroll = (scroller) => Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  const sharedMax = () => Math.max(...scrollers.map(maxScroll));
+  const fractionOf = (scroller) => {
+    const max = maxScroll(scroller);
+    return max > 0 ? clamp(scroller.scrollTop / max, 0, 1) : 0;
+  };
+
+  /* Thumb + viewport geometry --------------------------------------------- */
+  function paintChrome() {
+    for (const panel of panels) {
+      const scroller = panel.querySelector('[data-scroller]');
+      const bar = panel.querySelector('[data-sbar]');
+      const thumb = panel.querySelector('[data-sbar-thumb]');
+      const surface = panel.querySelector('[data-map-surface]');
+      const viewport = panel.querySelector('[data-map-viewport]');
+      if (!scroller || !surface || !viewport) continue;
+
+      const max = maxScroll(scroller);
+      const fraction = max > 0 ? clamp(scroller.scrollTop / max, 0, 1) : 0;
+      const visibleRatio = scroller.scrollHeight > 0
+        ? clamp(scroller.clientHeight / scroller.scrollHeight, 0, 1)
+        : 1;
+
+      if (bar && thumb) {
+        const barHeight = bar.clientHeight;
+        const thumbHeight = Math.min(barHeight, Math.max(24, Math.round(barHeight * visibleRatio)));
+        thumb.style.height = thumbHeight + 'px';
+        thumb.style.transform = 'translateY(' + (fraction * (barHeight - thumbHeight)) + 'px)';
+      }
+
+      const surfaceHeight = surface.clientHeight;
+      const viewHeight = Math.min(surfaceHeight, Math.max(18, Math.round(surfaceHeight * visibleRatio)));
+      viewport.style.height = viewHeight + 'px';
+      viewport.style.transform = 'translateY(' + (fraction * (surfaceHeight - viewHeight)) + 'px)';
+    }
+  }
+
+  function paintReadout(sharedTop) {
+    const max = sharedMax();
+    const safeTop = clamp(sharedTop, 0, max);
+    const percent = max > 0 ? Math.round((safeTop / max) * 100) : 0;
+    range.max = String(Math.max(1, Math.round(max)));
+    range.value = String(Math.round(safeTop));
+    range.setAttribute('aria-valuetext', Math.round(safeTop) + ' of ' + Math.round(max) + ' pixels');
+    if (readout) readout.innerHTML = '<b>' + Math.round(safeTop) + '</b> px · ' + percent + '%';
+
+    if (cTrack && cScroller) {
+      const cMax = maxScroll(cScroller);
+      const cTop = clamp(cScroller.scrollTop, 0, cMax);
+      cTrack.setAttribute('aria-valuemax', String(Math.round(cMax)));
+      cTrack.setAttribute('aria-valuenow', String(Math.round(cTop)));
+      cTrack.setAttribute('aria-valuetext', Math.round(cTop) + ' of ' + Math.round(cMax) + ' pixels');
+    }
+  }
+
+  function applyTop(scroller, top) {
+    const target = Math.min(top, maxScroll(scroller));
+    applied.set(scroller, target);
+    if (Math.abs(scroller.scrollTop - target) > 0.5) scroller.scrollTop = target;
+  }
+
+  function setOffset(offset) {
+    const max = sharedMax();
+    const top = clamp(offset, 0, max);
+    applied.clear();
+    for (const scroller of scrollers) applyTop(scroller, top);
+    paintReadout(top);
+    paintChrome();
+  }
+
+  function setFraction(fraction) {
+    setOffset(clamp(fraction, 0, 1) * sharedMax());
+  }
+
+  /* Minimap bands, measured from the rendered fixture ---------------------- */
+  function buildMap(panel) {
+    const scroller = panel.querySelector('[data-scroller]');
+    const surface = panel.querySelector('[data-map-surface]');
+    const fixture = scroller && scroller.querySelector('[data-fixture]');
+    if (!scroller || !surface || !fixture) return;
+
+    surface.querySelectorAll('.map-block, .map-band').forEach((node) => node.remove());
+    const base = fixture.getBoundingClientRect().top;
+    const total = Math.max(1, scroller.scrollHeight);
+    const pct = (value) => (value / total) * 100;
+
+    const roles = Array.from(fixture.querySelectorAll('[data-mm-role]'));
+    for (const source of roles) {
+      const rect = source.getBoundingClientRect();
+      const block = document.createElement('div');
+      block.className = 'map-block is-' + (source.dataset.mmRole === 'user' ? 'user' : 'assistant');
+      block.style.top = pct(rect.top - base) + '%';
+      block.style.height = pct(rect.height) + '%';
+      surface.appendChild(block);
+    }
+
+    const bands = Array.from(fixture.querySelectorAll('[data-mm-band]'));
+    for (const source of bands) {
+      const rect = source.getBoundingClientRect();
+      const tone = source.dataset.mmBand || 'other';
+      const status = source.dataset.mmStatus || '';
+      const band = document.createElement('div');
+      band.className = 'map-band is-' + tone + (status ? ' status-' + status : '');
+      band.style.top = pct(rect.top - base) + '%';
+      band.style.height = pct(rect.height) + '%';
+      surface.appendChild(band);
+    }
+  }
+
+  /* Live measured order ---------------------------------------------------- */
+  function measureOrder() {
+    const readPanel = (panel) => {
+      const body = panel.querySelector('.panel-body');
+      if (!body) return [];
+      const bodyRect = body.getBoundingClientRect();
+      return [
+        ['content', panel.querySelector('[data-scroller]')],
+        ['scrollbar', panel.querySelector('[data-sbar]')],
+        ['minimap', panel.querySelector('[data-map]')],
+      ]
+        .filter(([, element]) => element)
+        .map(([name, element]) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            name,
+            left: Math.round(rect.left - bodyRect.left),
+            right: Math.round(rect.right - bodyRect.left),
+            width: Math.round(rect.width),
+          };
+        })
+        .sort((a, b) => a.left - b.left);
+    };
+
+    const a = readPanel(panels[0]);
+    const b = readPanel(panels[1]);
+    const c = readPanel(panels[2]);
+    if (!a.length || !b.length || !c.length) return;
+
+    const orderOf = (items) => items.map((item) => item.name).join(' → ');
+    const posOf = (items) => items.map((item) => item.name + ' ' + item.left + '–' + item.right).join(' · ');
+
+    if (measureEls.orderA) measureEls.orderA.textContent = orderOf(a);
+    if (measureEls.orderB) measureEls.orderB.textContent = orderOf(b);
+    if (measureEls.orderC) measureEls.orderC.textContent = orderOf(c);
+    if (measureEls.a) measureEls.a.textContent = posOf(a);
+    if (measureEls.b) measureEls.b.textContent = posOf(b);
+    if (measureEls.c) measureEls.c.textContent = posOf(c);
+    if (measureEls.viewport) measureEls.viewport.textContent = String(window.innerWidth);
+
+    const widthA = a.find((item) => item.name === 'content')?.width ?? 0;
+    const widthB = b.find((item) => item.name === 'content')?.width ?? 0;
+    const widthC = c.find((item) => item.name === 'content')?.width ?? 0;
+    if (measureEls.widthNote) {
+      const base = widthA === widthB ? String(widthA) : widthA + ' / ' + widthB;
+      const gain = widthC - widthA;
+      const gainText = gain === 0 ? 'no gain' : (gain > 0 ? '+' : '') + gain + ' px';
+      measureEls.widthNote.textContent =
+        'content width A/B ' + base + ' px · C ' + widthC + ' px (' + gainText + ')';
+    }
+  }
+
+  /* Layout + resize -------------------------------------------------------- */
+  function rebuild() {
+    const fraction = scrollers[0] ? fractionOf(scrollers[0]) : 0;
+    for (const panel of panels) buildMap(panel);
+    setFraction(fraction);
+    measureOrder();
+  }
+
+  function scheduleLayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => {
+      layoutRaf = 0;
+      rebuild();
+    });
+  }
+
+  /* One offset: scroll any pane, the others follow ------------------------ */
+  for (const scroller of scrollers) {
+    scroller.addEventListener('scroll', () => {
+      const top = scroller.scrollTop;
+      if (applied.has(scroller) && Math.abs(top - applied.get(scroller)) < 1) {
+        applied.delete(scroller);
+        return;
+      }
+      applied.delete(scroller);
+      for (const other of scrollers) {
+        if (other !== scroller) applyTop(other, top);
+      }
+      paintReadout(top);
+      paintChrome();
+    });
+  }
+
+  range.addEventListener('input', () => {
+    setOffset(Number(range.value));
+  });
+
+  /* Pointer scrubbing on the 8px bar and the map viewport ------------------ */
+  function attachScrub(element, sizeOf, applyFraction) {
+    let dragging = false;
+    let grip = 0;
+
+    const move = (event) => {
+      const rect = element.getBoundingClientRect();
+      const size = Math.min(sizeOf(), rect.height);
+      const usable = Math.max(1, rect.height - size);
+      const fraction = clamp((event.clientY - rect.top - grip) / usable, 0, 1);
+      applyFraction(fraction);
+    };
+
+    element.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      if (element.tabIndex >= 0) element.focus({ preventScroll: true });
+      dragging = true;
+      element.classList.add('is-dragging');
+      document.body.classList.add('is-scrubbing');
+      const thumb = element.querySelector('[data-sbar-thumb], [data-map-viewport]');
+      if (thumb && thumb.contains(event.target)) {
+        grip = clamp(event.clientY - thumb.getBoundingClientRect().top, 0, sizeOf());
+      } else {
+        grip = sizeOf() / 2;
+      }
+      if (element.setPointerCapture) element.setPointerCapture(event.pointerId);
+      move(event);
+    });
+
+    element.addEventListener('pointermove', (event) => {
+      if (dragging) move(event);
+    });
+
+    const end = (event) => {
+      if (!dragging) return;
+      dragging = false;
+      element.classList.remove('is-dragging');
+      document.body.classList.remove('is-scrubbing');
+      if (element.releasePointerCapture) {
+        try { element.releasePointerCapture(event.pointerId); } catch { /* already released */ }
+      }
+    };
+
+    element.addEventListener('pointerup', end);
+    element.addEventListener('pointercancel', end);
+    element.addEventListener('lostpointercapture', end);
+  }
+
+  for (const panel of panels) {
+    const bar = panel.querySelector('[data-sbar]');
+    const thumb = panel.querySelector('[data-sbar-thumb]');
+    const mapTrack = panel.querySelector('[data-map-track]');
+    const mapViewport = panel.querySelector('[data-map-viewport]');
+
+    if (bar && thumb) {
+      attachScrub(
+        bar,
+        () => thumb.offsetHeight,
+        (fraction) => setFraction(fraction),
+      );
+    }
+
+    if (mapTrack && mapViewport) {
+      attachScrub(
+        mapTrack,
+        () => mapViewport.offsetHeight,
+        (fraction) => setFraction(fraction),
+      );
+    }
+  }
+
+  /* C: the map is the only scrollbar --------------------------------------- */
+  if (cTrack && cScroller) {
+    cTrack.addEventListener('wheel', (event) => {
+      const max = maxScroll(cScroller);
+      if (max <= 0) return;
+      event.preventDefault();
+      const delta = event.deltaMode === 1
+        ? event.deltaY * 16
+        : event.deltaMode === 2
+          ? event.deltaY * cScroller.clientHeight
+          : event.deltaY;
+      setFraction(fractionOf(cScroller) + delta / max);
+    }, { passive: false });
+
+    cTrack.addEventListener('keydown', (event) => {
+      const max = maxScroll(cScroller);
+      const current = fractionOf(cScroller);
+      const page = cScroller.clientHeight * 0.9;
+      let next = null;
+      switch (event.key) {
+        case 'Home': next = 0; break;
+        case 'End': next = 1; break;
+        case 'ArrowDown': next = current + (max > 0 ? 40 / max : 0); break;
+        case 'ArrowUp': next = current - (max > 0 ? 40 / max : 0); break;
+        case 'PageDown': next = current + (max > 0 ? page / max : 0); break;
+        case 'PageUp': next = current - (max > 0 ? page / max : 0); break;
+        default: return;
+      }
+      event.preventDefault();
+      setFraction(next);
+    });
+  }
+
+  /* Boot ------------------------------------------------------------------- */
+  requestAnimationFrame(() => {
+    rebuild();
+    setFraction(0);
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleLayout).catch(() => {});
+  }
+
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(scheduleLayout);
+    for (const panel of panels) {
+      const body = panel.querySelector('.panel-body');
+      if (body) observer.observe(body);
+    }
+  } else {
+    window.addEventListener('resize', scheduleLayout);
+  }
+  window.addEventListener('resize', measureOrder);
+})();
+</script>
+</body>
+</html>

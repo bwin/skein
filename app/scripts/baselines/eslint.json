@@ -1,0 +1,39 @@
+{
+  "rules": {
+    "no-constant-binary-expression": {
+      "server/models-catalog.mjs": 1
+    },
+    "no-control-regex": {
+      "server/attachment-checks.mjs": 1,
+      "server/context-windows.mjs": 1,
+      "server/live-input.mjs": 1
+    },
+    "no-unused-vars": {
+      "electron/stt-models.mjs": 1,
+      "scripts/serve-fixture.mjs": 1,
+      "server/session-index.mjs": 1,
+      "src/known-files.test.mjs": 1,
+      "src/sessions/unsent-record.test.mjs": 2,
+      "tests/tool-group-forming.test.mjs": 3
+    },
+    "no-useless-assignment": {
+      "server/http-json.mjs": 1,
+      "server/live-session.mjs": 1,
+      "server/mcp-consent.mjs": 1,
+      "server/session-index.mjs": 2,
+      "server/session-loader.mjs": 2,
+      "src/attachments.ts": 1,
+      "src/components/ui/EffortControl.tsx": 1,
+      "src/mock/MockHead.tsx": 1,
+      "src/models.ts": 1
+    },
+    "preserve-caught-error": {
+      "electron/stt-models.mjs": 1,
+      "src/useDictation.ts": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "src/mock/MockThinking.tsx": 1,
+      "src/storybook/stories/transcript-thinking.tsx": 1
+    }
+  }
+}

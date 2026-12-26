@@ -1,0 +1,57 @@
+/* Chevron: one 10px mark, down when closed and up when open (G2 C-chevrons).
+   The variant only sets the host's colour and position. */
+
+.ui-chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
+  transition: transform var(--dur-fast) ease;
+}
+
+.ui-chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.ui-chevron svg {
+  display: block;
+  width: var(--chevron-size);
+  height: var(--chevron-size);
+}
+
+/* block: the end of a transcript block head. */
+.ui-chevron--block {
+  margin-left: 2px;
+  color: #8394a8;
+  opacity: 0.72;
+}
+
+/* thinking, compaction: the start of the thinking head and of the seam summary. */
+.ui-chevron--thinking,
+.ui-chevron--compaction {
+  color: #5b6e80;
+}
+
+/* agent: the header menu trigger. */
+.ui-chevron--agent {
+  opacity: 0.65;
+}
+
+/* queue: the queue summary toggle. */
+.ui-chevron--queue {
+  color: #526373;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-chevron {
+    transition: none;
+  }
+}
+
+/* The assistant-turn head brightens its chevron on hover and focus. */
+button.assistant-turn-head:hover .ui-chevron--block,
+button.assistant-turn-head:focus-visible .ui-chevron--block {
+  opacity: 1;
+}

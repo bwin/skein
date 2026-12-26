@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: turning coil">
+  <style>
+    .p05-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l05-spin 1.7s linear infinite; animation-duration: calc(1.7s * var(--dur-mult, 1)); }
+    .p05-core { transform-box: fill-box; transform-origin: 50% 50%; animation: l05-breathe 1.7s ease-in-out infinite; animation-duration: calc(1.7s * var(--dur-mult, 1)); }
+    @keyframes l05-spin { to { transform: rotate(360deg); } }
+    @keyframes l05-breathe { 0%, 100% { transform: scale(.86); } 50% { transform: scale(1.12); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p05-rot, .p05-core { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p05-rot">
+    <path d="M 16.00 5.20 L 17.13 5.32 L 18.24 5.56 L 19.31 5.91 L 20.33 6.37 L 21.29 6.93 L 22.18 7.59 L 23.00 8.33 L 23.72 9.15 L 24.35 10.04 L 24.88 10.98 L 25.31 11.97 L 25.62 12.99 L 25.83 14.04 L 25.92 15.09 L 25.90 16.14 L 25.77 17.18 L 25.53 18.19 L 25.19 19.16 L 24.75 20.09 L 24.22 20.96 L 23.60 21.76 L 22.91 22.49 L 22.15 23.14 L 21.33 23.70 L 20.46 24.16 L 19.55 24.53 L 18.61 24.80 L 17.66 24.97 L 16.70 25.03 L 15.74 25.00 L 14.80 24.86 L 13.89 24.63 L 13.01 24.30 L 12.18 23.88 L 11.40 23.39 L 10.69 22.81 L 10.04 22.17 L 9.47 21.47 L 8.98 20.72 L 8.57 19.92 L 8.25 19.09 L 8.03 18.24 L 7.90 17.38 L 7.86 16.51 L 7.91 15.65 L 8.05 14.81 L 8.28 13.99 L 8.59 13.21 L 8.98 12.47 L 9.44 11.78 L 9.97 11.15 L 10.55 10.58 L 11.19 10.09 L 11.88 9.66 L 12.60 9.32 L 13.34 9.05 L 14.10 8.87 L 14.88 8.77 L 15.65 8.75 L 16.41 8.81 L 17.16 8.95 L 17.88 9.17 L 18.57 9.47 L 19.21 9.83 L 19.81 10.25 L 20.36 10.73 L 20.85 11.26 L 21.27 11.84 L 21.63 12.45 L 21.92 13.09 L 22.14 13.75 L 22.29 14.42 L 22.36 15.10 L 22.36 15.78 L 22.28 16.45 L 22.14 17.10 L 21.93 17.72 L 21.66 18.32 L 21.34 18.87 L 20.95 19.39 L 20.52 19.85 L 20.05 20.26 L 19.54 20.62 L 19.00 20.92 L 18.44 21.15 L 17.86 21.32 L 17.28 21.43 L 16.69 21.48 L 16.11 21.46 L 15.54 21.38 L 14.98 21.24 L 14.45 21.05 L 13.95 20.80 L 13.49 20.51 L 13.06 20.17 L 12.68 19.79 L 12.34 19.38 L 12.05 18.94 L 11.82 18.47 L 11.63 17.99 L 11.50 17.50 L 11.43 17.01 L 11.41 16.51 L 11.44 16.03 L 11.52 15.55 L 11.65 15.09 L 11.83 14.66 L 12.05 14.25 L 12.31 13.87 L 12.60 13.53"
+          stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="16" cy="5.2" r="1.8" fill="#73b7ff"/>
+  </g>
+  <circle class="p05-core" cx="16" cy="16" r="2.1" fill="#eaf4ff"/>
+</svg>

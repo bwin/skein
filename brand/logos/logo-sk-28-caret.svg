@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: geometric sk on paper, s and stem in ink, the arm and leg of the k a vermilion chevron">
+  <rect width="64" height="64" rx="14.5" fill="#F6F2E9"/>
+  <g transform="translate(-0.18 0.15) scale(0.98)">
+    <path d="M25.77 27.32 A6.25 6.25 0 1 0 18.71 36.31 L21.79 37.09 A6.25 6.25 0 1 1 14.73 46.08" fill="none" stroke="#17181D" stroke-width="8"/>
+    <path d="M39.84 40.2 L49.48 53.4 L55.68 53.4 L55.68 48.31 L39.84 26.63 Z" fill="#FF4A1C"/>
+    <path d="M39.84 47.31 L55.68 24.11 L55.68 20 L48.8 20 L39.84 33.12 Z" fill="#FF4A1C"/>
+    <path d="M36.84 11.6 V53.4" fill="none" stroke="#17181D" stroke-width="8"/>
+  </g>
+</svg>

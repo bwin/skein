@@ -1,0 +1,123 @@
+/* Button family: flat accent with tinted hover and press. Geometry (25px high,
+   mono label metrics, padding) stays the app's own, so switching the family
+   does not shift layouts; colours, borders, radius and tints carry the change.
+   This sheet loads before the composer, rails and shell rules that resize the
+   button (.btn-small, .session-new-btn, .session-stop). */
+
+.btn {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-fg: #c3d3e3;
+  --btn-hover-bg: rgba(115, 183, 255, 0.09);
+  --btn-hover-border: transparent;
+  --btn-hover-fg: #eaf5ff;
+  --btn-press-bg: rgba(115, 183, 255, 0.17);
+  --btn-press-border: transparent;
+  --btn-press-fg: #f6fbff;
+  --btn-selected-bg: rgba(115, 183, 255, 0.13);
+  --btn-selected-border: transparent;
+  --btn-selected-fg: #eaf5ff;
+  --btn-focus: var(--accent);
+
+  height: 25px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--r-btn);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--btn-hover-bg);
+  border-color: var(--btn-hover-border);
+  color: var(--btn-hover-fg);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--btn-press-bg);
+  border-color: var(--btn-press-border);
+  color: var(--btn-press-fg);
+}
+
+.btn[aria-pressed='true'],
+.btn.is-selected {
+  background: var(--btn-selected-bg);
+  border-color: var(--btn-selected-border);
+  color: var(--btn-selected-fg);
+}
+
+.btn:focus-visible {
+  outline: 1px solid var(--btn-focus);
+  outline-offset: var(--focus-offset-out);
+}
+
+.btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* A focusable disabled action (needed so its tooltip can explain the gate). */
+.btn[aria-disabled='true'],
+.btn[aria-disabled='true']:hover {
+  opacity: 0.36;
+  cursor: default;
+  background: var(--btn-bg);
+  border-color: var(--btn-border);
+  color: var(--btn-fg);
+}
+
+/* The one committed action: solid accent fill. */
+.btn-primary {
+  min-width: 64px;
+  font-weight: 700;
+  --btn-bg: var(--accent);
+  --btn-border: transparent;
+  --btn-fg: #06121f;
+  --btn-hover-bg: #96cbff;
+  --btn-hover-border: transparent;
+  --btn-hover-fg: #04101c;
+  --btn-press-bg: #4f9ae8;
+  --btn-press-border: transparent;
+  --btn-press-fg: #03101c;
+  --btn-selected-bg: #96cbff;
+  --btn-selected-border: transparent;
+  --btn-selected-fg: #04101c;
+  --btn-focus: var(--focus-ring-on-fill);
+}
+
+/* Quiet danger: red text at rest, tinted red on hover and press. */
+.btn-danger {
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-fg: #ef9a9a;
+  --btn-hover-bg: rgba(240, 113, 113, 0.1);
+  --btn-hover-border: transparent;
+  --btn-hover-fg: #ffc2c2;
+  --btn-press-bg: rgba(240, 113, 113, 0.17);
+  --btn-press-border: transparent;
+  --btn-press-fg: #ffdede;
+  --btn-selected-bg: rgba(240, 113, 113, 0.13);
+  --btn-selected-border: transparent;
+  --btn-selected-fg: #ffd2d2;
+  --btn-focus: var(--accent);
+}
+
+.btn-small {
+  border-radius: var(--r-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

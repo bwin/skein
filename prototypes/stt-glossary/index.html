@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' blob:; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'none'; font-src 'self'"
+    />
+    <title>STT Glossary Prototype</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="header-row">
+          <h1>Dictation glossary lab</h1>
+          <span class="badge">standalone prototype</span>
+        </div>
+        <p class="subtitle">
+          Bias the local Kroko recognizer with names and technical words, then hold
+          to talk. Audio and text stay on this machine.
+        </p>
+      </header>
+
+      <div id="error" class="error hidden" role="alert"></div>
+
+      <main class="layout">
+        <section class="panel glossary" aria-labelledby="glossary-title">
+          <div class="panel-head">
+            <h2 id="glossary-title">Word list</h2>
+            <span class="panel-meta">one per line · 1–40 chars · max 100</span>
+          </div>
+          <textarea
+            id="terms"
+            class="terms"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="Names and words for the recognizer, one per line"
+          ></textarea>
+          <div class="apply-row">
+            <button id="apply" class="button primary" type="button" disabled>
+              Apply &amp; reload recognizer
+            </button>
+            <span id="apply-hint" class="hint">Loading model…</span>
+          </div>
+        </section>
+
+        <section class="panel talk" aria-labelledby="talk-title">
+          <div class="panel-head">
+            <h2 id="talk-title">Live</h2>
+            <span id="state-pill" class="pill" data-state="idle">idle</span>
+          </div>
+
+          <div id="live-text" class="live-text" aria-live="polite">
+            <span class="placeholder">Hold the mic and speak.</span>
+          </div>
+
+          <div class="mic-row">
+            <button
+              id="mic"
+              class="mic"
+              type="button"
+              aria-label="Hold to talk"
+              aria-pressed="false"
+              disabled
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Z"
+                />
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" class="stroke" />
+                <path d="M12 18v3.5M8.5 21.5h7" class="stroke" />
+              </svg>
+            </button>
+            <p class="mic-caption">
+              Hold to talk.<br />
+              Release to finish.
+            </p>
+          </div>
+
+          <div class="wav-row">
+            <label class="button ghost file-button">
+              Load WAV file
+              <input
+                id="wav"
+                class="visually-hidden"
+                type="file"
+                accept=".wav,audio/wav,audio/x-wav"
+                aria-label="Load a WAV file for testing"
+              />
+            </label>
+            <span id="wav-name" class="hint">Test without a microphone.</span>
+          </div>
+        </section>
+
+        <section class="panel transcript" aria-labelledby="transcript-title">
+          <div class="panel-head">
+            <h2 id="transcript-title">Transcript</h2>
+            <div class="actions">
+              <button id="copy" class="button ghost small" type="button" disabled>
+                Copy
+              </button>
+              <button id="clear" class="button ghost small" type="button" disabled>
+                Clear
+              </button>
+            </div>
+          </div>
+          <div id="log" class="log">
+            <p class="empty">
+              Final transcripts appear here. Each entry keeps the model's raw text
+              underneath.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="status" aria-label="Recognizer status">
+          <span class="stat"><em>mode</em><b id="stat-mode">—</b></span>
+          <span class="stat"><em>terms</em><b id="stat-terms">—</b></span>
+          <span class="stat"><em>hotwords</em><b id="stat-lines">—</b></span>
+          <span class="stat"><em>load</em><b id="stat-load">—</b></span>
+          <span class="stat"><em>score</em><b id="stat-score">—</b></span>
+          <span class="stat"><em>rate</em><b>16 kHz</b></span>
+        </div>
+        <p id="model-path" class="model-path">Model: resolving…</p>
+        <p class="attribution">
+          Speech recognition by Kroko.ai · local only · no network
+        </p>
+      </footer>
+    </div>
+
+    <script src="renderer.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein logo: spool with S thread">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <rect x="12" y="15" width="22" height="7" rx="3.5" fill="#EAF4FF"/>
+  <rect x="12" y="42" width="22" height="7" rx="3.5" fill="#EAF4FF"/>
+  <rect x="18" y="21" width="10" height="22" rx="3" fill="#EAF4FF"/>
+  <path d="M28 30 C38 22 47 28 43 37 C39 46 28 43 30 34"
+        fill="none" stroke="#6FC3FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

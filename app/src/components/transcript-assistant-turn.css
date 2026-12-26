@@ -1,0 +1,69 @@
+/* Assistant half-turn ------------------------------------------------------ */
+
+/*
+ * The ASSISTANT header is the whole first row of the half-turn and a real
+ * button, not a decorative label. It keeps the production .text-role-line /
+ * .is-standalone spacing and paints nothing at rest: hover and focus only
+ * brighten the label, rule and chevron, so the row cannot reflow.
+ */
+button.assistant-turn-head {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/*
+ * Invisible 22px hit target: the 10px visible row plus 7px into its 20px top
+ * margin and 5px into its 6px bottom margin. The pseudo paints nothing and is
+ * out of flow, so the button box, the visible row and the minimap box are
+ * unchanged. Hover still lands on the button, so the same paint-only styles
+ * apply.
+ */
+button.assistant-turn-head::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0 -5px;
+}
+
+button.assistant-turn-head:hover .text-role {
+  color: #a9d8f7;
+}
+
+button.assistant-turn-head:hover .text-rule {
+  background: #22303d;
+}
+
+.assistant-turn-head:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+/*
+ * The body is a layout-transparent wrapper: display: contents keeps every
+ * entry in the list's flex flow with its original margins. Hidden collapses it
+ * without unmounting, so text clamp state, tool-group open state and expanded
+ * tool results survive.
+ */
+.assistant-turn-body {
+  display: contents;
+}
+
+.assistant-turn-body[hidden] {
+  display: none;
+}
+
+/*
+ * The header provides the gap under the label, so the first body entry drops
+ * its own top margin exactly like the old standalone divider did. The scoped
+ * selector outranks `.text-entry:first-child`, whose 2px top margin exists for
+ * the first row of a list.
+ */
+.entry-list > .assistant-turn-body > :first-child {
+  margin-top: 0;
+}

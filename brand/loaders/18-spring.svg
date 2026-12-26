@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: dot springing between two rails">
+  <style>
+    .p18-ball { transform-box: fill-box; transform-origin: 50% 50%; animation: l18-bounce 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); }
+    @keyframes l18-bounce {
+      0% { transform: translateY(-4.1px) scale(1.28, .7); }
+      9% { transform: translateY(-3.5px) scale(.9, 1.14); }
+      44% { transform: translateY(4px) scale(1, 1); }
+      50% { transform: translateY(4.1px) scale(1.28, .7); }
+      59% { transform: translateY(3.4px) scale(.9, 1.14); }
+      94% { transform: translateY(-4px) scale(1, 1); }
+      100% { transform: translateY(-4.1px) scale(1.28, .7); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p18-ball { animation-play-state: paused !important; }
+    }
+  </style>
+  <path d="M3.5 8.5 L28.5 8.5" stroke="#8c9bac" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M3.5 23.5 L28.5 23.5" stroke="#8c9bac" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+  <g class="p18-ball">
+    <rect x="12.8" y="12.8" width="6.4" height="6.4" rx="3.2" fill="#73b7ff"/>
+  </g>
+</svg>

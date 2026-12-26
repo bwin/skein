@@ -1,0 +1,112 @@
+/*
+ * 02H turn footer: split metadata line under each assistant turn.
+ *
+ * The 22.5px slot is always reserved (8px pad + 1px rule + 13.5px line), so
+ * the hover/focus reveal cannot move the next turn. Only opacity and
+ * visibility change; the footer is not in the minimap's measurement hooks.
+ */
+
+.turn-footer {
+  flex: none;
+  align-self: stretch;
+  height: 22.5px;
+  margin: 0;
+  padding: var(--sp-8) 0 0;
+  border-top: 1px solid #1c2631;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.5;
+  letter-spacing: 0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #66788a;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-base) var(--ease-base),
+    visibility 0s linear var(--dur-base);
+}
+
+.turn-footer[data-revealed='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-base) var(--ease-base),
+    visibility 0s;
+}
+
+.turn-footer-group {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-footer-group.is-left {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.turn-footer-group.is-right {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.turn-footer-provider {
+  color: #536475;
+}
+
+.turn-footer-model {
+  color: #b8c8d7;
+}
+
+.turn-footer-effort {
+  color: #8a9cae;
+}
+
+.turn-footer-duration {
+  color: #7f91a2;
+}
+
+.turn-footer-tps {
+  color: #93a8ba;
+}
+
+.turn-footer-finish {
+  font: inherit;
+  color: #718394;
+}
+
+.turn-footer-cost {
+  color: #c7d5e2;
+}
+
+.turn-footer-sep {
+  flex: none;
+  padding: 0 var(--sp-6);
+  color: #3a4755;
+}
+
+@media (max-width: 560px) {
+  .turn-footer {
+    gap: var(--sp-8);
+  }
+
+  .turn-footer-sep {
+    padding: 0 var(--sp-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-footer,
+  .turn-footer[data-revealed='true'] {
+    transition: none;
+  }
+}

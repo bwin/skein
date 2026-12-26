@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: white s on emerald beside a white panel holding a green k">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#19C48A"/><stop offset="1" stop-color="#05795B"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#g)"/>
+  <rect x="33.55" y="6" width="24.45" height="52" rx="9.0" fill="#FFFFFF"/>
+  <g transform="translate(0.91 3.2) scale(0.9)">
+    <path d="M26.17 27.01 A7.2 6 0 1 0 18.97 36.56 L22.76 37.25 A7.8 6.5 0 1 1 14.95 47.6" fill="none" stroke="#FFFFFF" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(1.97 3.2) scale(0.9)">
+    <path d="M42.8 14.1 V49.9 M53.95 25.3 L44.35 37.6 L54.55 49.9" fill="none" stroke="#066B4F" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

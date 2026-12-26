@@ -1,0 +1,164 @@
+/* EmptyState. `default` density is the draft's (decision 16); `compact` is the
+   crew rail's (decision 5). Both reproduce today's sizes. */
+
+.ui-empty-state {
+  --ui-empty-label: #46617a;
+  --ui-empty-title: var(--empty-title-color);
+  --ui-empty-steps: #526476;
+  --ui-empty-border: #2a3542;
+}
+
+/* default density */
+.ui-empty-state--default {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.ui-empty-state--default.has-art {
+  gap: 10px;
+  padding-top: 15px;
+  padding-bottom: 19px;
+}
+
+.ui-empty-state--default .ui-empty-state-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-empty-state--default.has-art .ui-empty-state-copy {
+  max-width: 560px;
+}
+
+.ui-empty-state-label {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ui-empty-label);
+}
+
+.ui-empty-state--default .ui-empty-state-title {
+  font-size: var(--fs-17);
+  font-weight: 560;
+  color: var(--ui-empty-title);
+}
+
+.ui-empty-state--default .ui-empty-state-note {
+  max-width: 500px;
+  font-size: var(--fs-11-5);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.ui-empty-state-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 7px;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-empty-steps);
+}
+
+.ui-empty-state-steps span {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+
+/* The illustration sits in flow above the copy. The mask is on the wrapper so
+   it stays centred on the box while the image shifts. */
+.ui-empty-state-art {
+  flex: none;
+  width: clamp(320px, 28vw, 400px);
+  aspect-ratio: 2.5 / 1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    ellipse at 50% 50%,
+    black 34%,
+    rgba(0, 0, 0, 0.78) 58%,
+    transparent 84%
+  );
+  mask-image: radial-gradient(
+    ellipse at 50% 50%,
+    black 34%,
+    rgba(0, 0, 0, 0.78) 58%,
+    transparent 84%
+  );
+}
+
+.ui-empty-state-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
+  transform: translateX(11.25%);
+  opacity: 0.46;
+  filter: saturate(0.55) brightness(0.9) contrast(1.05);
+}
+
+/* compact density */
+.ui-empty-state--compact {
+  padding: 12px;
+  border: 1px dashed var(--ui-empty-border);
+  border-radius: var(--r-2);
+}
+
+.ui-empty-state--compact .ui-empty-state-title {
+  margin-bottom: 4px;
+  font-size: var(--fs-12);
+  font-weight: 560;
+  color: var(--ui-empty-title);
+}
+
+.ui-empty-state--compact .ui-empty-state-note {
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+@media (max-width: 900px) {
+  .ui-empty-state--default.has-art {
+    gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .ui-empty-state--default.has-art .ui-empty-state-copy {
+    max-width: 440px;
+  }
+
+  /* A wider crop keeps the art inside the shorter narrow pane. */
+  .ui-empty-state-art {
+    width: min(320px, 86%);
+    aspect-ratio: 3.65 / 1;
+  }
+
+  .ui-empty-state-art img {
+    opacity: 0.4;
+  }
+
+  /* With the illustration above, the steps no longer fit on a narrow screen. */
+  .ui-empty-state--default.has-art .ui-empty-state-steps {
+    display: none;
+  }
+
+  .ui-empty-state--compact {
+    flex: 1;
+  }
+}

@@ -1,0 +1,342 @@
+/* Tool rows -------------------------------------------------------------- */
+
+.tool-row {
+  margin: var(--sp-5) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: #0c1116;
+  font-family: var(--mono);
+}
+
+.tool-row.has-error {
+  border-color: #47262a;
+}
+
+.tool-head {
+  width: 100%;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-4) var(--sp-8);
+  border: 0;
+  background: #0c1116;
+  color: inherit;
+  font-family: var(--mono);
+  font-size: var(--fs-11);
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-head:hover {
+  background: #111a23;
+}
+
+.tool-head:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.tool-row.has-error .tool-head {
+  background: #150f10;
+}
+
+.tool-row.has-error .tool-head:hover {
+  background: #1b1315;
+}
+
+.block-head {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.block-head:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.block-head-spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Holds a chevron that has a tooltip of its own. */
+.block-chev-slot {
+  flex: none;
+  display: flex;
+}
+
+.tool-kind {
+  flex: none;
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: #526273;
+}
+
+.tool-name {
+  flex: none;
+  color: #7fd6c2;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.tool-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.deny-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid #5b262a;
+  border-radius: var(--r-2);
+  background: #231113;
+  color: #ff9b9b;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.result-state {
+  flex: none;
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4f8b6a;
+}
+
+.result-state.is-error {
+  color: var(--fail);
+}
+
+/* Running tool slot: fixed 12px footprint before the chevron, so the header
+   keeps its height when the result state replaces the spinner. */
+.tool-running {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--accent);
+}
+
+.tool-running-spinner {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid rgba(115, 183, 255, 0.28);
+  border-top-color: currentColor;
+  border-radius: var(--r-round);
+  animation: tool-running-spin 0.8s linear infinite;
+}
+
+@keyframes tool-running-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-running-spinner {
+    animation: none;
+    opacity: 0.85;
+  }
+}
+
+.tool-result {
+  border-top: 1px solid #19222b;
+  padding: var(--sp-5) var(--sp-8) var(--sp-6);
+}
+
+.tool-result-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.tool-result-head .text-button {
+  margin-left: auto;
+}
+
+.result-word {
+  color: #65798d;
+}
+
+.result-count {
+  color: #4d5d6d;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7ea7cc;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.text-button:hover:not(:disabled) {
+  color: #b9d9fa;
+}
+
+.text-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.text-button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.tool-result-body {
+  font-size: var(--fs-10-5);
+  line-height: 1.55;
+  color: #a7b8c9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Tool-result image previews ---------------------------------------------
+ *
+ * A Read of a PNG/JPEG returns an image block instead of text. The tool row
+ * renders it as a real thumbnail inside the result body: the column width is
+ * the hard limit and the height is capped, so a 1920px-wide screenshot never
+ * pushes the transcript or the minimap sideways.
+ */
+
+.tool-result-images {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-result-image {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--sp-4);
+  border: 1px solid #19222b;
+  border-radius: var(--r-2);
+  background: #070b0f;
+}
+
+.tool-result-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: var(--r-1);
+  background: #04070a;
+}
+
+.tool-result-image-missing {
+  display: block;
+  padding: var(--sp-12) var(--sp-14);
+  color: #4d5d6d;
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tool-result-image-caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: var(--sp-4);
+  font-size: var(--fs-9);
+  letter-spacing: 0.04em;
+  color: #65798d;
+}
+
+.tool-result-image-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8fa4b8;
+}
+
+.tool-result-image-size {
+  flex: none;
+  color: #4d5d6d;
+}
+
+/* Full command for a truncated shell summary, before the RESULT section. */
+.tool-command {
+  border-top: 1px solid #19222b;
+  padding: var(--sp-5) var(--sp-8) var(--sp-6);
+}
+
+.tool-command-body {
+  margin: 0;
+  max-height: 240px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: var(--fs-10-5);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  user-select: text;
+}
+
+/* Sticky open headers. The manager sets top/z-index; these rules only make
+   the header opaque and paint the stuck shadow without changing geometry. */
+.is-sticky {
+  position: sticky;
+}
+
+.is-sticky.is-stuck {
+  box-shadow:
+    inset 0 -1px 0 rgba(115, 183, 255, 0.14),
+    0 6px 10px -8px rgba(0, 0, 0, 0.92);
+}
+
+.tool-head.is-sticky {
+  background: #0c1116;
+}
+
+.tool-row.has-error .tool-head.is-sticky {
+  background: #150f10;
+}

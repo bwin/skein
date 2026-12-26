@@ -1,0 +1,3515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein inline composer attachments study: a scroll/wrap baseline and a hardcoded-wrap example whose context ring sits in flow so every continuation row starts at x 0, one global compact/expanded composer state at the live 44 px bar, a native horizontal scrollbar (6 px track, 4 px visible thumb, 2 px whitespace below, visible only on hover or keyboard focus) in the composer's existing 8 px bottom gap (0 px added height), an exact 13 px / 9 px send position, image hover previews and 3-line annotation rows.">
+<title>Skein / inline composer attachments, two examples</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light.
+     Only --chrome-* tokens belong at page level. The product palette is
+     scoped to .stage-app further down.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html {
+    color-scheme: light;
+    scrollbar-color: #c7beae transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    min-height: 100%;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #c4baa9;
+    border-bottom-color: #a99e8c;
+    border-radius: 2px;
+    background: #f0ece3;
+    color: var(--chrome-ink-soft);
+    font-size: 8px;
+    line-height: 1.4;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 26px clamp(8px, 3vw, 40px) 56px;
+  }
+
+  /* Masthead ------------------------------------------------------------- */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Hero ----------------------------------------------------------------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
+    gap: clamp(24px, 3.4vw, 52px);
+    align-items: end;
+    padding: 30px 0 26px;
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker .k-sep { width: 26px; height: 1px; background: #c8ad82; }
+  .kicker .k-tag { color: var(--chrome-faint); letter-spacing: .12em; }
+  h1 {
+    margin: 15px 0 0;
+    max-width: 23ch;
+    font-size: clamp(32px, 4.3vw, 50px);
+    line-height: .98;
+    letter-spacing: -.04em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .h1-dim { color: var(--chrome-accent); }
+  .lede {
+    max-width: 76ch;
+    margin: 15px 0 0;
+    color: var(--chrome-muted);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px 15px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #b3aa9b; }
+
+  .spec {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { flex: 1; padding: 5px 11px 7px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.4 var(--mono);
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 0;
+    padding: 8px 11px 10px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 9.5px;
+    line-height: 1.5;
+  }
+  .spec-note b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Stage ---------------------------------------------------------------- */
+  .stage {
+    --stage-pad: clamp(4px, 1vw, 10px);
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+    scroll-margin-top: 14px;
+  }
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px 9px;
+    flex-wrap: wrap;
+    min-height: 40px;
+    padding: 6px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .stage-title { color: var(--chrome-ink-soft); letter-spacing: .12em; white-space: nowrap; }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-hint { color: var(--chrome-faint); letter-spacing: .04em; }
+  .stage-spacer { flex: 1; min-width: 8px; }
+  .stage-state {
+    color: var(--chrome-accent);
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stage-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-accent);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stage-btn:hover { background: var(--chrome-paper-deep); border-color: #a99e8c; color: var(--chrome-ink); }
+  .stage-btn:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .layout-switch {
+    display: inline-flex;
+    align-items: stretch;
+    height: 24px;
+    border: 1px solid var(--chrome-rule-strong);
+    background: #f7f4ed;
+  }
+  .layout-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    margin: -1px 0 -1px -1px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .layout-switch button:first-child { margin-left: 0; }
+  .layout-switch button + button { border-left-color: var(--chrome-rule-soft); }
+  .layout-switch button:hover { background: var(--chrome-paper-deep); color: var(--chrome-ink); }
+  .layout-switch button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -2px 0 var(--chrome-accent);
+  }
+  .layout-switch button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -2px; }
+  .layout-switch svg { width: 9px; height: 9px; }
+  .stage-canvas {
+    padding: var(--stage-pad);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    overflow: hidden;
+  }
+  .stage-feedback {
+    margin: 0;
+    min-height: 28px;
+    padding: 7px 11px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font: 8px/1.6 var(--mono);
+    letter-spacing: .03em;
+    overflow-wrap: anywhere;
+  }
+  .stage-feedback b { color: var(--chrome-accent); font-weight: 500; }
+
+  /* Global prototype control --------------------------------------------- */
+  /* One page-level control, not a per-stage mode: it folds both examples
+     together, so the two cards never disagree about compact/expanded. */
+  .global-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px 10px;
+    flex-wrap: wrap;
+    min-height: 42px;
+    margin: 0 0 14px;
+    padding: 7px 11px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 12px 30px rgba(61, 51, 33, .08);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .global-title { color: var(--chrome-ink-soft); letter-spacing: .12em; white-space: nowrap; }
+  .global-title b { color: var(--chrome-accent); font-weight: 500; }
+  .global-note {
+    color: var(--chrome-faint);
+    letter-spacing: .04em;
+    text-transform: none;
+  }
+  .global-bar .stage-state { color: var(--chrome-accent); }
+
+  /* Standalone second example shell -------------------------------------- */
+  .bench {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--sans);
+  }
+  .bench-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--app-line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+    color: var(--app-faint);
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .bench-strip b { color: var(--app-text-2); font-weight: 500; }
+  .bench-strip .bench-tag { color: var(--app-accent); }
+  .bench-strip .bench-spacer { flex: 1; min-width: 0; }
+  .composer-dock.is-bench {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    border-top: 0;
+  }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten.
+     ========================================================================== */
+  .stage-app {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-panel-2: #101721;
+    --app-line: #1d2833;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+
+    --chip-h: 26px;
+    --chip-min: 84px;
+    --chip-max: 246px;
+    --chip-name-max: calc(var(--chip-max) - 73px);
+    --ann-line: 14px;
+    --ann-preview-h: calc(var(--ann-line) * 3);
+
+    color-scheme: dark;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--sans);
+  }
+  .stage-app ::selection { background: #274763; color: var(--app-text); }
+  .stage-app :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: 1px;
+  }
+  .stage-app ::-webkit-scrollbar { width: 8px; height: 8px; }
+  .stage-app ::-webkit-scrollbar-track { background: transparent; }
+  .stage-app ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .stage-app ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .mock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 552px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+
+  /* Shell header --------------------------------------------------------- */
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 14px 8px;
+    border-bottom: 1px solid var(--app-line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { flex: 1 1 280px; min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    margin-bottom: 2px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    border: 1px solid #2b4a38;
+    border-radius: 2px;
+    background: #0b1a12;
+    color: var(--app-done);
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .head-provider, .head-id {
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    color: var(--app-faint);
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+    min-width: 0;
+    margin-top: 3px;
+    font: 8px/1.4 var(--mono);
+    color: var(--app-faint);
+  }
+  .head-cwd {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+    padding-top: 1px;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 1px; min-width: 34px; }
+  .stat-label {
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--app-faint);
+  }
+  .stat-value { font: 8.5px/1.2 var(--mono); color: #d2e1f0; }
+
+  /* Shell body / transcript ---------------------------------------------- */
+  .mock-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 240px;
+    display: flex;
+    flex-direction: row;
+  }
+  .mock-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 210px;
+    display: flex;
+    align-items: stretch;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    background: var(--app-bg);
+    outline: none;
+    scrollbar-color: #2b3745 transparent;
+    scrollbar-width: thin;
+    /* Reserve a classic 10px scrollbar so it is visible at rest and the dock
+       can stop at its left edge instead of painting underneath it. */
+    scrollbar-gutter: stable;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .6); }
+  /* Hold the transcript pane at the shell's 552px minimum so the vertical
+     scrollbar has a real track and thumb. Once annotations add height, the
+     shell grows normally and the cap releases. */
+  .mock:not(:has(.annotated:not([hidden]))) .mock-scroll { max-height: 360px; }
+  .mock-thread {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 16px 16px;
+  }
+  .tx { margin: 0 0 11px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--app-faint);
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx p {
+    margin: 0 0 6px;
+    color: var(--app-text-2);
+    font-size: 11.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx p b { color: #eaf3fc; font-weight: 550; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 10px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-note { color: #8c9bac !important; font: 9px/1.5 var(--mono) !important; }
+  .tx-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 4px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 7.5px/1.3 var(--mono);
+    white-space: nowrap;
+  }
+
+  /* Minimap -------------------------------------------------------------- */
+  .mock-minimap {
+    flex: 0 0 46px;
+    width: 46px;
+    min-width: 0;
+    display: flex;
+    padding: 7px 5px 6px 1px;
+    border: 0;
+    border-left: 1px solid #121a23;
+    background: #070a0d;
+    cursor: pointer;
+  }
+  .mock-minimap:hover { background: #090f15; }
+  .mock-minimap:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -2px; }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-block {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+    pointer-events: none;
+  }
+  .mm-block.is-user { left: auto; right: 4px; width: 72%; background: rgba(115, 183, 255, .32); }
+  .mm-block.is-assistant { width: 84%; background: rgba(229, 168, 75, .28); }
+  .mm-block.is-tool { left: 8px; right: 8px; background: rgba(89, 201, 139, .58); }
+  .mm-window {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 11px;
+    height: 46px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  /* ==========================================================================
+     COMPOSER
+     ========================================================================== */
+  .composer-dock {
+    position: relative;
+    flex: none;
+    min-width: 0;
+    padding: 4px clamp(8px, 2.8vw, 20px) 8px;
+    border-top: 1px solid #16202a;
+    background:
+      radial-gradient(68% 58% at 50% 108%, rgba(115, 183, 255, .08), transparent 72%),
+      linear-gradient(to top, rgba(15, 24, 34, .72), rgba(8, 11, 15, 0) 70%);
+  }
+  /* The live dock stops before the vertical scrollbar: the tint never paints
+     under the transcript scrollbar. The scrollbar sits just left of the 46px
+     minimap, so the dock reserves the minimap + the 10px bar. */
+  .mock .composer-dock { margin-right: 56px; }
+  .composer-inner {
+    width: min(760px, 100%);
+    min-width: 0;
+    margin: 0 auto;
+  }
+  /* Glass card — the live Skein composer chrome, measured at 1440:
+     16px radius, 1px rgba(232,238,246,.16) border, translucent #0a1016,
+     blurred backdrop. Body padding 9/12/8 is the live expanded value. */
+  .composer-card {
+    position: relative;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(232, 238, 246, .16);
+    border-radius: 16px;
+    background: rgba(10, 16, 22, .74);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 0 0 1px rgba(255, 255, 255, .025);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+  .composer-card:focus-within {
+    border-color: rgba(115, 183, 255, .5);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      0 0 0 1px rgba(115, 183, 255, .2),
+      inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  /* Global compact state — the live 44 px bar: 42 px layer inside the 1 px
+     glass border. Ring at the left, one line at 12.5 px Inter, nothing else.
+     The full layer is display:none, so no attach, chip, tracer or send can
+     paint or take focus while compact. */
+  .composer-card.is-compact {
+    height: 44px;
+    cursor: pointer;
+  }
+  .composer-mini-layer {
+    position: relative;
+    display: none;
+    height: 42px;
+    min-width: 0;
+  }
+  .composer-card.is-compact .composer-mini-layer { display: block; }
+  .composer-card.is-compact .composer-full-layer { display: none; }
+  .composer-mini-context {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    z-index: 3;
+    width: 18px;
+    height: 18px;
+    line-height: 0;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .composer-mini-context .context-status { position: static; }
+  .composer-mini {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+    padding: 0 14px 0 40px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 15px;
+    background: transparent;
+    color: #eef5fd;
+    font: 12.5px/1.55 var(--sans);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .composer-mini:focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: -3px;
+  }
+  .composer-mini-text {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .composer-mini.is-placeholder .composer-mini-text { color: #6b7d8f; }
+
+  .composer-body {
+    min-width: 0;
+    padding: 9px 12px 8px;
+  }
+  .prompt-line {
+    position: relative;
+    min-width: 0;
+  }
+  /* The live prompt is bare text on the card: no nested input box, 12.5px
+     Inter at 1.55, 19.375px first line. The height follows scrollHeight. */
+  .composer-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 19.375px;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: hidden;
+    resize: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #eef5fd;
+    font: 12.5px/1.55 var(--sans);
+    outline: none;
+  }
+  .composer-input::placeholder { color: #6b7d8f; }
+  .composer-input:focus-visible { border: 0; outline: none; }
+  /* Line placement: the ring overlays the prompt's first line and the text
+     starts 26px in on that line only. Wrapped lines and new paragraphs
+     return to x 0 because text-indent never touches them. */
+  .composer-card.is-ctx-line .composer-input { text-indent: 26px; }
+  .ctx-slot {
+    position: absolute;
+    left: 0;
+    top: .7px;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .ctx-slot .context-status { position: static; }
+
+  /* Action row: context ring + attach button + chips/tray + send.
+     Scroll: .attach-tray is the only scroller; its 6px hover bar sits below the
+     chip row in the body gap, leaving 2px whitespace, so the row is exactly
+     one 26px wrap line.
+     Wrap (example A): chips are direct flex items after the absolute ring
+     slot, so every continuation line starts at the attach button's x (23px).
+     Wrap-hardcoded (example B): the same ring is an in-flow first item, so
+     continuation lines start at the row's left edge (x 0), below the ring.
+     The send is out of flow, pinned to the row's right and bottom edges. */
+  .attach-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    padding-left: 23px;
+    padding-right: 53px;
+  }
+  .attach-row.is-wrap {
+    flex-wrap: wrap;
+  }
+  /* Example B, ctx row: no reserved ring slot; the ring leads the first line
+     in flow and only that line is indented by its 18px + 5px gap. */
+  .attach-row.is-flow-ring { padding-left: 0; }
+  .attach-row.is-flow-ring > .context-status {
+    position: static;
+    flex: none;
+  }
+  /* Line placement removes the 23px ring slot; attach leads the row. */
+  .composer-card.is-ctx-line .attach-row { padding-left: 0; }
+  .context-status {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(8, 12, 17, .55);
+    color: #627182;
+  }
+  .context-ring { display: block; overflow: visible; }
+  .context-track { stroke: #202933; }
+  .context-progress { stroke: var(--app-accent); }
+  .context-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--app-done);
+    box-shadow: 0 0 7px rgba(89, 201, 139, .45);
+  }
+  .attach-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--chip-h);
+    height: var(--chip-h);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #c3d3e3;
+    transition: background-color .12s ease, color .12s ease;
+  }
+  .attach-btn:hover:not(:disabled) { background: rgba(115, 183, 255, .09); color: #eaf5ff; }
+  .attach-btn:disabled { opacity: .42; }
+  .attach-btn:focus-visible { outline: 1px solid var(--app-accent); outline-offset: 1px; }
+  .attach-btn svg { display: block; width: 14px; height: 14px; flex: none; }
+
+  .tray-shell {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--chip-h);
+  }
+  /* Native horizontal scroller, absolutely placed so its 6px bar uses the
+     composer's existing 8px bottom gap instead of reserving row height. The
+     32px scroller = 26px chip viewport + 6px native bar; its bottom sits 2px
+     above the card inner bottom, leaving deliberate whitespace below. The
+     thumb is transparent at rest and paints only on hover/focus, so its 6px
+     space is retained and nothing moves. A 1px transparent border leaves a
+     4px visible thumb. */
+  .attach-tray {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 5px;
+    height: calc(var(--chip-h) + 6px);
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    overscroll-behavior-x: contain;
+  }
+  .attach-tray:focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: -1px;
+  }
+  .attach-tray::-webkit-scrollbar { height: 6px; }
+  .attach-tray::-webkit-scrollbar-track { background: transparent; }
+  .attach-tray::-webkit-scrollbar-thumb {
+    background: transparent;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    transition: background-color .12s ease;
+  }
+  .tray-shell:hover .attach-tray::-webkit-scrollbar-thumb,
+  .tray-shell.is-scroll-hover .attach-tray::-webkit-scrollbar-thumb,
+  .tray-shell:focus-within .attach-tray::-webkit-scrollbar-thumb {
+    background-color: #2a3542;
+  }
+  .tray-shell:hover .attach-tray::-webkit-scrollbar-thumb:hover,
+  .tray-shell.is-scroll-hover .attach-tray::-webkit-scrollbar-thumb:hover,
+  .tray-shell:focus-within .attach-tray::-webkit-scrollbar-thumb:hover {
+    background-color: #3a4858;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .attach-tray {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    .tray-shell:hover .attach-tray,
+    .tray-shell:focus-within .attach-tray {
+      scrollbar-color: #2a3542 transparent;
+    }
+  }
+  .tray-fade {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 16px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .12s ease;
+  }
+  .tray-fade.is-on { opacity: 1; }
+  .tray-fade.is-start {
+    left: 0;
+    background: linear-gradient(90deg, rgba(10, 16, 22, .9) 12%, rgba(10, 16, 22, 0));
+  }
+  .tray-fade.is-end {
+    right: 0;
+    background: linear-gradient(270deg, rgba(10, 16, 22, .9) 12%, rgba(10, 16, 22, 0));
+  }
+  .attach-empty {
+    display: inline-flex;
+    align-items: center;
+    height: var(--chip-h);
+    color: #526373;
+    font: 8px/1.3 var(--mono);
+    white-space: nowrap;
+  }
+
+  /* Chip ----------------------------------------------------------------- */
+  .attach-chip {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: var(--chip-min);
+    max-width: var(--chip-max);
+    height: var(--chip-h);
+    padding: 2px 3px 2px 2px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #0b1015;
+    color: var(--app-text-2);
+    transition: border-color .12s ease, background-color .12s ease;
+  }
+  .attach-chip:hover { border-color: #35516a; background: #0e151d; }
+  .attach-chip:focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: 1px;
+  }
+  /* The one-line tray clips its vertical overflow; keep the chip focus ring
+     inside the chip so the top edge is never cut off. */
+  .attach-tray .attach-chip:focus-visible { outline-offset: -1px; }
+  .attach-chip.is-dragging { opacity: .35; }
+  .attach-chip.is-drop-before::before,
+  .attach-chip.is-drop-after::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    width: 2px;
+    top: -1px;
+    bottom: -1px;
+    border-radius: 1px;
+    background: var(--app-accent);
+    box-shadow: 0 0 6px rgba(115, 183, 255, .55);
+    pointer-events: none;
+  }
+  .attach-chip.is-drop-before::before { left: -4px; }
+  .attach-chip.is-drop-after::after { right: -4px; }
+
+  .chip-preview {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0e141b;
+    cursor: zoom-in;
+  }
+  .chip-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .chip-preview:hover { border-color: #4f7a9e; }
+  .chip-preview:focus-visible { outline: 1px solid var(--app-accent); outline-offset: 1px; }
+  .chip-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #0d141b;
+    color: #6f8499;
+  }
+  .chip-mark svg { width: 11px; height: 13px; }
+  .chip-mark.tone-md { color: #73b7ff; }
+  .chip-mark.tone-pdf { color: #f08a8a; }
+  .chip-mark.tone-json { color: #e5b46b; }
+  .chip-mark.tone-csv { color: #6fc59a; }
+
+  .chip-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: var(--chip-name-max);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 9px/1.2 var(--mono);
+    cursor: grab;
+  }
+  .attach-chip:active .chip-name { cursor: grabbing; }
+  .chip-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 0;
+    /* Cancel the chip's 4px flex gap: the wrapper itself is the only action
+       space, so a hidden wrapper reserves nothing. */
+    margin-left: -4px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: max-width .14s ease, opacity .14s ease;
+  }
+  /* Whole-row reveal. The wrapper expands inside the chip's locked width, so
+     only the name label shrinks. */
+  .attach-row:hover .chip-actions,
+  .attach-row:focus-within .chip-actions {
+    max-width: 38px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .attach-row.is-measuring .chip-actions {
+    max-width: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  .chip-action {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    cursor: pointer;
+  }
+  .chip-action svg { width: 9px; height: 9px; }
+  .chip-action:hover { background: #131d27; color: #cfe7ff; }
+  .chip-action[data-action="remove"]:hover { background: #1a1012; color: #ffb0b0; }
+  .chip-action:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -1px; }
+
+  /* Annotated list ------------------------------------------------------- */
+  .annotated {
+    margin-top: 6px;
+    border-top: 1px solid #1b2732;
+    padding-top: 5px;
+  }
+  .annotated-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: #8c9bac;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .ann-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ann-chev {
+    width: 9px;
+    height: 9px;
+    flex: none;
+    color: #71869b;
+    transition: transform .12s ease, color .12s ease;
+  }
+  .ann-toggle[aria-expanded="false"] .ann-chev { transform: rotate(-90deg); }
+  .ann-title { color: var(--app-run); font-weight: 500; }
+  .ann-count { color: #8c9bac; font-variant-numeric: tabular-nums; }
+  .ann-toggle:hover .ann-chev,
+  .ann-toggle:hover .ann-count { color: #c4d1df; }
+  .ann-toggle:focus-visible { outline: 1px solid var(--app-accent); outline-offset: 2px; }
+  .annotated.is-collapsed .annotated-head { margin-bottom: 0; }
+  .annotated-head .ann-hint { color: #526373; letter-spacing: .04em; text-transform: none; }
+  .ann-list { display: flex; flex-direction: column; gap: 5px; }
+  .ann-row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 7px;
+    align-items: start;
+    min-width: 0;
+    padding: 5px;
+    border: 1px solid #3b3223;
+    border-left: 2px solid #8a6a3a;
+    border-radius: 2px;
+    background: #100e0a;
+  }
+  .ann-preview {
+    width: 56px;
+    height: var(--ann-preview-h);
+    overflow: hidden;
+    border: 1px solid #3a3326;
+    border-radius: 2px;
+    background: #0c0f13;
+  }
+  .ann-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ann-preview.is-doc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b48a4f;
+    background: linear-gradient(180deg, #14110b, #0c0f13);
+  }
+  .ann-preview.is-doc svg { width: 18px; height: 22px; }
+  .ann-main { min-width: 0; }
+  .ann-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 16px;
+    margin-bottom: 2px;
+  }
+  .ann-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d9c7a8;
+    font: 8.5px/1.3 var(--mono);
+  }
+  .ann-meta {
+    flex: none;
+    color: #8a7a5d;
+    font: 6.5px/1.3 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .ann-return {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    margin-left: auto;
+    padding: 0 5px;
+    border: 1px solid #3b3223;
+    border-radius: 2px;
+    background: #151109;
+    color: #c3a16b;
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ann-return svg { width: 8px; height: 8px; }
+  .ann-return:hover { border-color: #6a5636; background: #1d170d; color: #f0c987; }
+  .ann-return:focus-visible { outline: 1px solid var(--app-run); outline-offset: 1px; }
+  .ann-field {
+    height: calc(var(--ann-line) * 3 + 12px);
+    padding: 5px 7px;
+    border: 1px solid #3b3223;
+    border-radius: 2px;
+    background: #090c0f;
+  }
+  .ann-field:focus-within {
+    border-color: var(--app-run);
+    box-shadow: 0 0 0 1px rgba(229, 168, 75, .18);
+  }
+  .ann-text {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--ann-line) * 3);
+    padding: 0;
+    resize: none;
+    overflow-y: auto;
+    border: 0;
+    background: transparent;
+    color: #e2d2b5;
+    font: 10px/var(--ann-line) var(--mono);
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: #4a3c27 transparent;
+  }
+  .ann-text::placeholder { color: #6e6047; }
+  .ann-text:focus-visible { outline: none; }
+
+  /* Send: the live icon-only split, pinned to the row's right and bottom.
+     24px main + 24px chevron = 48px, one fill, 1px divider. The main dims
+     itself while the prompt is empty; the chevron stays available.
+     bottom:0 puts its outer edge 9px from the card bottom in scroll and on
+     every wrap row count (1px border + 8px body padding); right:0 gives the
+     13px outer right edge (12px body padding + 1px border). */
+  .send-split {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: stretch;
+    height: 24px;
+    border-radius: 6px;
+    color: #06121f;
+  }
+  .send-main,
+  .send-chev {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #73b7ff;
+    color: #06121f;
+    cursor: pointer;
+    transition: background-color .12s ease;
+  }
+  .send-main { border-radius: 6px 0 0 6px; }
+  .send-chev {
+    border-left: 1px solid #0b1016;
+    border-radius: 0 6px 6px 0;
+  }
+  .send-main:hover:not([aria-disabled="true"]),
+  .send-chev:hover { background: #96cbff; }
+  .send-main:active:not([aria-disabled="true"]),
+  .send-chev:active { background: #4f9ae8; }
+  .send-main:focus-visible,
+  .send-chev:focus-visible {
+    outline: 1px solid #e8eef6;
+    outline-offset: -2px;
+  }
+  .send-main[aria-disabled="true"] {
+    opacity: .36;
+    pointer-events: none;
+  }
+  .send-main svg { display: block; width: 14px; height: 14px; }
+  .send-chev svg { display: block; width: 12px; height: 12px; }
+
+  /* Shell footer --------------------------------------------------------- */
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    padding: 0 12px;
+    border-top: 1px solid var(--app-line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 7px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #a9bccd; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-local { color: #526373; letter-spacing: .05em; }
+
+  /* Tooltip — fixed, outside the tray; never changes layout ----------------- */
+  .attach-tip {
+    position: fixed;
+    z-index: 120;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: min(236px, calc(100vw - 16px));
+    padding: 6px;
+    border: 1px solid #3b5269;
+    border-radius: 3px;
+    background: #0c141c;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, .55);
+    color: #dbe7f3;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(2px);
+    transition: opacity .1s ease, transform .1s ease;
+  }
+  .attach-tip.is-open { opacity: 1; visibility: visible; transform: none; }
+  .attach-tip.is-preview { width: min(220px, calc(100vw - 16px)); }
+  .tip-media {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #080d12;
+  }
+  .tip-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tip-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 5px;
+    min-width: 0;
+  }
+  .tip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e8f2fd;
+    font: 8.5px/1.4 var(--mono);
+  }
+  .tip-meta { color: #71869b; font: 7px/1.4 var(--mono); letter-spacing: .03em; }
+  .tip-label {
+    display: block;
+    padding: 2px 5px;
+    color: #cfe3f5;
+    font: 8px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+
+  /* Study notes below the stage ----------------------------------------- */
+  .study-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .note-card {
+    min-width: 0;
+    padding: 11px 12px 12px;
+    border: 1px solid var(--chrome-rule);
+    background: #f8f5ee;
+  }
+  .note-card h3 {
+    margin: 0 0 5px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .note-card p {
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .note-card p + p { margin-top: 5px; }
+  .note-card b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .note-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 7px;
+  }
+  .num {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    padding: 2px 5px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-faint);
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .num b { color: var(--chrome-accent); font-weight: 500; }
+
+  .recommend {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 14px;
+    padding: 13px 15px 14px;
+    border: 1px solid var(--chrome-rule);
+    border-left: 2px solid var(--chrome-accent);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .recommend-kicker {
+    color: var(--chrome-amber);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .recommend h2 {
+    margin: 5px 0 0;
+    color: var(--chrome-ink);
+    font-size: 17px;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    font-weight: 550;
+  }
+  .recommend-body { min-width: 0; }
+  .recommend-body p {
+    margin: 0;
+    max-width: 92ch;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .recommend-body p + p { margin-top: 6px; }
+  .recommend-body b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .recommend-body code { font-size: 10px; }
+
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+  }
+  .foot p { margin: 0; color: var(--chrome-faint); font: 8px/1.7 var(--mono); letter-spacing: .03em; }
+  .foot p code { font-size: 8px; }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: minmax(0, 1fr) 310px; gap: 28px; }
+    .study-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
+    .spec { max-width: 560px; }
+    .study-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .page { padding-top: 18px; }
+    .hero { padding-top: 24px; }
+    h1 { font-size: clamp(30px, 8vw, 40px); }
+    .study-notes { grid-template-columns: minmax(0, 1fr); }
+    .recommend { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .stage-hint { display: none; }
+    .global-note { display: none; }
+  }
+  @media (max-width: 640px) {
+    /* The live composer's narrow body padding; the card itself keeps 0. */
+    .composer-body { padding: 8px 10px 8px; }
+    /* Keep the documented 13 px outer right inset when the body padding
+       drops to 10 px: 10 + 1 border + 2 = 13, still inside the 16 px card. */
+    .send-split { right: 2px; }
+  }
+  @media (max-width: 600px) {
+    .page { padding-left: 8px; padding-right: 8px; }
+    .stage { --stage-pad: 4px; }
+    .stage-bar { padding: 5px 7px; gap: 5px 7px; font-size: 7px; }
+    .stage-title { letter-spacing: .06em; }
+    .stage-divider { display: none; }
+    .stage-state { font-size: 7px; }
+    .stage-btn { height: 20px; padding: 0 6px; font-size: 7px; }
+    .layout-switch { height: 22px; }
+    .layout-switch button { height: 20px; padding: 0 6px; font-size: 7px; }
+    .global-bar { padding: 5px 7px; gap: 5px 7px; font-size: 7px; }
+    .stage-app { --chip-max: 184px; }
+    .composer-inner { width: min(calc(100vw - 42px), 100%); }
+    .composer-dock { padding-left: 7px; padding-right: 7px; }
+    .mock .composer-dock { margin-right: 50px; }
+    .composer-dock.is-bench { padding-top: 12px; padding-bottom: 10px; }
+    .composer-card { padding: 0; }
+    .composer-body { padding: 8px 10px 8px; }
+    .bench-strip { padding: 0 8px; }
+    .bench-strip .bench-spacer ~ span { display: none; }
+    .mock-head { padding-left: 10px; padding-right: 10px; }
+    .mock-thread { padding-left: 11px; padding-right: 11px; }
+    .mock-minimap { flex-basis: 40px; width: 40px; }
+    .head-cwd { max-width: 150px; }
+    .mock-foot { padding: 0 8px; }
+    .foot-local { display: none; }
+  }
+  @media (max-width: 430px) {
+    .brand small { display: none; }
+    .top-nav { gap: 10px; font-size: 7.5px; }
+    .lede { font-size: 12.5px; }
+    .hero-meta { font-size: 7px; }
+    .spec-head { font-size: 7.5px; }
+    .spec-row { font-size: 7.5px; }
+    .stage-title { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+    .head-stats { gap: 3px 7px; }
+    .head-stat { min-width: 29px; }
+    .tx p { font-size: 11px; }
+    .ann-meta { display: none; }
+    .ann-return { padding: 0 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="masthead-top">
+    <a class="brand" href="index.html" aria-label="Skein brand studies">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+      </svg>
+      <span>SKEIN</span>
+      <small>brand studies</small>
+    </a>
+    <nav class="top-nav" aria-label="Study links">
+      <a href="composer-styles.html">Composer styles <span class="arrow" aria-hidden="true">↗</span></a>
+      <a href="attachment-captions.html">Attachment notes <span class="arrow" aria-hidden="true">↗</span></a>
+      <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <div>
+      <div class="kicker">
+        <span>COMPOSER · INLINE ATTACHMENTS</span>
+        <span class="k-sep" aria-hidden="true"></span>
+        <span class="k-tag">scroll + wrap baseline · wrap hardcoded · 2026-12-08</span>
+      </div>
+      <h1>Attachments at the<br><span class="h1-dim">attach button.</span></h1>
+      <p class="lede">
+        A file chip sits on the composer's action line, next to the button that added it. Two
+        examples render the <b>same local files and draft</b>: example A toggles a one-line scrolling
+        tray and a wrapped row; example B is hardcoded to wrap and puts the context ring in flow at
+        the row's start, so its first line is <b>ring + attach + chips</b> and every continuation row
+        starts at <b>x 0</b>, below the ring rather than under the attach button. One page-level
+        control folds both cards to the live <b>44px compact bar</b> and back without losing draft,
+        order or notes. The scrollbar is the <b>native horizontal bar</b>: a <b>6px</b> track with a
+        <b>4px</b> visible thumb, <b>2px</b> whitespace below and visibility only on hover or keyboard
+        focus. It uses the composer's existing <b>8px</b> bottom gap and adds <b>0px</b> of height. The
+        live <b>48 × 24</b> send sits <b>13px</b> from the outer right and <b>9px</b> from the outer
+        bottom in every mode.
+      </p>
+      <div class="hero-meta">
+        <span><b>2</b> examples</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>2</b> context placements each</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>1</b> global 44px compact state</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>3</b> image previews</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>0</b> uploads · 0 network</span>
+      </div>
+    </div>
+
+    <aside class="spec" aria-label="Study specification">
+      <div class="spec-head"><span>study card</span><b>two examples · one global state</b></div>
+      <div class="spec-body">
+        <dl class="spec-row"><dt>chip</dt><dd><b>26 px</b> tall · min 84 · max 246 / 184</dd></dl>
+        <dl class="spec-row"><dt>chip actions</dt><dd>max-width 0→38 · name shrinks</dd></dl>
+        <dl class="spec-row"><dt>add button</dt><dd>same 26 px row</dd></dl>
+        <dl class="spec-row"><dt>context</dt><dd>18 px ring · row / first line · 26 px inset</dd></dl>
+        <dl class="spec-row"><dt>example a</dt><dd>scroll / wrap toggle · wrap rows at attach x</dd></dl>
+        <dl class="spec-row"><dt>example b</dt><dd>wrap hardcoded · ring in flow · rows at <b>x 0</b></dd></dl>
+        <dl class="spec-row"><dt>scroll row</dt><dd>26 px chips + 6 px track / 4 px thumb in 8 px gap · 2 px whitespace below · hover/focus only · 0 added height</dd></dl>
+        <dl class="spec-row"><dt>wrap</dt><dd>+31 px per continuation line</dd></dl>
+        <dl class="spec-row"><dt>composer</dt><dd><b>760 px</b> / <b>80.38 px</b> · compact <b>44 px</b></dd></dl>
+        <dl class="spec-row"><dt>send</dt><dd>48 × 24 · right <b>13</b> · bottom <b>9</b></dd></dl>
+        <dl class="spec-row"><dt>annotation</dt><dd>42 px preview · 3 lines · collapsible</dd></dl>
+        <dl class="spec-row"><dt>reorder</dt><dd>drag · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd></dd></dl>
+        <dl class="spec-row"><dt>tooltip</dt><dd>fixed · never reflows</dd></dl>
+        <dl class="spec-row"><dt>network</dt><dd><b>none</b></dd></dl>
+      </div>
+      <p class="spec-note">
+        The scroll row is exactly one wrap line: 26 px of chips plus a <b>native horizontal
+        scrollbar</b> — a 6 px track with a <b>4 px visible thumb</b> and <b>2 px whitespace</b> below.
+        Its thumb is invisible at rest and appears on hover or keyboard focus, drawn in the existing
+        <b>8 px</b> bottom gap at <b>0 px added height</b>. The scroll card is <b>80.38 px</b> at 1440,
+        matching a one-row wrap. Example A’s wrap
+        starts continuation rows under the attach button (23 px); example B’s hardcoded wrap puts the
+        ring in flow, so continuation rows start at <b>x 0</b>, below the ring. In <b>ctx line</b> the
+        same ring overlays the prompt’s first line (26 px inset) and the row begins with attach at
+        x 0. The compact bar is one global 44 px state shared by both examples, never a per-stage mode.
+      </p>
+    </aside>
+  </header>
+
+  <main>
+    <section class="global-bar" aria-label="Global composer state">
+      <span class="global-title"><b>global</b> · both composers</span>
+      <span class="stage-divider" aria-hidden="true"></span>
+      <span class="global-note">expanded or the live 44 px bar · draft, order and notes are kept</span>
+      <span class="stage-spacer"></span>
+      <div class="layout-switch" role="group" aria-label="All composers: expanded or compact">
+        <button type="button" data-composer-mode="expanded" aria-pressed="true">expanded</button>
+        <button type="button" data-composer-mode="compact" aria-pressed="false">compact 44</button>
+      </div>
+      <span class="stage-state" data-global-state>expanded</span>
+    </section>
+
+    <section class="stage" id="study-stage" aria-labelledby="stage-title">
+      <header class="stage-bar">
+        <span class="stage-title" id="stage-title">example a · scroll / wrap baseline</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">local fixture · click, drag, type</span>
+        <span class="stage-spacer"></span>
+        <div class="layout-switch" role="group" aria-label="Example A: attachment layout">
+          <button type="button" data-layout="scroll" aria-pressed="true">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <rect x="1" y="2.4" width="3" height="5.2" rx=".6" stroke="currentColor"/>
+              <rect x="5.4" y="2.4" width="3" height="5.2" rx=".6" stroke="currentColor" opacity=".55"/>
+            </svg>
+            scroll
+          </button>
+          <button type="button" data-layout="wrap" aria-pressed="false">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <rect x="1" y="1.2" width="3" height="2.6" rx=".5" stroke="currentColor"/>
+              <rect x="5.4" y="1.2" width="3" height="2.6" rx=".5" stroke="currentColor" opacity=".55"/>
+              <rect x="1" y="6.2" width="3" height="2.6" rx=".5" stroke="currentColor"/>
+            </svg>
+            wrap
+          </button>
+        </div>
+        <div class="layout-switch" role="group" aria-label="Example A: context indicator placement">
+          <button type="button" data-ctx="row" data-example="a" aria-pressed="true">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <circle cx="2.4" cy="4.8" r="1.5" stroke="currentColor"/>
+              <path d="M5.2 4.8h3.4" stroke="currentColor" opacity=".65"/>
+            </svg>
+            ctx row
+          </button>
+          <button type="button" data-ctx="line" data-example="a" aria-pressed="false">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <circle cx="2.4" cy="2.4" r="1.5" stroke="currentColor"/>
+              <path d="M5.2 2.4h3.4" stroke="currentColor" opacity=".65"/>
+              <path d="M1 6.4h7.6M1 8.4h5.4" stroke="currentColor" opacity=".45"/>
+            </svg>
+            ctx line
+          </button>
+        </div>
+        <span class="stage-state" data-stage-state="a">—</span>
+        <button type="button" class="stage-btn" data-reset="a">reset a</button>
+      </header>
+
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock" aria-label="Sample Skein session with inline composer attachments">
+            <header class="mock-head">
+              <div class="head-main">
+                <div class="head-kicker">
+                  <span class="status-pill"><i aria-hidden="true"></i>live</span>
+                  <span class="head-provider">anthropic</span>
+                  <span class="head-id">ses_0001</span>
+                </div>
+                <h2 class="head-title">Inline attachments review</h2>
+                <div class="head-sub">
+                  <span class="head-cwd">C:\work\orchard</span>
+                  <span class="head-dot" aria-hidden="true">·</span>
+                  <span>main</span>
+                  <span class="head-dot" aria-hidden="true">·</span>
+                  <span>opus 4.6</span>
+                </div>
+              </div>
+              <div class="head-stats" aria-label="Session stats">
+                <span class="head-stat"><span class="stat-label">turns</span><span class="stat-value">04</span></span>
+                <span class="head-stat"><span class="stat-label">msgs</span><span class="stat-value">09</span></span>
+                <span class="head-stat"><span class="stat-label">context</span><span class="stat-value">5%</span></span>
+              </div>
+            </header>
+
+            <div class="mock-body">
+              <div class="mock-main">
+                <div class="mock-transcript">
+                  <div class="mock-scroll" id="transcript" tabindex="0" aria-label="Transcript">
+                    <div class="mock-thread">
+                      <div class="tx tx-user">
+                        <div class="tx-role"><span>you</span><span class="tx-rule" aria-hidden="true"></span><span>09:41</span></div>
+                        <div class="tx-user-block">
+                          <p>Check the pear rows before the spring pass. The long variety names must fit the signs, and no row can push the fence wider.</p>
+                        </div>
+                      </div>
+                      <div class="tx tx-agent">
+                        <div class="tx-role"><span>skein</span><span class="tx-rule" aria-hidden="true"></span><span>09:42</span></div>
+                        <p>That is the single-row case: the sign carries the short name and the fence keeps its line. The double rows need the post and the sign on the same side of the path, otherwise the second name ends up behind the first tree.</p>
+                        <p class="tx-note">fixture: <span class="tx-file">spool-sketch.png</span> <span class="tx-file">margins-and-overflow-notes…</span> — local study, nothing sent.</p>
+                      </div>
+                      <div class="tx tx-user">
+                        <div class="tx-role"><span>you</span><span class="tx-rule" aria-hidden="true"></span><span>09:44</span></div>
+                        <div class="tx-user-block">
+                          <p>Mark the grafted trees on the map, and list the ladders with the last picked row rather than at the top.</p>
+                        </div>
+                      </div>
+                      <div class="tx tx-agent">
+                        <div class="tx-role"><span>skein</span><span class="tx-rule" aria-hidden="true"></span><span>09:45</span></div>
+                        <p>The map marks 6 grafted trees in the pear rows and 4 in the apple rows, with 2 more waiting for a stake. The marks take no extra space, so the printed map still fits one page. The ladders are listed after the last picked row in every section.</p>
+                      </div>
+                      <div class="tx tx-user">
+                        <div class="tx-role"><span>you</span><span class="tx-rule" aria-hidden="true"></span><span>09:47</span></div>
+                        <div class="tx-user-block">
+                          <p>Also check the east side: the netting must stop before the gate, and the path must stay 3 m wide.</p>
+                        </div>
+                      </div>
+                      <div class="tx tx-agent">
+                        <div class="tx-role"><span>skein</span><span class="tx-rule" aria-hidden="true"></span><span>09:48</span></div>
+                        <p>The plan reserves the gate and the cart track, so the netting ends on open grass. The path itself keeps its measured 3 m width along all 14 rows.</p>
+                        <p>One more note on the harvest log: it is written per row, so this message is longer than the others on purpose. The early apples and the late apples stay in separate tables, and the pear rows keep their own column of 46 trees. Nothing in the log counts a tree twice: the grafted trees are listed below the row totals, not in them.</p>
+                        <p class="tx-note">fixture file: <span class="tx-file">inline-attachments.html</span> — local DOM only.</p>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" class="mock-minimap" id="minimap" aria-label="Scroll the transcript to the newest output">
+                    <span class="mm-track" aria-hidden="true">
+                      <span class="mm-block is-user" style="top:12px;height:9px"></span>
+                      <span class="mm-block is-assistant" style="top:28px;height:22px"></span>
+                      <span class="mm-block is-tool" style="top:58px;height:4px"></span>
+                      <span class="mm-block is-assistant" style="top:70px;height:16px"></span>
+                      <span class="mm-block is-user" style="top:96px;height:7px"></span>
+                      <span class="mm-block is-assistant" style="top:110px;height:28px"></span>
+                      <span class="mm-window"></span>
+                    </span>
+                  </button>
+                </div>
+
+                <div class="composer-dock">
+                  <div class="composer-inner" data-composer-inner="a">
+                    <div class="composer-card" id="composer" data-composer="a">
+                      <div class="composer-mini-layer" data-mini-layer aria-hidden="false">
+                        <div class="composer-mini-context" data-mini-ctx></div>
+                        <button type="button" class="composer-mini" data-mini aria-controls="composer-a-full" aria-expanded="true" tabindex="-1" aria-label="Expand composer">
+                          <span class="composer-mini-text" data-mini-text></span>
+                        </button>
+                      </div>
+                      <div class="composer-full-layer" id="composer-a-full" data-full>
+                        <div class="composer-body">
+                          <div class="prompt-line" data-prompt-line>
+                            <!-- The single context ring lives here in line mode.
+                                 In row mode the same node moves into the row. -->
+                            <div class="ctx-slot" data-ctx-slot></div>
+                            <textarea class="composer-input" id="prompt" data-prompt rows="1" spellcheck="false" placeholder="Add a note about the attachments… (local study)" aria-label="Prompt"></textarea>
+                          </div>
+
+                          <!-- Context ring + attach button + chips/tray + send are
+                               rendered here. In wrap mode the chips are direct
+                               children of the row. -->
+                          <div class="attach-row" data-row data-layout="scroll" role="group" aria-label="Example A composer actions"></div>
+
+                          <!-- Annotated rows live under the inline tray. -->
+                          <section class="annotated" id="annotated" data-annotated aria-label="Annotated attachments" hidden>
+                            <div class="annotated-head">
+                              <button type="button" class="ann-toggle" id="ann-toggle" aria-expanded="true" aria-controls="ann-list">
+                                <svg class="ann-chev" viewBox="0 0 10 10" aria-hidden="true" fill="none">
+                                  <path d="M2 3.4 5 6.4 8 3.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span class="ann-title">annotated attachments</span>
+                                <span class="ann-count"><span data-ann-count>0</span></span>
+                              </button>
+                              <span class="ann-hint">notes stay local · not sent</span>
+                            </div>
+                            <div class="ann-list" id="ann-list"></div>
+                          </section>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="mock-foot">
+              <span class="foot-fixture" data-foot-state>7 inline · 0 annotated</span>
+              <span class="foot-dot" aria-hidden="true">·</span>
+              <span>attachments are local DOM</span>
+              <span class="foot-spacer"></span>
+              <span class="foot-local">file:// · no network</span>
+            </footer>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage-feedback" id="feedback" data-feedback="a" aria-live="polite">
+        <b>Example A · 7 files inline.</b> Toggle scroll/wrap and ctx row/line independently. The
+        scroll row is 26 px of chips plus the native horizontal scrollbar — a 6 px track with a
+        4 px visible thumb, 2 px whitespace below, visible only on hover or focus, and 0 px added
+        height — so it matches one wrap line; wrap rows continue at the attach button’s x (23 px).
+        Send stays 13 px from the right and 9 px from the bottom. Annotating moves a file to the
+        list below.
+      </p>
+    </section>
+
+    <section class="stage" id="wrap-stage" aria-labelledby="wrap-stage-title">
+      <header class="stage-bar">
+        <span class="stage-title" id="wrap-stage-title">example b · wrap hardcoded</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">ring in flow · continuation rows at x 0</span>
+        <span class="stage-spacer"></span>
+        <div class="layout-switch" role="group" aria-label="Example B: context indicator placement">
+          <button type="button" data-ctx="row" data-example="b" aria-pressed="true">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <circle cx="2.4" cy="4.8" r="1.5" stroke="currentColor"/>
+              <path d="M5.2 4.8h3.4" stroke="currentColor" opacity=".65"/>
+            </svg>
+            ctx row
+          </button>
+          <button type="button" data-ctx="line" data-example="b" aria-pressed="false">
+            <svg viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              <circle cx="2.4" cy="2.4" r="1.5" stroke="currentColor"/>
+              <path d="M5.2 2.4h3.4" stroke="currentColor" opacity=".65"/>
+              <path d="M1 6.4h7.6M1 8.4h5.4" stroke="currentColor" opacity=".45"/>
+            </svg>
+            ctx line
+          </button>
+        </div>
+        <span class="stage-state" data-stage-state="b">—</span>
+        <button type="button" class="stage-btn" data-reset="b">reset b</button>
+      </header>
+
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="bench" aria-label="Example B: hardcoded wrap composer">
+            <div class="bench-strip">
+              <span><b>example b</b> · wrap hardcoded</span>
+              <span aria-hidden="true">·</span>
+              <span class="bench-tag">shared fixture</span>
+              <span aria-hidden="true">·</span>
+              <span>no scroll / wrap switch</span>
+              <span class="bench-spacer"></span>
+              <span>ctx row: ring in flow · ctx line: ring on prompt</span>
+            </div>
+            <div class="composer-dock is-bench">
+              <div class="composer-inner" data-composer-inner="b">
+                <div class="composer-card" id="composer-b" data-composer="b">
+                  <div class="composer-mini-layer" data-mini-layer aria-hidden="false">
+                    <div class="composer-mini-context" data-mini-ctx></div>
+                    <button type="button" class="composer-mini" data-mini aria-controls="composer-b-full" aria-expanded="true" tabindex="-1" aria-label="Expand composer">
+                      <span class="composer-mini-text" data-mini-text></span>
+                    </button>
+                  </div>
+                  <div class="composer-full-layer" id="composer-b-full" data-full>
+                    <div class="composer-body">
+                      <div class="prompt-line" data-prompt-line>
+                        <div class="ctx-slot" data-ctx-slot></div>
+                        <textarea class="composer-input" id="prompt-b" data-prompt rows="1" spellcheck="false" placeholder="Add a note about the attachments… (local study)" aria-label="Example B prompt"></textarea>
+                      </div>
+                      <div class="attach-row" data-row data-layout="wrap" role="group" aria-label="Example B composer actions"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage-feedback" data-feedback="b" aria-live="polite">
+        <b>Example B · hardcoded wrap.</b> In ctx row the first line is ring + attach + chips, and
+        every continuation row starts at x 0 below the ring — never under the attach button. In ctx
+        line the row begins with attach at x 0 and the ring overlays the prompt’s first line. The
+        send is pinned to the right edge and to the last row’s bottom (9 px from the card bottom).
+        Chip drag, Alt-reorder, annotate/remove, tooltips and edge fades all stay live.
+      </p>
+    </section>
+
+    <section class="study-notes" aria-label="What the study tests">
+      <article class="note-card">
+        <h3>01 · chip anatomy</h3>
+        <p>Every chip is the same <b>26 px</b> as the attach button. At rest a chip is its image
+          thumb or document sheet plus the filename. Its width is measured and locked at rest; on row
+          hover or focus both actions appear inside that same box and only the name label shrinks and
+          truncates. An <b>84 px</b> min width keeps a one-glyph filename usable, and the tray never
+          widens past the composer.</p>
+        <div class="note-nums">
+          <span class="num"><b>26</b> px chip</span>
+          <span class="num"><b>84</b> px min</span>
+          <span class="num"><b>246</b> px max</span>
+          <span class="num"><b>184</b> px at 480</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>02 · two examples, not a mode</h3>
+        <p><b>Example A</b> keeps the scroll/wrap switch; its wrap continues at the attach button’s x
+          (23 px), because the ring owns an absolute 23 px slot at the row’s start. <b>Example B</b>
+          is a separate, hardcoded wrap: the same 18 px ring is an in-flow first item, so line one is
+          ring + attach + chips and every continuation row starts at <b>x 0</b>, below the ring. In
+          ctx line both rows begin with attach at x 0. This is a second specimen, not a third layout
+          mode on example A.</p>
+        <div class="note-nums">
+          <span class="num"><b>2</b> examples</span>
+          <span class="num"><b>23</b> px a-wrap rows</span>
+          <span class="num"><b>0</b> px b-wrap rows</span>
+          <span class="num"><b>+31</b> px per line</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>03 · annotation row</h3>
+        <p>Annotating moves the file below the tray. The left preview is exactly <b>3 × 14 px lines</b>
+          tall; the textarea shows three lines and scrolls internally. “Remove note” clears the note
+          and returns the file to the tray; it does not delete it. The header toggles the list and the
+          section disappears at zero.</p>
+        <div class="note-nums">
+          <span class="num"><b>42</b> px preview</span>
+          <span class="num"><b>54</b> px field</span>
+          <span class="num"><b>3</b> lines</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>04 · hover preview</h3>
+        <p>Image thumbs open a fixed 220 px preview with the actual thumbnail, name and dimensions.
+          It is portalled above the shell, flips below the chip when there is no room and clamps to
+          the viewport. No <code>title</code> attributes. Neither the preview nor the action reveal
+          changes chip geometry; only the name label shortens.</p>
+        <div class="note-nums">
+          <span class="num"><b>220</b> px card</span>
+          <span class="num"><b>fixed</b> layer</span>
+          <span class="num"><b>Esc</b> closes</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>05 · reorder</h3>
+        <p>Drag a chip by its name area; the one-line tray auto-scrolls near its edges. Or focus the
+          chip and press <kbd>Alt</kbd> + <kbd>←</kbd>/<kbd>→</kbd> — the simple move control that works in
+          both layouts without dragging, including across chips hidden in the scroll tray. A vertical
+          side line marks the insertion point in both layouts; annotated files stay put until returned.</p>
+        <div class="note-nums">
+          <span class="num"><b>drag</b> or <b>Alt</b>+arrow</span>
+          <span class="num"><b>local</b> order</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>06 · one global compact state</h3>
+        <p>The page-level control folds <b>both</b> examples together; there is no per-card collapse.
+          Compact is the live <b>44 px</b> bar (42 px layer + 1 px border) with the 16 px glass chrome,
+          the ring at the left and one 12.5 px Inter preview line. The full layer is
+          <code>display:none</code>, so attach, chips, tracer and send cannot show or take focus.
+          Draft text, attachment order and annotation notes survive the round trip; clicking either
+          compact card expands both, and each reset returns the global state to expanded.</p>
+        <div class="note-nums">
+          <span class="num"><b>44</b> px card</span>
+          <span class="num"><b>42</b> px layer</span>
+          <span class="num"><b>2</b> cards together</span>
+          <span class="num"><b>0</b> lost state</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>07 · hover scrollbar + send spacing</h3>
+        <p>The tray is an absolutely positioned <b>native horizontal scroller</b>: a 32 px box
+          (26 px chip viewport + <b>6 px</b> bar), with its bottom <b>2 px</b> above the card inner
+          bottom. That leaves the composer’s existing <b>8 px</b> bottom gap intact and reserves
+          <b>0 px</b> of row/card height. The thumb is <b>transparent at rest</b>; on
+          <code>.tray-shell:hover</code> or <code>:focus-within</code> it paints
+          <code>#2a3542</code>, and <code>#3a4858</code> while the thumb itself is hovered. The 1 px
+          transparent border with <code>background-clip: padding-box</code> leaves a <b>4 px</b>
+          visible line; the 6 px track stays reserved and transparent, so nothing moves. The tray
+          stays focusable, so keyboard focus reveals the thumb and native keyboard scrolling keeps
+          working. The card remains <b>80.38 px</b> at 1440 and the send is bottom-aligned, 13 px from
+          the outer right and 9 px from the outer bottom in scroll, wrap and both ctx placements.</p>
+        <div class="note-nums">
+          <span class="num"><b>32</b> px scroller · <b>26</b> px viewport</span>
+          <span class="num"><b>6</b> px track</span>
+          <span class="num"><b>4</b> px visible thumb</span>
+          <span class="num"><b>2</b> px whitespace below</span>
+          <span class="num"><b>8</b> px gap · <b>0</b> added height</span>
+          <span class="num"><b>80.38</b> px card · <b>13</b> / <b>9</b> send</span>
+        </div>
+      </article>
+      <article class="note-card">
+        <h3>08 · context on the prompt line</h3>
+        <p><b>ctx line</b> moves the <b>same</b> 18 px ring out of the action row and onto the prompt’s
+          first line. It is one indicator per example, never a clone: the node is re-parented, not
+          re-rendered. The textarea uses <code>text-indent: 26px</code> (18 px ring + 8 px gap), so only
+          that first line shifts. Wrapped lines and new paragraphs return to x 0, the prompt value keeps
+          no leading spaces, and the placeholder moves with the line. The row starts with attach at
+          x 0 in both examples, and example B’s continuation rows also stay at x 0. The ring takes no
+          clicks; they pass through to the textarea.</p>
+        <div class="note-nums">
+          <span class="num"><b>1</b> ring per card</span>
+          <span class="num"><b>26</b> px first line</span>
+          <span class="num"><b>0</b> px row start</span>
+          <span class="num"><b>0</b> spaces added</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="recommend" aria-labelledby="recommend-title">
+      <div>
+        <div class="recommend-kicker">Recommendation</div>
+        <h2 id="recommend-title">Scroll by default.<br>Wrap hard when files are the work.</h2>
+      </div>
+      <div class="recommend-body">
+        <p><b>Use the one-line scroll tray in the dock.</b> It is exactly one wrap line (80.38 px at
+          1440) because the tray is an absolute native scroller using the existing 8 px bottom gap: a
+          6 px track with a 4 px visible thumb, 2 px whitespace below and 0 px added height. The thumb
+          is hidden at rest and appears on hover or keyboard focus, so the resting composer is calm;
+          the 6 px space stays reserved and nothing shifts. The bar plus edge fades make the hidden
+          tail discoverable, and wheel, track, thumb and keyboard scrolling are the browser’s own. It
+          remains the default when a prompt carries one to three files.</p>
+        <p><b>Offer the hardcoded wrap as a distinct example, not a third mode.</b> Put the ring in flow
+          at the row start: the first line reads ring + attach + chips, and continuation rows start at
+          x 0 below the ring. That removes the 23 px indent example A keeps, at the cost of 31 px per
+          additional row. In ctx line the ring leaves the row, attach leads at x 0 and continuation rows
+          stay there. Keep the send pinned right and bottom-aligned so its outer edges are 13 px and
+          9 px from the card in every configuration.</p>
+        <p><b>Make collapse page-level.</b> One 44 px compact state for both cards keeps the study and
+          the product honest: the ring and a single 12.5 px preview line remain, the glass chrome
+          stays, and nothing else from the full layer renders. Draft, order and notes must survive the
+          fold, both cards must respond together, and clicking either bar expands them.</p>
+        <p><b>Stop the dock tint before the vertical scrollbar.</b> The live crop shows plain app
+          background between the tint’s right edge and the scrollbar. Reserve that right gutter on the
+          dock rather than painting under the bar; the composer card and its padding are unchanged.</p>
+        <p><b>Keep annotations below the tray.</b> The 3-line field is the only place a note adds height
+          on purpose; returning a file must clear the note and restore the chip, not delete the
+          attachment. Image hover previews stay supplementary and fixed, so the chip never changes size
+          to show them.</p>
+        <p><b>Keep the ring in the action row as the default.</b> It is the live composer’s first item and
+          it costs the prompt nothing. In example B the same ring is in flow rather than on an absolute
+          slot, which is what lets continuation rows return to x 0. Move it to the prompt’s first line
+          only when the row is crowded: the ring then owns a 26 px first-line inset, and a wrapped
+          first line returns to x 0 so the ring marks the paragraph’s start, not every line.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Skein / inline composer attachments · two examples × two context placements · one global compact state · <code>brand/inline-attachments.html</code></p>
+    <p>self-contained · open from file:// · no requests, uploads or model calls</p>
+  </footer>
+</div>
+
+<!-- Fixed tooltip layer: one element, portalled outside the composer. -->
+<div class="attach-tip" id="attach-tip" role="tooltip" aria-hidden="true">
+  <div class="tip-media" data-tip-media hidden><img alt="" data-tip-img></div>
+  <div class="tip-copy" data-tip-copy hidden>
+    <span class="tip-name" data-tip-name></span>
+    <span class="tip-meta" data-tip-meta></span>
+  </div>
+  <span class="tip-label" data-tip-label hidden></span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ----------------------------------------------------------------------
+     Fixture. Every preview is an embedded SVG data URL, so the page works
+     from file:// with no requests. Names match the composer playground.
+     ---------------------------------------------------------------------- */
+  function previewSvg(kind) {
+    var base =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">' +
+      '<defs>' +
+      '<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#0b1420"/><stop offset="1" stop-color="#081019"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<rect width="320" height="200" fill="url(#g)"/>' +
+      '<path d="M0 154h320" stroke="#16232f" stroke-width="1"/>';
+    var art = "";
+
+    if (kind === "spool") {
+      art =
+        '<g fill="none" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round">' +
+        '<path d="M100 58h120l-14 88H114z"/>' +
+        '<ellipse cx="160" cy="58" rx="60" ry="15"/>' +
+        '<ellipse cx="160" cy="146" rx="46" ry="11"/>' +
+        '<path d="M116 76c26 16 62 16 88 0" opacity=".72"/>' +
+        '<path d="M120 96c24 14 56 14 80 0" opacity=".45"/>' +
+        '</g>' +
+        '<path d="M232 70c24 18 26 48 8 68" fill="none" stroke="#e5a84b" stroke-width="1.6" stroke-dasharray="4 5"/>' +
+        '<circle cx="242" cy="142" r="3.2" fill="#e5a84b"/>';
+    } else if (kind === "crop") {
+      art =
+        '<g fill="none" stroke="#59c98b" stroke-width="2">' +
+        '<path d="M86 58v-14h14M234 44h14v14M248 142v14h-14M100 156H86v-14"/>' +
+        '</g>' +
+        '<rect x="112" y="66" width="96" height="82" rx="4" fill="#0d1a22" stroke="#2dd4bf" stroke-width="1.4" opacity=".95"/>' +
+        '<circle cx="160" cy="104" r="24" fill="none" stroke="#73b7ff" stroke-width="2"/>' +
+        '<path d="M160 80v48M136 104h48" stroke="#73b7ff" stroke-width="1" opacity=".55"/>' +
+        '<path d="M212 120l22 22" stroke="#f07171" stroke-width="1.6"/>' +
+        '<circle cx="208" cy="116" r="3" fill="#f07171"/>';
+    } else {
+      art =
+        '<g fill="#0e1923" stroke="#2a3d4e" stroke-width="1">' +
+        '<rect x="58" y="46" width="66" height="44" rx="2"/>' +
+        '<rect x="132" y="46" width="66" height="44" rx="2"/>' +
+        '<rect x="206" y="46" width="56" height="44" rx="2"/>' +
+        '<rect x="58" y="98" width="66" height="44" rx="2"/>' +
+        '<rect x="132" y="98" width="66" height="44" rx="2"/>' +
+        '<rect x="206" y="98" width="56" height="44" rx="2"/>' +
+        '</g>' +
+        '<g fill="none" stroke-width="1.2">' +
+        '<circle cx="91" cy="68" r="11" stroke="#73b7ff"/>' +
+        '<path d="M74 84l12-10 9 8 6-5 9 7" stroke="#73b7ff" opacity=".7"/>' +
+        '<path d="M140 68h50M140 78h38" stroke="#e5a84b"/>' +
+        '<path d="M215 58h38v20h-38z" stroke="#59c98b"/>' +
+        '<path d="M66 110h50M66 120h40" stroke="#b39cff"/>' +
+        '<circle cx="165" cy="120" r="13" stroke="#e5a84b"/>' +
+        '<path d="M215 110l18 20M233 110l-18 20" stroke="#f07171" opacity=".8"/>' +
+        '</g>' +
+        '<text x="58" y="178" fill="#526373" font-family="monospace" font-size="8" letter-spacing="1.4">CONTACT SHEET / 06</text>';
+    }
+
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(base + art + "</svg>");
+  }
+
+  var DOC_ICON =
+    '<svg viewBox="0 0 12 14" aria-hidden="true" fill="none">' +
+    '<path d="M2 1.2h5l3 3v8.6H2z" stroke="currentColor" stroke-width="1"/>' +
+    '<path d="M7 1.2v3h3" stroke="currentColor" stroke-width="1"/>' +
+    '<path d="M3.8 7h4.4M3.8 9.2h4.4M3.8 11.4h2.8" stroke="currentColor" stroke-width=".8" opacity=".7"/>' +
+    '</svg>';
+
+  var PENCIL_ICON =
+    '<svg viewBox="0 0 10 10" aria-hidden="true" fill="none">' +
+    '<path d="M6.6 1.4 8.6 3.4 3.7 8.3 1.2 8.8l.5-2.5z" stroke="currentColor" stroke-width="1"/>' +
+    '<path d="M5.6 2.4 7.6 4.4" stroke="currentColor" stroke-width="1"/>' +
+    '</svg>';
+
+  var REMOVE_ICON =
+    '<svg viewBox="0 0 10 10" aria-hidden="true" fill="none">' +
+    '<path d="M2 2l6 6M8 2 2 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' +
+    '</svg>';
+
+  var UNDO_ICON =
+    '<svg viewBox="0 0 10 10" aria-hidden="true" fill="none">' +
+    '<path d="M3.2 2.2 1.4 4l1.8 1.8" stroke="currentColor" stroke-width="1"/>' +
+    '<path d="M1.7 4h4.1a2.7 2.7 0 0 1 0 5.4H4" stroke="currentColor" stroke-width="1"/>' +
+    '</svg>';
+
+  var POOL = [
+    {
+      id: "spool",
+      name: "spool-sketch.png",
+      kind: "image",
+      mime: "image/png",
+      size: 1713,
+      dims: "640 × 400",
+      preview: previewSvg("spool"),
+      tone: "image"
+    },
+    {
+      id: "crop",
+      name: "crop-mask.png",
+      kind: "image",
+      mime: "image/png",
+      size: 2408,
+      dims: "512 × 512",
+      preview: previewSvg("crop"),
+      tone: "image"
+    },
+    {
+      id: "drafter",
+      name: "drafter-notes.md",
+      kind: "document",
+      mime: "text/markdown",
+      size: 3842,
+      tone: "md"
+    },
+    {
+      id: "long",
+      name: "margins-and-overflow-notes-from-the-480px-pass-final-v3.md",
+      kind: "document",
+      mime: "text/markdown",
+      size: 9216,
+      tone: "md"
+    },
+    {
+      id: "contact",
+      name: "contact-sheet.png",
+      kind: "image",
+      mime: "image/png",
+      size: 4618,
+      dims: "480 × 300",
+      preview: previewSvg("sheet"),
+      tone: "image"
+    },
+    {
+      id: "release",
+      name: "release-form.pdf",
+      kind: "document",
+      mime: "application/pdf",
+      size: 184320,
+      tone: "pdf"
+    },
+    {
+      id: "audit",
+      name: "package-audit.json",
+      kind: "document",
+      mime: "application/json",
+      size: 12044,
+      tone: "json"
+    },
+    {
+      id: "metrics",
+      name: "capture-metrics.csv",
+      kind: "document",
+      mime: "text/csv",
+      size: 8921,
+      tone: "csv"
+    }
+  ];
+
+  var INITIAL_IDS = ["spool", "crop", "drafter", "long", "contact", "release", "audit"];
+  var MAX_FILES = 8;
+  var PROMPT_PLACEHOLDER = "Add a note about the attachments… (local study)";
+  var MIME_LABEL = { "image/png": "PNG", "text/markdown": "MD", "application/pdf": "PDF", "application/json": "JSON", "text/csv": "CSV" };
+
+  function hydrate(item) {
+    return {
+      id: item.id,
+      name: item.name,
+      kind: item.kind,
+      mime: item.mime,
+      size: item.size,
+      dims: item.dims || "",
+      preview: item.preview || "",
+      tone: item.tone,
+      note: "",
+      annotated: false
+    };
+  }
+
+  /* One data source for both examples. layout is example A's switch; ctx and
+     ctxB are per-example placements; compact is page-level, never per-card. */
+  var state = {
+    items: POOL.filter(function (item) { return INITIAL_IDS.indexOf(item.id) !== -1; }).map(hydrate),
+    layout: "scroll",
+    ctx: "row",
+    ctxB: "row",
+    annCollapsed: false,
+    compact: false,
+    draft: "",
+    tipTrigger: null
+  };
+
+  function freshItems() {
+    return POOL.filter(function (item) { return INITIAL_IDS.indexOf(item.id) !== -1; }).map(hydrate);
+  }
+
+  /* ----------------------------------------------------------------------
+     DOM handles.
+     ---------------------------------------------------------------------- */
+  var annSection = document.querySelector("[data-annotated]");
+  var annList = document.getElementById("ann-list");
+  var annToggle = document.getElementById("ann-toggle");
+  var annCount = document.querySelector("[data-ann-count]");
+  var globalState = document.querySelector("[data-global-state]");
+  var footState = document.querySelector("[data-foot-state]");
+  var tip = document.getElementById("attach-tip");
+  var tipMedia = tip.querySelector("[data-tip-media]");
+  var tipImg = tip.querySelector("[data-tip-img]");
+  var tipCopy = tip.querySelector("[data-tip-copy]");
+  var tipName = tip.querySelector("[data-tip-name]");
+  var tipMeta = tip.querySelector("[data-tip-meta]");
+  var tipLabel = tip.querySelector("[data-tip-label]");
+  var transcript = document.getElementById("transcript");
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+    });
+  }
+
+  function formatBytes(size) {
+    if (size >= 1024 * 1024) return (size / (1024 * 1024)).toFixed(1).replace(/\.0$/, "") + " MB";
+    if (size >= 1024) return (size / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+    return size + " B";
+  }
+
+  function mimeLabel(item) {
+    return MIME_LABEL[item.mime] || (item.mime.split("/").pop() || "FILE").toUpperCase();
+  }
+
+  function metaText(item) {
+    return mimeLabel(item) + " · " + formatBytes(item.size) + (item.dims ? " · " + item.dims : "");
+  }
+
+  function inlineItems() {
+    return state.items.filter(function (item) { return !item.annotated; });
+  }
+
+  function annotatedItems() {
+    return state.items.filter(function (item) { return item.annotated; });
+  }
+
+  function findItem(id) {
+    for (var i = 0; i < state.items.length; i += 1) {
+      if (state.items[i].id === id) return state.items[i];
+    }
+    return null;
+  }
+
+  function setFeedback(html, name) {
+    var target = document.querySelector('[data-feedback="' + (name === "b" ? "b" : "a") + '"]');
+    if (target) target.innerHTML = html;
+  }
+
+  /* ----------------------------------------------------------------------
+     Rendering primitives.
+     ---------------------------------------------------------------------- */
+  function docMark(item) {
+    return '<span class="chip-mark tone-' + item.tone + '" aria-hidden="true">' + DOC_ICON + "</span>";
+  }
+
+  /* Compact context status: an 18 px ring plus the 5 px session dot. One
+     node per example; ctx row/line/compact re-parents it, never clones it. */
+  function createContextStatus() {
+    var holder = document.createElement("div");
+    holder.innerHTML =
+      '<span class="context-status" role="img" ' +
+        'aria-label="Context: 52k of 1m tokens used, 5.0%. Session status active.">' +
+        '<svg class="context-ring" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false">' +
+          '<circle class="context-track" cx="9" cy="9" r="7" fill="none" stroke-width="1.4"/>' +
+          '<circle class="context-progress" cx="9" cy="9" r="7" fill="none" stroke-width="1.4" ' +
+            'stroke-linecap="round" stroke-dasharray="43.982" stroke-dashoffset="41.783" ' +
+            'transform="rotate(-90 9 9)"/>' +
+        "</svg>" +
+        '<span class="context-dot" aria-hidden="true"></span>' +
+      "</span>";
+    return holder.firstChild;
+  }
+
+  var SEND_SPLIT =
+    '<div class="send-split" role="group" aria-label="Send prompt">' +
+      '<button type="button" class="send-main" aria-label="Send prompt" aria-disabled="true">' +
+        '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+          '<path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" ' +
+            'stroke-linecap="round" stroke-linejoin="round"/>' +
+        "</svg>" +
+      "</button>" +
+      '<button type="button" class="send-chev" aria-label="Prompt options">' +
+        '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+          '<path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" ' +
+            'stroke-linecap="round" stroke-linejoin="round"/>' +
+        "</svg>" +
+      "</button>" +
+    "</div>";
+
+  function chipHtml(item) {
+    var preview = item.kind === "image"
+      ? '<button type="button" class="chip-preview" data-preview-id="' + item.id + '" aria-label="Preview ' +
+        escapeHtml(item.name) + '" aria-describedby="attach-tip"><img src="' + item.preview + '" alt=""></button>'
+      : docMark(item);
+
+    return (
+      '<div class="attach-chip" role="group" tabindex="0" draggable="true" data-id="' + item.id +
+        '" data-kind="' + item.kind + '" aria-label="' + escapeHtml(item.name) + ' attachment" ' +
+        'aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown">' +
+        '<span class="sr-only">Drag to reorder, or press Alt plus an arrow key.</span>' +
+        preview +
+        '<span class="chip-name" data-chip-name>' + escapeHtml(item.name) + "</span>" +
+        '<div class="chip-actions">' +
+          '<button type="button" class="chip-action" data-action="annotate" data-id="' + item.id +
+            '" aria-label="Annotate ' + escapeHtml(item.name) + '" data-tip="Annotate · keeps the file">' +
+            PENCIL_ICON + "</button>" +
+          '<button type="button" class="chip-action" data-action="remove" data-id="' + item.id +
+            '" aria-label="Remove ' + escapeHtml(item.name) + ' from attachments" data-tip="Remove · deletes the file">' +
+            REMOVE_ICON + "</button>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function attachBtnHtml() {
+    var count = state.items.length;
+    var full = count >= MAX_FILES;
+    return (
+      '<button type="button" class="attach-btn" ' + (full ? "disabled " : "") +
+        'aria-label="Attach a file. ' + count + " of " + MAX_FILES + " attached." +
+          (full ? " Attachment limit reached." : "") + '">' +
+        '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+          '<path d="M9.4 3.6 5.1 7.9a2.2 2.2 0 0 0 3.1 3.1l4.9-4.9a3.4 3.4 0 0 0-4.8-4.8L2.9 6.7a4.7 4.7 0 0 0 6.6 6.6l4.2-4.2" ' +
+            'fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>' +
+        "</svg>" +
+      "</button>"
+    );
+  }
+
+  /* The tray is an absolute native scroller: 32px = 26px chip viewport + the
+     6px hover bar, with 2px whitespace below. Only the scroll event is scripted
+     (fades and tooltip); the native thumb stays transparent at rest. */
+  function trayShellHtml(view) {
+    var letter = view.name.toUpperCase();
+    return (
+      '<div class="tray-shell">' +
+        '<div class="attach-tray" id="attach-tray-' + view.name + '" role="group" tabindex="0" ' +
+          'aria-label="Inline attachments in example ' + letter + '">' +
+          view.chipsMarkup +
+        "</div>" +
+        '<span class="tray-fade is-start" aria-hidden="true"></span>' +
+        '<span class="tray-fade is-end" aria-hidden="true"></span>' +
+      "</div>"
+    );
+  }
+
+  /**
+   * Lock every chip to its rest width. The action wrapper is max-width 0 at
+   * rest, so the measured width is preview + name (clamped by max-width and
+   * raised by min-width). Hovering expands the wrapper inside that fixed box
+   * and only the name flex shrinks, so chip/tray/row/composer geometry never
+   * changes.
+   */
+  function lockChipWidths(view) {
+    if (state.compact) return;
+    var chips = view.row.querySelectorAll(".attach-chip");
+    if (!chips.length) return;
+    view.row.classList.add("is-measuring");
+    chips.forEach(function (chip) {
+      chip.style.width = "";
+      var natural = chip.getBoundingClientRect().width;
+      chip.style.width = natural.toFixed(3) + "px";
+    });
+    view.row.classList.remove("is-measuring");
+  }
+
+  function updateSendState(view) {
+    var main = view.row.querySelector(".send-main");
+    if (!main) return;
+    main.setAttribute("aria-disabled", view.prompt.value.trim() ? "false" : "true");
+  }
+
+  function updateFades(view) {
+    var tray = view.row.querySelector(".attach-tray");
+    var start = view.row.querySelector(".tray-fade.is-start");
+    var end = view.row.querySelector(".tray-fade.is-end");
+    if (!tray || !start || !end) return;
+    var max = tray.scrollWidth - tray.clientWidth;
+    start.classList.toggle("is-on", tray.scrollLeft > 1);
+    end.classList.toggle("is-on", max - tray.scrollLeft > 1);
+  }
+
+  function renderRow(view) {
+    var previousTray = view.row.querySelector(".attach-tray");
+    var scrollLeft = previousTray ? previousTray.scrollLeft : 0;
+    var layout = view.name === "b" ? "wrap" : state.layout;
+    var chips = inlineItems().map(chipHtml).join("");
+    var empty = '<span class="attach-empty">' +
+      (state.items.length && !inlineItems().length ? "all files annotated" : "no files attached") + "</span>";
+    view.chipsMarkup = chips || empty;
+
+    if (view.ctxNode.parentNode === view.row) view.row.removeChild(view.ctxNode);
+
+    var className = "attach-row" + (layout === "wrap" ? " is-wrap" : "");
+    if (view.name === "b" && ctxFor(view) === "row") className += " is-flow-ring";
+    view.row.className = className;
+    view.row.setAttribute("data-layout", layout);
+
+    if (layout === "wrap") {
+      view.row.innerHTML = attachBtnHtml() + (chips || empty) + SEND_SPLIT;
+    } else {
+      view.row.innerHTML = attachBtnHtml() + trayShellHtml(view) + SEND_SPLIT;
+    }
+
+    placeRing(view);
+    lockChipWidths(view);
+    updateSendState(view);
+    updateMini(view);
+
+    var tray = view.row.querySelector(".attach-tray");
+    if (tray) {
+      if (scrollLeft) tray.scrollLeft = scrollLeft;
+      tray.addEventListener("scroll", function () {
+        updateFades(view);
+        positionTip(state.tipTrigger);
+      }, { passive: true });
+    }
+    updateFades(view);
+  }
+
+  function ctxFor(view) {
+    return view.name === "b" ? state.ctxB : state.ctx;
+  }
+
+  function placeRing(view) {
+    if (state.compact) {
+      view.miniCtx.appendChild(view.ctxNode);
+      return;
+    }
+    if (ctxFor(view) === "line") {
+      view.ctxSlot.appendChild(view.ctxNode);
+      return;
+    }
+    view.row.insertBefore(view.ctxNode, view.row.firstChild);
+  }
+
+  /* The live prompt grows with its content: 19.375px first line, up to
+     eight lines before it scrolls internally. */
+  var PROMPT_LINE = 19.375;
+  function autosizePrompt(view) {
+    var field = view.prompt;
+    field.style.height = "auto";
+    field.style.overflowY = "hidden";
+    var content = Math.max(field.scrollHeight, PROMPT_LINE);
+    var max = PROMPT_LINE * 8;
+    field.style.height = Math.min(content, max) + "px";
+    field.style.overflowY = content > max + 0.5 ? "auto" : "hidden";
+  }
+
+  function setDraft(value, sourceView) {
+    state.draft = value;
+    views.forEach(function (view) {
+      if (!sourceView || view !== sourceView) {
+        if (view.prompt.value !== value) view.prompt.value = value;
+      }
+      autosizePrompt(view);
+      updateSendState(view);
+      updateMini(view);
+    });
+  }
+
+  function updateMini(view) {
+    var text = state.draft.replace(/\s+/g, " ").trim();
+    view.miniText.textContent = text || PROMPT_PLACEHOLDER;
+    view.mini.classList.toggle("is-placeholder", !text);
+    view.mini.setAttribute(
+      "aria-label",
+      text ? "Expand composer. Draft: " + text : "Expand composer. No draft yet."
+    );
+  }
+
+  function annHtml(item) {
+    var textId = "ann-" + item.id;
+    var preview = item.kind === "image"
+      ? '<div class="ann-preview"><img src="' + item.preview + '" alt=""></div>'
+      : '<div class="ann-preview is-doc" aria-hidden="true">' + DOC_ICON + "</div>";
+
+    return (
+      '<article class="ann-row" data-ann-id="' + item.id + '">' +
+        preview +
+        '<div class="ann-main">' +
+          '<div class="ann-top">' +
+            '<span class="ann-name">' + escapeHtml(item.name) + "</span>" +
+            '<span class="ann-meta">' + metaText(item) + "</span>" +
+            '<button type="button" class="ann-return" data-action="unannotate" data-id="' + item.id +
+              '" aria-label="Remove annotation and return ' + escapeHtml(item.name) + ' to attachments">' +
+              UNDO_ICON + "<span>remove note</span></button>" +
+          "</div>" +
+          '<label class="sr-only" for="' + textId + '">Annotation for ' + escapeHtml(item.name) + "</label>" +
+          '<div class="ann-field">' +
+            '<textarea class="ann-text" id="' + textId + '" data-ann-input="' + item.id + '" rows="3" ' +
+              'placeholder="What should the assistant look at? (local)">' + escapeHtml(item.note) + "</textarea>" +
+          "</div>" +
+        "</div>" +
+      "</article>"
+    );
+  }
+
+  function syncAnnotatedSection() {
+    var count = annotatedItems().length;
+    var expanded = !state.annCollapsed;
+    annSection.hidden = count === 0;
+    annSection.classList.toggle("is-collapsed", !expanded);
+    annList.hidden = !expanded;
+    annToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
+
+  function setAnnotatedCollapsed(collapsed) {
+    state.annCollapsed = collapsed;
+    syncAnnotatedSection();
+  }
+
+  function renderAnnotated() {
+    var items = annotatedItems();
+    annCount.textContent = String(items.length);
+    annList.innerHTML = items.map(annHtml).join("");
+    syncAnnotatedSection();
+  }
+
+  function updateState() {
+    var inline = inlineItems().length;
+    var annotated = annotatedItems().length;
+    var a = views[0];
+    var b = views[1];
+    var widthA = Math.round(a.inner.getBoundingClientRect().width);
+    var widthB = Math.round(b.inner.getBoundingClientRect().width);
+
+    if (state.compact) {
+      a.stageState.textContent = "compact · both · 44 px · " + inline + " inline · " + annotated + " annotated";
+      b.stageState.textContent = "compact · both · 44 px · " + inline + " inline";
+    } else {
+      a.stageState.textContent =
+        state.layout + " · ctx " + state.ctx + " · " + widthA + "px · " +
+        inline + " inline · " + annotated + " annotated";
+      b.stageState.textContent =
+        "wrap · ctx " + state.ctxB + " · " + widthB + "px · " + inline + " inline · " + annotated + " annotated";
+    }
+
+    if (footState) footState.textContent = inline + " inline · " + annotated + " annotated";
+    annCount.textContent = String(annotated);
+    globalState.textContent = state.compact
+      ? "compact · 44 px"
+      : "expanded · " + a.card.getBoundingClientRect().height.toFixed(2) + " px";
+    updateFades(a);
+    updateFades(b);
+  }
+
+  function renderAll(options) {
+    options = options || {};
+    hideTip();
+    views.forEach(function (view) {
+      view.card.classList.toggle("is-compact", state.compact);
+      view.card.classList.toggle("is-ctx-line", ctxFor(view) === "line" && !state.compact);
+      view.full.inert = state.compact;
+      view.full.setAttribute("aria-hidden", state.compact ? "true" : "false");
+      view.mini.tabIndex = state.compact ? 0 : -1;
+      view.mini.setAttribute("aria-expanded", state.compact ? "false" : "true");
+      renderRow(view);
+      autosizePrompt(view);
+      updateMini(view);
+    });
+    renderAnnotated();
+    updateState();
+
+    if (options.scrollEnd) {
+      window.requestAnimationFrame(function () {
+        views.forEach(function (view) {
+          var tray = view.row.querySelector(".attach-tray");
+          if (tray) tray.scrollLeft = tray.scrollWidth;
+          updateFades(view);
+        });
+      });
+    }
+    if (options.focus && options.focus.id) {
+      window.requestAnimationFrame(function () {
+        var focusView = options.focus.view === "b" ? views[1] : views[0];
+        var chip = focusView.row.querySelector('.attach-chip[data-id="' + options.focus.id + '"]');
+        if (chip) chip.focus();
+      });
+    } else if (options.focusAttach) {
+      window.requestAnimationFrame(function () {
+        var focusView = options.focusAttach === "b" ? views[1] : views[0];
+        var button = focusView.row.querySelector(".attach-btn");
+        if (button) button.focus();
+      });
+    } else if (options.focusAnnId) {
+      window.requestAnimationFrame(function () {
+        var field = annList.querySelector('[data-ann-input="' + options.focusAnnId + '"]');
+        if (field && !annList.hidden && !annSection.hidden) field.focus();
+        else annToggle.focus();
+      });
+    }
+
+    if (options.restoreFocusSelector) {
+      window.requestAnimationFrame(function () {
+        var node = document.querySelector(options.restoreFocusSelector);
+        if (node) node.focus();
+      });
+    }
+  }
+
+  /* ----------------------------------------------------------------------
+     The two views. Both render the same state.items, in a second DOM tree.
+     ---------------------------------------------------------------------- */
+  function createView(name) {
+    var card = document.querySelector('.composer-card[data-composer="' + name + '"]');
+    return {
+      name: name,
+      card: card,
+      inner: card.closest("[data-composer-inner]"),
+      full: card.querySelector("[data-full]"),
+      mini: card.querySelector("[data-mini]"),
+      miniCtx: card.querySelector("[data-mini-ctx]"),
+      miniText: card.querySelector("[data-mini-text]"),
+      prompt: card.querySelector("[data-prompt]"),
+      ctxSlot: card.querySelector("[data-ctx-slot]"),
+      row: card.querySelector("[data-row]"),
+      stageState: document.querySelector('[data-stage-state="' + name + '"]'),
+      feedback: document.querySelector('[data-feedback="' + name + '"]'),
+      chipsMarkup: "",
+      ctxNode: createContextStatus()
+    };
+  }
+
+  var views = [createView("a"), createView("b")];
+  var viewA = views[0];
+
+  function setCompact(next) {
+    next = Boolean(next);
+    var active = document.activeElement;
+    var focusView = null;
+    var miniView = null;
+    views.forEach(function (view) {
+      if (view.full.contains(active)) focusView = view;
+      if (active === view.mini) miniView = view;
+    });
+    state.compact = next;
+
+    views.forEach(function (view) {
+      view.card.classList.toggle("is-compact", next);
+      view.full.inert = next;
+      view.full.setAttribute("aria-hidden", next ? "true" : "false");
+      view.mini.tabIndex = next ? 0 : -1;
+      view.mini.setAttribute("aria-expanded", next ? "false" : "true");
+      view.card.classList.toggle("is-ctx-line", !next && ctxFor(view) === "line");
+      if (next) {
+        view.miniCtx.appendChild(view.ctxNode);
+        updateMini(view);
+      }
+    });
+
+    if (next) {
+      if (focusView) window.requestAnimationFrame(function () { focusView.mini.focus(); });
+      setFeedback(
+        "<b>Both composers are compact at 44 px.</b> The draft, attachment order and annotation notes are kept. Click either bar or the global control to expand.",
+        "a"
+      );
+      setFeedback(
+        "<b>Both composers are compact at 44 px.</b> Example B’s wrap and ctx placement return unchanged when expanded.",
+        "b"
+      );
+      updateState();
+      syncControls();
+    } else {
+      renderAll({ keepScroll: true });
+      if (miniView) window.requestAnimationFrame(function () { miniView.prompt.focus(); });
+      setFeedback(
+        "<b>Both composers are expanded.</b> The shared draft and files are unchanged; example A keeps its layout and each example keeps its ctx placement.",
+        "a"
+      );
+      setFeedback(
+        "<b>Both composers are expanded.</b> Example B is back to hardcoded wrap with the ring in flow (ctx row) or on the prompt (ctx line).",
+        "b"
+      );
+      syncControls();
+    }
+  }
+
+  function syncControls() {
+    document.querySelectorAll("button[data-layout]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.getAttribute("data-layout") === state.layout ? "true" : "false");
+    });
+    document.querySelectorAll("button[data-ctx]").forEach(function (button) {
+      var example = button.getAttribute("data-example") === "b" ? "b" : "a";
+      var ctx = example === "b" ? state.ctxB : state.ctx;
+      button.setAttribute("aria-pressed", button.getAttribute("data-ctx") === ctx ? "true" : "false");
+    });
+    document.querySelectorAll("button[data-composer-mode]").forEach(function (button) {
+      var mode = button.getAttribute("data-composer-mode");
+      button.setAttribute(
+        "aria-pressed",
+        (mode === "compact" && state.compact) || (mode === "expanded" && !state.compact) ? "true" : "false"
+      );
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     State transitions.
+     ---------------------------------------------------------------------- */
+  function addAttachment(sourceView) {
+    if (state.items.length >= MAX_FILES) return;
+    var source = sourceView && sourceView.name ? sourceView : viewA;
+    var present = state.items.map(function (item) { return item.id; });
+    var next = null;
+    for (var i = 0; i < POOL.length; i += 1) {
+      if (present.indexOf(POOL[i].id) === -1) { next = hydrate(POOL[i]); break; }
+    }
+    if (!next) return;
+    state.items.push(next);
+    renderAll({ scrollEnd: true, focus: { view: source.name, id: next.id } });
+    setFeedback(
+      "<b>Added " + escapeHtml(next.name) + ".</b> " + state.items.length + " of " + MAX_FILES +
+        " files are attached; both examples share the list.",
+      source.name
+    );
+  }
+
+  function removeAttachment(id, sourceView) {
+    var item = findItem(id);
+    if (!item) return;
+    var source = sourceView && sourceView.name ? sourceView : viewA;
+    var inline = inlineItems();
+    var index = inline.indexOf(item);
+    state.items.splice(state.items.indexOf(item), 1);
+    var next = inline[index + 1] || inline[index - 1] || null;
+    renderAll(next
+      ? { focus: { view: source.name, id: next.id } }
+      : { focusAttach: source.name });
+    setFeedback("<b>Removed " + escapeHtml(item.name) + ".</b> The file is gone from both examples.", source.name);
+  }
+
+  function annotate(id, sourceView) {
+    var item = findItem(id);
+    if (!item) return;
+    var source = sourceView && sourceView.name ? sourceView.name : "a";
+    var wasCollapsed = state.annCollapsed;
+    item.annotated = true;
+    if (source === "b") {
+      renderAll({ keepScroll: true, focusAttach: "b" });
+    } else {
+      renderAll({ focusAnnId: id });
+    }
+    setFeedback(
+      "<b>" + escapeHtml(item.name) + " moved to annotations.</b> Example A holds the 3-line notes; the file stays attached and leaves both chip rows.",
+      "a"
+    );
+    setFeedback(
+      "<b>" + escapeHtml(item.name) + " moved to example A’s annotated list.</b> Example B shares the list; the chip leaves both rows.",
+      "b"
+    );
+    if (source === "a" && wasCollapsed) {
+      setFeedback(
+        "<b>" + escapeHtml(item.name) + " moved to annotations.</b> The section stays collapsed; expand it to write the note.",
+        "a"
+      );
+    }
+  }
+
+  function unannotate(id) {
+    var item = findItem(id);
+    if (!item) return;
+    item.annotated = false;
+    item.note = "";
+    renderAll({ focus: { view: "a", id: id } });
+    setFeedback("<b>" + escapeHtml(item.name) + " returned to the tray.</b> Its annotation was cleared; the file was not deleted.", "a");
+  }
+
+  function reorderInline(draggedId, targetId, before) {
+    var inline = inlineItems();
+    var from = -1;
+    for (var i = 0; i < inline.length; i += 1) if (inline[i].id === draggedId) from = i;
+    if (from === -1) return false;
+    var moved = inline.splice(from, 1)[0];
+    var to = -1;
+    for (var j = 0; j < inline.length; j += 1) if (inline[j].id === targetId) to = j;
+    if (to === -1) {
+      inline.push(moved);
+    } else {
+      inline.splice(before ? to : to + 1, 0, moved);
+    }
+    var k = 0;
+    state.items = state.items.map(function (item) {
+      if (item.annotated) return item;
+      var replacement = inline[k];
+      k += 1;
+      return replacement;
+    });
+    return true;
+  }
+
+  function moveBy(id, delta, sourceView) {
+    var inline = inlineItems();
+    var index = -1;
+    for (var i = 0; i < inline.length; i += 1) if (inline[i].id === id) index = i;
+    if (index === -1) return;
+    var next = index + delta;
+    if (next < 0 || next >= inline.length) return;
+    var item = inline[index];
+    inline.splice(index, 1);
+    inline.splice(next, 0, item);
+    var k = 0;
+    state.items = state.items.map(function (entry) {
+      if (entry.annotated) return entry;
+      var replacement = inline[k];
+      k += 1;
+      return replacement;
+    });
+    var position = next + 1;
+    var source = sourceView && sourceView.name ? sourceView.name : "a";
+    renderAll({ focus: { view: source, id: id } });
+    setFeedback(
+      "<b>" + escapeHtml(item.name) + "</b> moved to position " + position + " of " + inline.length +
+        ". Order is shared by both examples.",
+      source
+    );
+  }
+
+  function setLayout(layout) {
+    if (layout !== "scroll" && layout !== "wrap") return;
+    if (state.layout === layout) return;
+    state.layout = layout;
+    renderAll({ keepScroll: true });
+    syncControls();
+    var width = Math.round(viewA.inner.getBoundingClientRect().width);
+    if (layout === "wrap") {
+      setFeedback(
+        "<b>Example A · wrapped</b> — the attach button and chips share one wrapping row, so every continuation line starts at the button’s x and the composer stays " +
+          width + " px. Example B keeps its hardcoded wrap and x 0 rows.",
+        "a"
+      );
+    } else {
+      setFeedback(
+        "<b>Example A · one line · horizontal scroll</b> — only the chip strip scrolls; the native 6 px track appears on hover/focus with a 4 px thumb and 2 px whitespace below, uses the existing 8 px gap and adds no height, so the card matches one wrap line at " +
+          width + " px.",
+        "a"
+      );
+    }
+  }
+
+  /* ctx row/line move one ring node per example; the render re-measures chips
+     against the new row padding. Example A and B keep independent placements. */
+  function setCtx(ctx, example) {
+    if (ctx !== "row" && ctx !== "line") return;
+    var target = example === "b" ? "b" : "a";
+    var current = target === "b" ? state.ctxB : state.ctx;
+    if (current === ctx) return;
+    if (target === "b") state.ctxB = ctx;
+    else state.ctx = ctx;
+    renderAll({ keepScroll: true });
+    syncControls();
+    if (target === "b") {
+      if (ctx === "line") {
+        setFeedback(
+          "<b>Example B · ring on the prompt line</b> — the row now starts with attach at x 0 and continuation rows stay at x 0; only the prompt’s first line is inset 26 px.",
+          "b"
+        );
+      } else {
+        setFeedback(
+          "<b>Example B · ring in flow at the row start</b> — first line is ring + attach + chips; every continuation row starts at x 0 below the ring, not at the attach button’s x.",
+          "b"
+        );
+      }
+    } else if (ctx === "line") {
+      setFeedback(
+        "<b>Example A · context ring on the prompt line</b> — only that line is inset 26 px; the row begins with attach at x 0 and wrapped lines return to the left edge.",
+        "a"
+      );
+    } else {
+      setFeedback(
+        "<b>Example A · context ring back in the action row</b> — attach is again the first item after the ring’s 23 px slot; wrap continuation rows stay at that x.",
+        "a"
+      );
+    }
+  }
+
+  function sendLocalFeedback(view) {
+    var count = state.items.length;
+    setFeedback(
+      "<b>Send is inert in this study.</b> " + count + " attachment" + (count === 1 ? "" : "s") +
+        " and the draft stayed local; no request was made.",
+      view.name
+    );
+  }
+
+  /* ----------------------------------------------------------------------
+     Tooltip. Fixed layer, positioned from the trigger rect. Image chips show
+     a real thumbnail; icon actions show a one-line label. Never reflows.
+     ---------------------------------------------------------------------- */
+  function hideTip() {
+    tip.classList.remove("is-open");
+    tip.setAttribute("aria-hidden", "true");
+    state.tipTrigger = null;
+  }
+
+  function positionTip(trigger) {
+    if (!tip.classList.contains("is-open") || !trigger) return;
+    var rect = trigger.getBoundingClientRect();
+    var width = tip.offsetWidth;
+    var height = tip.offsetHeight;
+    var gap = 7;
+    var top = rect.top - height - gap;
+    if (top < 7) top = rect.bottom + gap;
+    var left = rect.left + rect.width / 2 - width / 2;
+    var maxLeft = window.innerWidth - width - 8;
+    if (left < 8) left = 8;
+    if (left > maxLeft) left = Math.max(8, maxLeft);
+    tip.style.left = Math.round(left) + "px";
+    tip.style.top = Math.round(top) + "px";
+  }
+
+  function openTip(trigger, mode, item) {
+    hideTip();
+    state.tipTrigger = trigger;
+    tip.classList.toggle("is-preview", mode === "preview");
+    tipMedia.hidden = mode !== "preview";
+    tipCopy.hidden = mode !== "preview";
+    tipLabel.hidden = mode === "preview";
+    if (mode === "preview") {
+      tipImg.src = item.preview;
+      tipName.textContent = item.name;
+      tipMeta.textContent = metaText(item);
+    } else {
+      tipLabel.textContent = trigger.getAttribute("data-tip") || "";
+    }
+    tip.setAttribute("aria-hidden", "false");
+    tip.classList.add("is-open");
+    positionTip(trigger);
+  }
+
+  function showTipFor(target) {
+    if (!target) return;
+    var preview = target.closest("[data-preview-id]");
+    if (preview) {
+      var item = findItem(preview.getAttribute("data-preview-id"));
+      if (item) openTip(preview, "preview", item);
+      return;
+    }
+    var labelled = target.closest("[data-tip]");
+    if (labelled) openTip(labelled, "label", null);
+  }
+
+  function tipOwner(node) {
+    if (!node || !node.closest) return null;
+    return node.closest("[data-preview-id], [data-tip]");
+  }
+
+  /* ----------------------------------------------------------------------
+     Events, bound per view so both cards share one state but stay independent
+     DOM instances.
+     ---------------------------------------------------------------------- */
+  views.forEach(function (view) {
+    view.card.addEventListener("click", function (event) {
+      var action = event.target.closest("[data-action]");
+      if (!action) return;
+      var actionId = action.getAttribute("data-id");
+      var kind = action.getAttribute("data-action");
+      if (kind === "annotate") annotate(actionId, view);
+      else if (kind === "remove") removeAttachment(actionId, view);
+      else if (kind === "unannotate") unannotate(actionId);
+    });
+
+    view.card.addEventListener("change", function (event) {
+      var field = event.target.closest("[data-ann-input]");
+      if (!field) return;
+      var item = findItem(field.getAttribute("data-ann-input"));
+      if (item) item.note = field.value;
+    });
+
+    view.card.addEventListener("input", function (event) {
+      var field = event.target.closest("[data-ann-input]");
+      if (!field) return;
+      var item = findItem(field.getAttribute("data-ann-input"));
+      if (item) item.note = field.value;
+    });
+
+    view.prompt.addEventListener("input", function () {
+      setDraft(view.prompt.value, view);
+    });
+
+    view.mini.addEventListener("click", function () {
+      setCompact(false);
+    });
+
+    view.row.addEventListener("click", function (event) {
+      if (event.target.closest(".attach-btn")) {
+        addAttachment(view);
+        return;
+      }
+      if (event.target.closest(".send-main")) {
+        if (view.prompt.value.trim()) sendLocalFeedback(view);
+        return;
+      }
+      if (event.target.closest(".send-chev")) {
+        setFeedback(
+          "<b>Prompt options are inert in this study.</b> The live chevron opens the queue and stop choices; nothing opens here.",
+          view.name
+        );
+      }
+    });
+
+    /* Drag reorder. The chip's buttons are excluded so their clicks still work. */
+    var dragId = null;
+    var dropTarget = null;
+
+    function clearDrop() {
+      view.row.querySelectorAll(".attach-chip.is-drop-before, .attach-chip.is-drop-after").forEach(function (chip) {
+        chip.classList.remove("is-drop-before", "is-drop-after");
+      });
+      dropTarget = null;
+    }
+
+    view.row.addEventListener("dragstart", function (event) {
+      var chip = event.target.closest(".attach-chip");
+      if (!chip) return;
+      if (event.target.closest("button")) {
+        event.preventDefault();
+        return;
+      }
+      dragId = chip.getAttribute("data-id");
+      try {
+        event.dataTransfer.setData("text/plain", dragId);
+        event.dataTransfer.effectAllowed = "move";
+      } catch (error) { /* dataTransfer is optional in synthetic events */ }
+      window.requestAnimationFrame(function () {
+        var live = view.row.querySelector('.attach-chip[data-id="' + dragId + '"]');
+        if (live) live.classList.add("is-dragging");
+      });
+      hideTip();
+    });
+
+    view.row.addEventListener("dragover", function (event) {
+      if (!dragId) return;
+      var chip = event.target.closest(".attach-chip");
+      if (!chip || chip.getAttribute("data-id") === dragId) {
+        clearDrop();
+        return;
+      }
+      event.preventDefault();
+      var rect = chip.getBoundingClientRect();
+      var before = event.clientX < rect.left + rect.width / 2;
+      clearDrop();
+      chip.classList.add(before ? "is-drop-before" : "is-drop-after");
+      dropTarget = { id: chip.getAttribute("data-id"), before: before };
+
+      var tray = view.row.querySelector(".attach-tray");
+      if (tray) {
+        var trayRect = tray.getBoundingClientRect();
+        if (event.clientX < trayRect.left + 24) tray.scrollLeft -= 10;
+        else if (event.clientX > trayRect.right - 24) tray.scrollLeft += 10;
+      }
+    });
+
+    view.row.addEventListener("dragleave", function (event) {
+      if (!dragId) return;
+      if (!view.row.contains(event.relatedTarget)) clearDrop();
+    });
+
+    view.row.addEventListener("drop", function (event) {
+      if (!dragId || !dropTarget) return;
+      event.preventDefault();
+      var moved = dragId;
+      var info = dropTarget;
+      var beforeOrder = inlineItems().map(function (item) { return item.id; }).join("|");
+      dragId = null;
+      clearDrop();
+      if (!reorderInline(moved, info.id, info.before)) return;
+      var afterOrder = inlineItems().map(function (item) { return item.id; }).join("|");
+      var item = findItem(moved);
+      if (beforeOrder === afterOrder) {
+        setFeedback(
+          "<b>" + escapeHtml(item ? item.name : "That file") +
+            " is already in that position.</b> Drag the other half of a chip to drop after it, or use Alt + arrow keys.",
+          view.name
+        );
+        return;
+      }
+      renderAll({ keepScroll: true, focus: { view: view.name, id: moved } });
+      if (item) setFeedback("<b>" + escapeHtml(item.name) + " reordered.</b> Drag again or use Alt + arrow keys; order is shared.", view.name);
+    });
+
+    view.row.addEventListener("dragend", function () {
+      dragId = null;
+      clearDrop();
+      view.row.querySelectorAll(".attach-chip.is-dragging").forEach(function (chip) {
+        chip.classList.remove("is-dragging");
+      });
+    });
+
+    view.row.addEventListener("keydown", function (event) {
+      var chip = event.target.closest(".attach-chip");
+      if (!chip || event.target !== chip) return;
+      if (!event.altKey) return;
+      var delta = 0;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") delta = -1;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") delta = 1;
+      if (!delta) return;
+      event.preventDefault();
+      moveBy(chip.getAttribute("data-id"), delta, view);
+    });
+
+    /* Chrome does not repaint a native scrollbar thumb for :hover alone.
+       Mirror the shell hover with a class (no layout change) so the native
+       thumb actually appears; :focus-within already repaints on focus. */
+    view.row.addEventListener("pointerover", function (event) {
+      if (event.pointerType === "touch") return;
+      var shell = event.target.closest(".tray-shell");
+      if (shell) shell.classList.add("is-scroll-hover");
+    });
+
+    view.row.addEventListener("pointerout", function (event) {
+      var shell = event.target.closest(".tray-shell");
+      if (!shell) return;
+      if (event.relatedTarget && shell.contains(event.relatedTarget)) return;
+      shell.classList.remove("is-scroll-hover");
+    });
+
+    /* Tooltip events — delegated so re-renders do not need rebinding. */
+    view.row.addEventListener("pointerover", function (event) {
+      if (event.pointerType === "touch") return;
+      var owner = tipOwner(event.target);
+      if (owner) showTipFor(owner);
+    });
+
+    view.row.addEventListener("pointerout", function (event) {
+      if (event.pointerType === "touch") return;
+      var owner = tipOwner(event.target);
+      if (!owner) return;
+      if (owner.contains(event.relatedTarget)) return;
+      if (state.tipTrigger === owner) hideTip();
+    });
+
+    view.row.addEventListener("focusin", function (event) {
+      var owner = tipOwner(event.target);
+      if (owner) showTipFor(owner);
+    });
+
+    view.row.addEventListener("focusout", function (event) {
+      var owner = tipOwner(event.target);
+      if (!owner) return;
+      if (state.tipTrigger === owner) hideTip();
+    });
+  });
+
+  document.querySelectorAll("button[data-layout]").forEach(function (button) {
+    button.addEventListener("click", function () { setLayout(button.getAttribute("data-layout")); });
+  });
+
+  document.querySelectorAll("button[data-ctx]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setCtx(button.getAttribute("data-ctx"), button.getAttribute("data-example"));
+    });
+  });
+
+  document.querySelectorAll("button[data-composer-mode]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setCompact(button.getAttribute("data-composer-mode") === "compact");
+    });
+  });
+
+  annToggle.addEventListener("click", function () {
+    setAnnotatedCollapsed(!state.annCollapsed);
+  });
+
+  document.querySelector('[data-reset="a"]').addEventListener("click", function () {
+    state.items = freshItems();
+    state.layout = "scroll";
+    state.ctx = "row";
+    state.annCollapsed = false;
+    state.compact = false;
+    renderAll();
+    syncControls();
+    setFeedback(
+      "<b>Example A reset.</b> Seven files inline, no annotations, one-line scroll layout, context ring back in the row, with both composers expanded.",
+      "a"
+    );
+    setFeedback("<b>Both composers expanded by example A’s reset.</b> Example B keeps its own ctx placement.", "b");
+  });
+
+  document.querySelector('[data-reset="b"]').addEventListener("click", function () {
+    state.ctxB = "row";
+    state.compact = false;
+    renderAll();
+    syncControls();
+    setFeedback(
+      "<b>Example B reset.</b> Hardcoded wrap, ring back in flow at the row start and both composers expanded. Shared files were not changed.",
+      "b"
+    );
+    setFeedback("<b>Both composers expanded by example B’s reset.</b> Example A keeps its layout and ctx placement.", "a");
+  });
+
+  var minimap = document.getElementById("minimap");
+  if (minimap && transcript) {
+    minimap.addEventListener("click", function () {
+      transcript.scrollTop = transcript.scrollHeight;
+    });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && tip.classList.contains("is-open")) {
+      hideTip();
+    }
+  });
+
+  window.addEventListener("resize", function () {
+    views.forEach(function (view) {
+      autosizePrompt(view);
+      if (!state.compact) lockChipWidths(view);
+      updateFades(view);
+    });
+    updateState();
+    if (tip.classList.contains("is-open") && state.tipTrigger) positionTip(state.tipTrigger);
+  });
+
+  window.addEventListener("scroll", function () {
+    if (tip.classList.contains("is-open") && state.tipTrigger) positionTip(state.tipTrigger);
+  }, { passive: true });
+
+  if (window.ResizeObserver) {
+    views.forEach(function (view) {
+      new ResizeObserver(function () {
+        updateState();
+        updateFades(view);
+      }).observe(view.inner);
+    });
+  }
+
+  /* Read-only/lab API for the validation harness. No network. Existing keys
+     stay; ctxB, cardHeights and composerState extend them for example B and
+     the global compact state. */
+  window.__attachmentStudy = {
+    getState: function () {
+      return {
+        layout: state.layout,
+        layoutB: "wrap",
+        ctx: state.ctx,
+        ctxB: state.ctxB,
+        composerState: state.compact ? "compact" : "expanded",
+        compact: state.compact,
+        inline: inlineItems().map(function (item) { return item.id; }),
+        annotated: annotatedItems().map(function (item) { return { id: item.id, note: item.note }; }),
+        annotatedCollapsed: state.annCollapsed,
+        annotatedHidden: annSection.hidden,
+        count: state.items.length,
+        draft: state.draft,
+        composerWidth: Math.round(viewA.inner.getBoundingClientRect().width),
+        composerWidthB: Math.round(views[1].inner.getBoundingClientRect().width),
+        cardHeights: {
+          a: Math.round(viewA.card.getBoundingClientRect().height * 100) / 100,
+          b: Math.round(views[1].card.getBoundingClientRect().height * 100) / 100
+        },
+        scrollbar: (function () {
+          var tray = viewA.row.querySelector(".attach-tray");
+          var chip = viewA.row.querySelector(".attach-chip");
+          if (!tray || !tray.getClientRects().length) {
+            return { native: true, offsetHeight: 0, clientHeight: 0, trackHeight: 0, thumbVisible: 0, whitespace: null, restHidden: true, gap: null, gapOuter: null, addedHeight: 0, hidden: true, overlap: 0 };
+          }
+          var cardRect = viewA.card.getBoundingClientRect();
+          var trayRect = tray.getBoundingClientRect();
+          var chipRect = chip ? chip.getBoundingClientRect() : null;
+          var barHeight = Math.max(0, tray.offsetHeight - tray.clientHeight);
+          var gapOuter = chipRect ? Math.round((cardRect.bottom - chipRect.bottom) * 100) / 100 : null;
+          return {
+            native: true,
+            offsetHeight: tray.offsetHeight,
+            clientHeight: tray.clientHeight,
+            trackHeight: barHeight,
+            thumbVisible: barHeight > 0 ? Math.max(0, barHeight - 2) : 0,
+            whitespace: Math.round(((cardRect.bottom - 1) - trayRect.bottom) * 100) / 100,
+            restHidden: true,
+            gap: gapOuter === null ? null : Math.round((gapOuter - 1) * 100) / 100,
+            gapOuter: gapOuter,
+            addedHeight: 0,
+            hidden: false,
+            overlap: 0
+          };
+        })(),
+        tipOpen: tip.classList.contains("is-open")
+      };
+    },
+    setLayout: setLayout,
+    setCtx: setCtx,
+    setCtxB: function (ctx) { setCtx(ctx, "b"); },
+    setComposerState: function (mode) { setCompact(mode === "compact"); },
+    toggleComposer: function () { setCompact(!state.compact); },
+    setDraft: function (text) { setDraft(String(text), null); },
+    add: addAttachment,
+    annotate: annotate,
+    remove: removeAttachment,
+    unannotate: unannotate
+  };
+
+  syncControls();
+  renderAll();
+  views.forEach(autosizePrompt);
+  updateState();
+})();
+</script>
+</body>
+</html>

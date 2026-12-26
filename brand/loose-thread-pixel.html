@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="light">
+<title>Skein — 04b Loose Thread, pixel cuts</title>
+<style>
+  /* STUDY CHROME — light. Only --chrome-* tokens belong at page level; the
+     pixel tiles and native tab strips keep their own dark/contrast surfaces. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-done: #2f6b4a;
+
+    --bg: #070b0f; --panel: #0b1015; --line: #1c2834; --line-2: #263544;
+    --text: #dbe7f2; --muted: #7e8fa1; --faint: #4f6072; --accent: #6fc3ff;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1000px 560px at 14% -10%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(820px 480px at 96% 2%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 2px; }
+  code {
+    padding: 1px 4px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 38px clamp(16px, 3vw, 30px) 80px; }
+  .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--chrome-faint); }
+  .top { display: flex; align-items: flex-start; gap: 20px; }
+  .top-copy { flex: 1; }
+  h1 { margin: 9px 0 7px; font-size: 29px; letter-spacing: -.02em; font-weight: 600; color: var(--chrome-ink); }
+  .lede { margin: 0; max-width: 760px; color: var(--chrome-muted); font-size: 13.5px; line-height: 1.6; }
+  .back { font-family: var(--mono); font-size: 10px; color: var(--chrome-accent); text-decoration: none; white-space: nowrap; padding-top: 6px; border-bottom: 1px solid transparent; }
+  .back:hover { color: var(--chrome-ink); border-bottom-color: var(--chrome-rule-strong); text-decoration: none; }
+  .rule { height: 1px; background: var(--chrome-rule); margin: 26px 0; }
+
+  .native-strip { display: flex; align-items: flex-end; gap: 28px; padding: 12px 16px; border: 1px solid var(--chrome-rule); background: var(--chrome-paper-raised); flex-wrap: wrap; box-shadow: 0 12px 28px rgba(61, 51, 33, .07); }
+  .native-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .native-label { font-family: var(--mono); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-faint); }
+  .swatches { display: flex; gap: 8px; }
+  .swatch { display: flex; align-items: center; justify-content: center; padding: 7px; border-radius: 5px; }
+  .swatch.dark { background: #202124; }
+  .swatch.light { background: #e8ebef; }
+  .swatch img { display: block; image-rendering: pixelated; }
+
+  .panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; align-items: start; }
+  .panel { border: 1px solid var(--chrome-rule); background: var(--chrome-paper-raised); box-shadow: 0 16px 36px rgba(61, 51, 33, .08); }
+  .panel-head { padding: 14px 15px 12px; border-bottom: 1px solid var(--chrome-rule-soft); }
+  .panel-title { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--chrome-ink); }
+  .panel-sub { margin-top: 3px; color: var(--chrome-muted); font-size: 11px; line-height: 1.45; }
+  .panel-body {
+    padding: 16px 15px;
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+  }
+
+  .zoom-wrap { margin: 14px 0 12px; }
+  .zoom {
+    position: relative; border: 1px solid var(--line-2); background: #0b1220; overflow: hidden;
+    image-rendering: pixelated;
+  }
+  .zoom img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .zoom::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, .10) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, .10) 1px, transparent 1px);
+    background-size: 8px 8px;
+  }
+  .zoom-16 { width: 128px; height: 128px; }
+  .zoom-24 { width: 192px; height: 192px; }
+  .zoom-32 { width: 256px; height: 256px; }
+  .zoom-label { margin-top: 6px; font-family: var(--mono); font-size: 8px; color: var(--chrome-faint); letter-spacing: .06em; }
+
+  .titlebar { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 9px; border: 1px solid #1b2530; border-radius: 6px; background: linear-gradient(#161d25, #111820); margin-top: 12px; }
+  .tl { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .t1 { background: #e05a55; } .t2 { background: #d8a657; } .t3 { background: #57c08a; }
+  .tb-title { font-size: 10px; color: #c9d6e3; margin-left: 4px; }
+  .tabs { display: flex; gap: 5px; margin-top: 8px; }
+  .tab { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 8px; border-radius: 6px 6px 0 0; font-size: 10px; }
+  .tab.dark { background: #202124; color: #e8eaed; }
+  .tab.light { background: #dfe3e8; color: #202124; }
+  .tab img { image-rendering: pixelated; display: block; }
+  .note { margin-top: 22px; color: var(--chrome-muted); font-family: var(--mono); font-size: 9.5px; line-height: 1.7; }
+  .note code { color: var(--chrome-ink-soft); }
+
+  @media (max-width: 1000px) {
+    .panels { grid-template-columns: 1fr; }
+    .zoom-16, .zoom-24, .zoom-32 { width: 128px; height: 128px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="top-copy">
+      <div class="eyebrow">skein · icon exploration · 04b</div>
+      <h1>Loose Thread, hand-pixelled</h1>
+      <p class="lede">
+        Three native cuts of the 06 direction, drawn on 16, 24 and 32 pixel grids. No downscaling
+        from the 1254 px render. The 8× views have a one-source-pixel grid; edges should sit on
+        the lines, not between them.
+      </p>
+    </div>
+    <a class="back" href="preview.html">← icon test</a>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="native-strip">
+    <div class="native-item">
+      <span class="native-label">16 px</span>
+      <div class="swatches">
+        <div class="swatch dark"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/></div>
+        <div class="swatch light"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/></div>
+      </div>
+    </div>
+    <div class="native-item">
+      <span class="native-label">24 px</span>
+      <div class="swatches">
+        <div class="swatch dark"><img src="pixel/04b-loose-thread-24.svg" width="24" height="24" alt=""/></div>
+        <div class="swatch light"><img src="pixel/04b-loose-thread-24.svg" width="24" height="24" alt=""/></div>
+      </div>
+    </div>
+    <div class="native-item">
+      <span class="native-label">32 px</span>
+      <div class="swatches">
+        <div class="swatch dark"><img src="pixel/04b-loose-thread-32.svg" width="32" height="32" alt=""/></div>
+        <div class="swatch light"><img src="pixel/04b-loose-thread-32.svg" width="32" height="32" alt=""/></div>
+      </div>
+    </div>
+    <div class="native-item">
+      <span class="native-label">tab · 16</span>
+      <div class="tabs">
+        <div class="tab dark"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+        <div class="tab light"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title">16 px</div>
+        <div class="panel-sub">2 px thread · 7 px spool · 1 px winding line</div>
+      </div>
+      <div class="panel-body">
+        <div class="zoom-wrap">
+          <div class="zoom zoom-16"><img src="pixel/04b-loose-thread-16.svg" alt="16 px, 8x"/></div>
+          <div class="zoom-label">8× · grid = 1 source px</div>
+        </div>
+        <div class="titlebar">
+          <span class="tl t1"></span><span class="tl t2"></span><span class="tl t3"></span>
+          <img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/>
+          <span class="tb-title">Skein — sessions</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title">24 px</div>
+        <div class="panel-sub">4 px thread · 10 px spool · two 1 px windings</div>
+      </div>
+      <div class="panel-body">
+        <div class="zoom-wrap">
+          <div class="zoom zoom-24"><img src="pixel/04b-loose-thread-24.svg" alt="24 px, 8x"/></div>
+          <div class="zoom-label">8× · grid = 1 source px</div>
+        </div>
+        <div class="tabs">
+          <div class="tab dark"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+          <div class="tab light"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title">32 px</div>
+        <div class="panel-sub">4 px thread · 13 px spool · two 1 px windings</div>
+      </div>
+      <div class="panel-body">
+        <div class="zoom-wrap">
+          <div class="zoom zoom-32"><img src="pixel/04b-loose-thread-32.svg" alt="32 px, 8x"/></div>
+          <div class="zoom-label">8× · grid = 1 source px</div>
+        </div>
+        <div class="tabs">
+          <div class="tab dark"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+          <div class="tab light"><img src="pixel/04b-loose-thread-16.svg" width="16" height="16" alt=""/><span>Skein</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">
+    The 16 px cut uses a 2 px thread and a 7 px spool; the 24/32 cuts use 4 px threads so the
+    stroke edges land on integers. The spool is deliberately cropped by the left and bottom
+    edges; the thread merges into its cyan top. Files: <code>brand/pixel/04b-loose-thread-16.svg</code>,
+    <code>-24.svg</code>, <code>-32.svg</code>.
+  </p>
+</div>
+</body>
+</html>

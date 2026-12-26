@@ -1,0 +1,137 @@
+/* Icon-only dictation mic ------------------------------------------------ */
+/* Geometry is fixed at 24x24 in every phase, so the composer action row and
+   the status row beside it never reflow. Idle is flat; only recording paints
+   a filled red state. The corner dot is state, never a separate element. */
+
+.mic-button {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--icon-btn);
+  min-width: var(--icon-btn);
+  max-width: var(--icon-btn);
+  height: var(--icon-btn);
+  min-height: var(--icon-btn);
+  max-height: var(--icon-btn);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--icon-btn-radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mic-button svg {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.mic-button:hover:not(:disabled) {
+  background: rgba(115, 183, 255, 0.09);
+  color: #cfe4f6;
+}
+
+.mic-button:active:not(:disabled) {
+  background: rgba(115, 183, 255, 0.17);
+  color: #eaf5ff;
+}
+
+.mic-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.mic-button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.mic-button::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--r-round);
+  background: currentColor;
+  pointer-events: none;
+}
+
+.mic-button.is-idle::after {
+  content: none;
+}
+
+/* Recording / listening: filled red, bright red glyph, pulsing corner dot. */
+.mic-button.is-recording,
+.mic-button.is-recording:hover:not(:disabled),
+.mic-button.is-recording:active:not(:disabled) {
+  border-color: #5b2b2f;
+  background: #1d1113;
+  color: #ff9b9b;
+}
+
+.mic-button.is-recording::after {
+  background: #ff8080;
+  box-shadow: 0 0 4px rgba(255, 110, 110, 0.7);
+  animation: mic-dot-pulse 1.4s ease-in-out infinite;
+}
+
+/* Starting / finalizing: amber glyph, border and dot. */
+.mic-button.is-loading,
+.mic-button.is-finalizing,
+.mic-button.is-loading:hover:not(:disabled),
+.mic-button.is-finalizing:hover:not(:disabled),
+.mic-button.is-loading:active:not(:disabled),
+.mic-button.is-finalizing:active:not(:disabled) {
+  border-color: #4a3a20;
+  background: #191307;
+  color: var(--run);
+}
+
+.mic-button.is-loading::after,
+.mic-button.is-finalizing::after {
+  background: var(--run);
+  box-shadow: 0 0 4px rgba(229, 168, 75, 0.65);
+  animation: mic-dot-pulse 1.8s ease-in-out infinite;
+}
+
+/* Error: red glyph and border, static dot so it never reads as recording. */
+.mic-button.is-error,
+.mic-button.is-error:hover:not(:disabled),
+.mic-button.is-error:active:not(:disabled) {
+  border-color: #5b2b2f;
+  background: rgba(240, 113, 113, 0.05);
+  color: var(--fail);
+}
+
+.mic-button.is-error::after {
+  background: var(--fail);
+  box-shadow: 0 0 3px rgba(240, 113, 113, 0.55);
+}
+
+@keyframes mic-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    box-shadow: 0 0 3px currentColor;
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 6px currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-button.is-recording::after,
+  .mic-button.is-loading::after,
+  .mic-button.is-finalizing::after {
+    animation: none;
+    opacity: 1;
+  }
+}

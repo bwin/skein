@@ -1,0 +1,3 @@
+/* Styles lane, first part: the design tokens. Every lane reads them, so they load
+   first. The rest of the styles lane loads late (lanes/styles-last.css). */
+@import '../tokens.css';

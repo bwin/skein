@@ -1,0 +1,15 @@
+/* Cascade order: one import list per lane; later lists win ties. Each lane owns
+   the order inside its own list. Two lanes load in two parts, because rules of
+   other lanes sit between them: styles (tokens first, the rest late) and
+   overlays (buttons.css in the first part, split-button.css last). Before moving a list, check every pair of rules
+   with the same specificity on one element (W3.1 report). */
+@import './lanes/styles-first.css';
+@import './lanes/transcript.css';
+@import './lanes/minimap.css';
+@import './lanes/controls.css';
+@import './lanes/overlays.css';
+@import './lanes/composer.css';
+@import './lanes/rails.css';
+@import './lanes/shell.css';
+@import './lanes/styles-last.css';
+@import './lanes/overlays-last.css';

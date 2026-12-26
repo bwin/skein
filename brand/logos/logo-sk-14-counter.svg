@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein icon: counterchange Sk, a lime S on the dark field and a k cut from the dark field into the lime one">
+  <defs><clipPath id="tile"><rect width="64" height="64" rx="14.5"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#131519"/>
+    <rect x="37" width="27" height="64" fill="#C9F53D"/>
+    <path d="M33 38 L52.4 16.6 M43.1 30.6 L53.4 47.6" fill="none" stroke="#131519" stroke-width="8" stroke-linecap="round"/>
+    <path d="M24.05 19.74 A6.9 6.9 0 1 0 15.11 29.76 L22.38 33.71 A7.5 7.5 0 1 1 12.66 44.6" fill="none" stroke="#C9F53D" stroke-width="7.5" stroke-linecap="round"/>
+  </g>
+</svg>

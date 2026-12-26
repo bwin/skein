@@ -1,0 +1,13 @@
+/* Shell lane. layout.css holds the shell grid and the rail drawer: it loads
+   last, after every other rule of the shell, and restyles the session rail
+   (rails lane) at narrow widths. header-agent-select.css follows the header
+   it sits in. */
+@import '../../components/session-header.css';
+@import '../header-agent-select.css';
+@import '../../components/first-turn.css';
+@import '../workspace.css';
+@import '../session-shell.css';
+@import '../session-view.css';
+@import '../draft-session.css';
+@import '../command-palette.css';
+@import '../../layout.css';

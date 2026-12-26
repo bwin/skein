@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composer ring move prototype</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>Composer: one context ring, two slots</h1>
+    <p>Fold and expand the composer. The ring is one node that never leaves the DOM; only its position changes. Pick how it travels.</p>
+  </header>
+
+  <section class="controls" aria-label="Prototype controls">
+    <fieldset class="control-group">
+      <legend>Ring motion</legend>
+      <label class="radio"><input type="radio" name="variant" value="slide" checked> <span><b>A</b> Slide (FLIP from old slot to new slot)</span></label>
+      <label class="radio"><input type="radio" name="variant" value="fade"> <span><b>B</b> Fade (out at old slot, in at new slot)</span></label>
+    </fieldset>
+    <div class="control-group">
+      <button type="button" class="btn" id="toggle" aria-controls="card">Fold / expand <kbd>E</kbd></button>
+      <label class="check"><input type="checkbox" id="slow"> <span>Slow motion (5x)</span></label>
+    </div>
+    <dl class="readout" aria-live="off">
+      <div><dt>State</dt><dd id="r-state">expanded</dd></div>
+      <div><dt>Ring nodes in DOM</dt><dd id="r-count">1</dd></div>
+      <div><dt>Duration</dt><dd id="r-dur">160 ms</dd></div>
+      <div><dt>Motion</dt><dd id="r-motion">full</dd></div>
+    </dl>
+  </section>
+
+  <section class="stage" id="stage" aria-label="Composer preview">
+    <div class="fake-transcript" aria-hidden="true">
+      <i></i><i></i><i></i><i class="short"></i><i></i><i class="short"></i>
+    </div>
+
+    <!-- The single context ring. Outside both layers, never re-parented. -->
+    <button type="button" class="ring" id="ring" data-context-ring
+            aria-label="Context window: 42% used" aria-haspopup="dialog" aria-expanded="false">
+      <svg class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+        <circle class="ring-track" cx="9" cy="9" r="7" fill="none" stroke-width="2"></circle>
+        <circle class="ring-progress" cx="9" cy="9" r="7" fill="none" stroke-width="2"
+                stroke-linecap="round" stroke-dasharray="18.5 43.98" transform="rotate(-90 9 9)"></circle>
+      </svg>
+      <span class="ring-dot" aria-hidden="true"></span>
+      <span class="ring-popover" role="dialog" aria-label="Context window" hidden>
+        <b>Context window</b>
+        <span>84k of 200k tokens (42%)</span>
+        <span class="faint">Same node in both states. Open state survives fold and expand.</span>
+      </span>
+    </button>
+
+    <section class="card is-expanded" id="card" aria-label="Prompt">
+      <!-- Compact bar layer -->
+      <div class="layer mini-layer" id="mini-layer">
+        <button type="button" class="mini" id="mini" aria-label="Expand prompt" aria-controls="full-layer" aria-expanded="false">
+          <span class="ring-slot" data-slot="compact" aria-hidden="true"></span>
+          <span class="mini-text" id="mini-text">Draft a migration plan for the queue store</span>
+          <span class="mini-queue">2 queued</span>
+        </button>
+      </div>
+
+      <!-- Expanded card layer -->
+      <div class="layer full-layer" id="full-layer">
+        <div class="full-body">
+          <textarea class="input" id="input" rows="3" spellcheck="false"
+                    placeholder="Message the session" aria-label="Prompt">Draft a migration plan for the queue store</textarea>
+          <div class="actions">
+            <span class="ring-slot" data-slot="expanded" aria-hidden="true"></span>
+            <button type="button" class="icon-btn" id="attach" aria-label="Attach files">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>
+            </button>
+            <button type="button" class="chip" id="model" aria-label="Model: sonnet"><span class="chip-k">model</span><span>sonnet</span></button>
+            <span class="chip"><span class="chip-k">effort</span><span>high</span></span>
+            <span class="spacer"></span>
+            <button type="button" class="send" id="send">Send</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section class="notes">
+    <h2>Controls</h2>
+    <ul>
+      <li><b>E</b> (outside a text field) or the Fold / expand button toggles the composer. <b>Esc</b> in the prompt folds it. Enter or Space on the compact bar expands it.</li>
+      <li>Variant: the two radio buttons (arrow keys switch), or <b>V</b> to cycle.</li>
+      <li>The ring is focusable; Enter or Space opens its popover, Esc closes it.</li>
+      <li>Tab order follows the visual order. Compact: ring, bar. Expanded: prompt, ring, attach, model, send.</li>
+      <li>With <code>prefers-reduced-motion: reduce</code> the ring jumps and the layers swap with no animation; slow motion has no effect.</li>
+    </ul>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

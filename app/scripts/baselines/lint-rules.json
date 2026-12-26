@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "skein/no-identity-prop": {
+      "src/mock/MockThinking.tsx": 1,
+      "src/storybook/stories/transcript-forming.tsx": 1,
+      "src/storybook/Storybook.tsx": 1
+    },
+    "skein/no-inline-svg": {
+      "src/storybook/stories/shared.tsx": 1,
+      "src/storybook/stories/ui-blocks-icons.tsx": 2
+    },
+    "skein/no-native-title": {
+      "src/storybook/Storybook.tsx": 1
+    }
+  }
+}

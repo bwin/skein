@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- report: {"title":"Slash commands & MCP management","blurb":"How Claude Code handles slash commands in print mode, which built-ins cannot work, and how to list, edit and authenticate MCP servers safely. Includes a 42-command matrix and a phased plan.","tags":["slash commands","MCP","CLI","discovery"]} -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skein — Slash commands &amp; MCP discovery</title>
+<style>
+  :root{
+    --bg:#090b0e;
+    --bg-2:#0d1116;
+    --panel:#11161c;
+    --panel-2:#161c24;
+    --panel-3:#1b232d;
+    --line:#26303b;
+    --line-soft:#1d2530;
+    --text:#e7ebf0;
+    --muted:#98a3b0;
+    --dim:#6f7b88;
+    --accent:#7ee0c3;
+    --accent-2:#58c7aa;
+    --amber:#f2c46d;
+    --red:#ff7f8a;
+    --blue:#8db7ff;
+    --violet:#c3a6ff;
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Code","Consolas",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 12% -10%, rgba(126,224,195,.09), transparent 60%),
+      radial-gradient(900px 500px at 90% 0%, rgba(141,183,255,.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  header.hero{
+    border-bottom:1px solid var(--line-soft);
+    background:linear-gradient(180deg, rgba(126,224,195,.055), transparent 85%);
+  }
+  .hero-inner{padding:56px 0 38px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);border:1px solid rgba(126,224,195,.28);
+    background:rgba(126,224,195,.06);padding:5px 10px;border-radius:999px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(126,224,195,.7)}
+  h1{font-size:clamp(30px,4.2vw,48px);line-height:1.08;letter-spacing:-.025em;margin:18px 0 12px;font-weight:650}
+  .sub{max-width:820px;color:var(--muted);font-size:17px;line-height:1.55;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{
+    font-family:var(--mono);font-size:11.5px;color:var(--muted);
+    border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 9px;
+  }
+  .chip strong{color:var(--text);font-weight:600}
+  .chip.warn{border-color:rgba(242,196,109,.35);background:rgba(242,196,109,.07);color:var(--amber)}
+  main{padding:34px 0 70px}
+  section{margin:0 0 42px}
+  h2{font-size:24px;letter-spacing:-.015em;margin:0 0 6px;font-weight:640}
+  h3{font-size:16px;margin:26px 0 8px;color:#dbe2ea;font-weight:620}
+  .lede{color:var(--muted);margin:0 0 18px;max-width:900px}
+  .rule{height:1px;background:var(--line-soft);margin:26px 0}
+  .grid{display:grid;gap:14px}
+  .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.015), transparent),var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;
+  }
+  .card .label{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+  .card .big{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0 0 4px}
+  .card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .callout{
+    border:1px solid rgba(242,196,109,.32);
+    background:linear-gradient(180deg, rgba(242,196,109,.07), rgba(242,196,109,.025));
+    border-radius:14px;padding:16px 18px;
+  }
+  .callout.red{border-color:rgba(255,127,138,.34);background:linear-gradient(180deg, rgba(255,127,138,.07), rgba(255,127,138,.02))}
+  .callout h3{margin:0 0 6px;font-size:15px;color:var(--amber)}
+  .callout.red h3{color:var(--red)}
+  .callout p{margin:0;color:var(--muted);font-size:13.5px}
+  .callout strong{color:var(--text)}
+  code, .mono{font-family:var(--mono)}
+  code{
+    font-size:.86em;color:#d8f6ec;background:#0a0d11;border:1px solid #202a35;
+    padding:1px 5px;border-radius:5px;white-space:nowrap;
+  }
+  pre{
+    margin:12px 0 0;padding:14px 16px;background:#080b0f;border:1px solid var(--line);
+    border-radius:10px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:#c9d4df;
+  }
+  pre code{background:none;border:0;padding:0;white-space:pre;color:inherit;font-size:inherit}
+  .table-wrap{
+    border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--panel);
+    max-height:72vh;
+  }
+  table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.48}
+  caption{caption-side:top;text-align:left;color:var(--dim);font-size:12px;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+  th{
+    position:sticky;top:0;z-index:2;background:var(--panel-3);color:#cfd8e2;
+    text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+    padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top;color:#c6d0db}
+  tbody tr:nth-child(even) td{background:rgba(255,255,255,.012)}
+  tbody tr:hover td{background:rgba(126,224,195,.035)}
+  tbody tr:last-child td{border-bottom:0}
+  td.cmd{white-space:nowrap;font-family:var(--mono);color:#e9f7f2;font-weight:600}
+  #matrix{table-layout:fixed;min-width:980px}
+  #matrix th:nth-child(1){width:17%}
+  #matrix th:nth-child(2){width:10%}
+  #matrix th:nth-child(3){width:12%}
+  #matrix th:nth-child(4){width:31%}
+  #matrix th:nth-child(5){width:30%}
+  #matrix td{overflow-wrap:anywhere}
+  #matrix code{white-space:normal}
+  .badge{
+    display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.04em;
+    padding:2px 6px;border-radius:5px;border:1px solid transparent;white-space:nowrap;line-height:1.5;
+  }
+  .b-app{color:#9ff0d9;background:rgba(126,224,195,.10);border-color:rgba(126,224,195,.28)}
+  .b-local{color:#a9c8ff;background:rgba(141,183,255,.10);border-color:rgba(141,183,255,.26)}
+  .b-prompt{color:#e6c98f;background:rgba(242,196,109,.10);border-color:rgba(242,196,109,.28)}
+  .b-tui{color:#d2b8ff;background:rgba(195,166,255,.10);border-color:rgba(195,166,255,.26)}
+  .b-block{color:#ffb1b7;background:rgba(255,127,138,.10);border-color:rgba(255,127,138,.28)}
+  .b-ok{color:#9ff0d9;background:rgba(126,224,195,.10);border-color:rgba(126,224,195,.28)}
+  .b-warn{color:#e6c98f;background:rgba(242,196,109,.10);border-color:rgba(242,196,109,.28)}
+  .b-bad{color:#ffb1b7;background:rgba(255,127,138,.10);border-color:rgba(255,127,138,.28)}
+  .matrix-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+  .matrix-controls input{
+    flex:1 1 260px;min-width:200px;background:var(--panel);border:1px solid var(--line);
+    color:var(--text);border-radius:8px;padding:9px 11px;font:inherit;font-size:13.5px;outline:none;
+  }
+  .matrix-controls input:focus{border-color:rgba(126,224,195,.55);box-shadow:0 0 0 3px rgba(126,224,195,.08)}
+  .matrix-controls .hint{color:var(--dim);font-size:12px}
+  .flow{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;gap:0;align-items:stretch}
+  .flow .node{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .flow .node .t{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:5px}
+  .flow .node p{margin:0;color:var(--muted);font-size:12.5px}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:18px}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .kv > div{padding:10px 12px;border-bottom:1px solid var(--line-soft);font-size:13px}
+  .kv > div:nth-child(odd){background:var(--panel-2);color:var(--muted);font-family:var(--mono);font-size:11.5px}
+  .kv > div:nth-child(even){background:var(--panel);color:#cbd5df}
+  .kv > div:nth-last-child(-n+2){border-bottom:0}
+  ul.clean{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  ul.clean li{margin:5px 0}
+  ul.clean strong{color:var(--text)}
+  .phase{display:grid;grid-template-columns:78px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+  .phase:last-child{border-bottom:0}
+  .phase .num{font-family:var(--mono);font-size:12px;color:var(--accent);border:1px solid rgba(126,224,195,.25);background:rgba(126,224,195,.05);border-radius:8px;height:32px;display:flex;align-items:center;justify-content:center}
+  .phase h3{margin:0 0 4px;font-size:15px}
+  .phase p{margin:0;color:var(--muted);font-size:13px}
+  .recommend{
+    border:1px solid rgba(126,224,195,.35);
+    background:linear-gradient(180deg, rgba(126,224,195,.09), rgba(126,224,195,.02));
+    border-radius:16px;padding:20px 22px;
+  }
+  .recommend h2{margin:0 0 8px;font-size:20px}
+  .recommend p{margin:0;color:#c9d7d2;font-size:14px}
+  .sources{font-size:13px;color:var(--muted)}
+  .sources li{margin:6px 0}
+  .sources code{white-space:normal}
+  footer{border-top:1px solid var(--line-soft);padding:22px 0 40px;color:var(--dim);font-size:12px}
+  .small{font-size:12px;color:var(--dim)}
+  .nowrap{white-space:nowrap}
+  @media (max-width: 900px){
+    .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-3,.grid-2{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr}
+    .flow .arrow{height:24px;transform:rotate(90deg)}
+    .kv{grid-template-columns:130px 1fr}
+  }
+  @media (max-width: 560px){
+    .wrap{padding:0 16px}
+    .hero-inner{padding:38px 0 28px}
+    .grid-4{grid-template-columns:1fr}
+    .table-wrap{max-height:none}
+    th{position:static}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <span class="kicker"><span class="dot"></span> Discovery report · 2 Dec 2026</span>
+    <h1>Slash commands &amp; MCP management</h1>
+    <p class="sub">
+      How Skein sends commands today, which Claude Code commands survive stream-json, what the CLI
+      exposes for MCP status and auth, and a safe phased path to a native command registry and MCP manager.
+    </p>
+    <div class="meta">
+      <span class="chip">CLI <strong>2.1.327</strong></span>
+      <span class="chip">Probe spend <strong style="color:var(--amber)">$0.27</strong></span>
+      <span class="chip">App code <strong>unchanged</strong></span>
+      <span class="chip">Report <strong>uncommitted</strong></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="label">Registry</div>
+        <p class="big">139 commands</p>
+        <p><code>initialize</code> returns names, descriptions, argument hints, aliases and <code>builtin</code> flags. Skein already requests it and throws it away.</p>
+      </div>
+      <div class="card">
+        <div class="label">MCP status</div>
+        <p class="big">40 servers</p>
+        <p>38 plugin + 2 claude.ai in the baseline run. <code>/mcp</code> in print mode only returns a text summary.</p>
+      </div>
+      <div class="card">
+        <div class="label">MCP control</div>
+        <p class="big">mcp_status</p>
+        <p>Structured rows with status, config, transport, scope, source, tools and error — over the same control channel as <code>get_settings</code>.</p>
+      </div>
+      <div class="card">
+        <div class="label">Security</div>
+        <p class="big" style="color:var(--red)">Auto-run</p>
+        <p>Print mode loads project <code>.mcp.json</code> servers without approval, even when the workspace is untrusted.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="callout red">
+      <h3>Probe spend disclosure — not $0</h3>
+      <p>
+        One probe, <code>claude -p "/todos"</code>, was not a command in 2.1.327 and fell through to the model.
+        The CLI reported <strong>2 turns, $0.27</strong>. No further model-turn probes were run.
+        This is the core finding: an unknown slash command is a paid model prompt, not a no-op.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>What happens today</h2>
+    <p class="lede">
+      The composer has no command layer. It sends text through the same path as a prompt; the CLI decides
+      whether to run it locally, expand it as a skill, refuse it as terminal-only, or send it to the model.
+    </p>
+    <div class="flow" aria-label="Current send path">
+      <div class="node">
+        <div class="t">Composer.tsx</div>
+        <p><code>onSend(text, attachments)</code> — no <code>/</code> detection, no registry, no parsing.</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node">
+        <div class="t">POST /send</div>
+        <p><code>registry.send()</code> attaches or spawns, then <code>LiveSession.send()</code> writes a normal user frame.</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node">
+        <div class="t">claude -p · stream-json</div>
+        <p>Local command, prompt/skill, TUI refusal, or unknown → model. The app renders whatever text comes back.</p>
+      </div>
+    </div>
+
+    <h3>Local commands already carry structure</h3>
+    <p class="lede">
+      Local commands emit a synthetic assistant event with <code>local_command_run</code> and
+      <code>local_command_source</code>, sometimes <code>context_usage</code> or <code>usage_report</code>,
+      then a <code>result</code> with <code>local_command</code> and zero usage. <code>model.ts</code> has no branch
+      for any of it, so <code>/context</code> becomes ordinary markdown and the structured object is dropped.
+    </p>
+
+    <pre><code>assistant  { message.model: "&lt;synthetic&gt;", local_command_run: { command: "context" },
+             local_command_source: "&lt;local-command-stdout&gt;…", context_usage: { … } }
+result     { local_command: "context", num_turns: 0, total_cost_usd: 0, usage: { …zero… } }</code></pre>
+
+    <div class="rule"></div>
+
+    <h3>Registry: use the control response, not the init list</h3>
+    <div class="table-wrap" style="max-height:none">
+      <table>
+        <thead><tr><th>Source</th><th>Contents</th><th>When</th><th>Stable?</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd">initialize.commands</td><td>139 entries; 55 <code>builtin</code>; name, description, argumentHint, aliases</td><td>At spawn, before any turn</td><td><span class="badge b-ok">best</span> per session / plugins / cwd</td></tr>
+          <tr><td class="cmd">init.slash_commands</td><td>139 names only; no metadata</td><td>At turn start</td><td><span class="badge b-warn">names only</span> varies with account/plugins</td></tr>
+          <tr><td class="cmd">init.terminal_slash_commands</td><td>Subset: doctor, color, focus, reload-plugins</td><td>At turn start</td><td><span class="badge b-warn">incomplete</span> not every TUI command</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">
+      Observed counts: 139 in the real account, 55 in a clean config, 48 in an empty temp config.
+      <code>initialize</code> also returns 14 models with <code>supportedEffortLevels</code>, so the per-alias
+      <code>/model</code> probes in <code>models-catalog.mjs</code> are redundant.
+    </p>
+  </section>
+
+  <section>
+    <h2>Command matrix</h2>
+    <p class="lede">
+      Kind is an app-side classification: <span class="badge b-app">app</span> native control,
+      <span class="badge b-local">local</span> CLI local ($0), <span class="badge b-prompt">prompt</span> model turn,
+      <span class="badge b-tui">tui</span> terminal-only, <span class="badge b-block">block</span> no safe print-mode path.
+      Registry values are from the 2.1.327 <code>initialize.commands</code> set.
+    </p>
+    <div class="matrix-controls">
+      <input id="matrix-filter" type="search" placeholder="Filter commands, e.g. mcp, model, permissions, todo…" aria-label="Filter command matrix">
+      <span class="hint">Type to filter · 42 rows</span>
+    </div>
+    <div class="table-wrap">
+      <table id="matrix">
+        <caption>Decision column: native = intercept and do not send; pass = send with a card; confirm = prompt with a cost badge; block = never send.</caption>
+        <thead>
+          <tr><th>Command</th><th>Kind</th><th>Registry</th><th>Today</th><th>Fix / decision</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="cmd">/help</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Refused: “isn't available in this environment.” ($0)</td><td>Native help overlay from the registry; block send.</td></tr>
+          <tr><td class="cmd">/clear</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Clears CLI context; no transcript echo, so the app view diverges.</td><td>Native new session/reset; only when idle.</td></tr>
+          <tr><td class="cmd">/compact</td><td><span class="badge b-prompt">prompt</span></td><td>builtin</td><td>Summarizes (model call); no compaction marker; cost.</td><td>Confirm + pass; render divider and update context.</td></tr>
+          <tr><td class="cmd">/context</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Emits <code>context_usage</code> + markdown; app shows markdown and drops the object; appends ~2–3k tokens.</td><td>Native card via <code>get_context_usage</code>; do not send.</td></tr>
+          <tr><td class="cmd">/cost</td><td><span class="badge b-app">app</span></td><td>alias usage</td><td>Usage text; <code>usage_report</code> ignored.</td><td>Native usage popover via <code>get_usage</code>.</td></tr>
+          <tr><td class="cmd">/usage</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Same; no card.</td><td>Native usage popover; no transcript row.</td></tr>
+          <tr><td class="cmd">/model</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Arg changes model, prints text; header may stay stale. No-arg picker unavailable in <code>-p</code>.</td><td>Native picker via <code>set_model</code> + <code>get_settings</code>.</td></tr>
+          <tr><td class="cmd">/effort</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Arg changes effort but bypasses the native rail; no header refresh.</td><td>Intercept; map to <code>apply_flag_settings</code>.</td></tr>
+          <tr><td class="cmd">/fast</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Local on/off (limited in <code>-p</code>); no state UI.</td><td>Native chip/toggle; refresh <code>fast_mode_state</code>.</td></tr>
+          <tr><td class="cmd">/extra-usage</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Alias notice / text.</td><td>Native usage/credits popover; block text.</td></tr>
+          <tr><td class="cmd">/rate-limit-options</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; likely TUI/menu refusal or model fallback.</td><td>Native usage popover + external link; block.</td></tr>
+          <tr><td class="cmd">/mcp</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Text summary only; <code>local_command:"mcp"</code>; no array.</td><td>Native manager via <code>mcp_status</code>; block summary.</td></tr>
+          <tr><td class="cmd">/permissions</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Refused: “isn't available in this environment.” ($0)</td><td>Native permissions panel (read-only first); block.</td></tr>
+          <tr><td class="cmd">/config</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>No arg prints key list; <code>key=value</code> sets a setting.</td><td>Native settings for known keys; advanced pass-through.</td></tr>
+          <tr><td class="cmd">/agents</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Deprecated reminder text.</td><td>Map to crew view; block text.</td></tr>
+          <tr><td class="cmd">/hooks</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; likely TUI refusal/model fallback.</td><td>Read-only hooks list later; terminal escape; block.</td></tr>
+          <tr><td class="cmd">/plugins</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; likely TUI refusal/model fallback.</td><td>Read-only plugin list from <code>init.plugins</code>; block.</td></tr>
+          <tr><td class="cmd">/memory</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; likely TUI refusal/model fallback.</td><td>Memory viewer/editor later; terminal; block.</td></tr>
+          <tr><td class="cmd">/login</td><td><span class="badge b-block">auth</span></td><td>absent</td><td>Not tested; likely TUI refusal/model fallback.</td><td>Native account state + “sign in in terminal”; block.</td></tr>
+          <tr><td class="cmd">/logout</td><td><span class="badge b-block">auth</span></td><td>absent</td><td>Same.</td><td>Same; confirm.</td></tr>
+          <tr><td class="cmd">/resume</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; TUI picker; app has a session rail.</td><td>Native session rail; block.</td></tr>
+          <tr><td class="cmd">/rewind</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; TUI checkpoint picker; file-mutating.</td><td>Block until checkpoint UI exists.</td></tr>
+          <tr><td class="cmd">/export</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; TUI dialog.</td><td>Native export transcript (Markdown/JSON).</td></tr>
+          <tr><td class="cmd">/vim</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Refused: “isn't available in this environment.” ($0)</td><td>Block; app textarea.</td></tr>
+          <tr><td class="cmd">/terminal-setup</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; terminal keybinding installer.</td><td>Block; app handles Shift+Enter.</td></tr>
+          <tr><td class="cmd">/add-dir</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; likely model fallback (not in commands).</td><td>Native working-dir management later; block.</td></tr>
+          <tr><td class="cmd">/init</td><td><span class="badge b-prompt">prompt</span></td><td>builtin</td><td>Model turn; writes CLAUDE.md; costs.</td><td>Allow with confirmation and file/cost badge.</td></tr>
+          <tr><td class="cmd">/review</td><td><span class="badge b-prompt">prompt</span></td><td>alias code-review</td><td>Model/agent review; costs.</td><td>Resolve alias; confirm; show cost/agent warning.</td></tr>
+          <tr><td class="cmd">/security-review</td><td><span class="badge b-prompt">prompt</span></td><td>builtin</td><td>Model review; costs.</td><td>Allow with confirmation.</td></tr>
+          <tr><td class="cmd">/pr_comments</td><td><span class="badge b-block">block</span></td><td>removed</td><td>Likely model fallback.</td><td>Block; ask Claude directly instead.</td></tr>
+          <tr><td class="cmd">/output-style</td><td><span class="badge b-app">app</span></td><td>builtin</td><td>Lists or switches styles; text.</td><td>Native select from <code>available_output_styles</code>.</td></tr>
+          <tr><td class="cmd">/statusline</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; TUI-only.</td><td>Block; app topbar.</td></tr>
+          <tr><td class="cmd">/todos</td><td><span class="badge b-block">block</span></td><td>absent</td><td><strong style="color:var(--red)">Paid model turn:</strong> 2 turns, $0.27.</td><td>Block; map to tasks/crew panel. Critical.</td></tr>
+          <tr><td class="cmd">/tasks</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Not tested; TUI task manager.</td><td>Native tasks panel; block.</td></tr>
+          <tr><td class="cmd">/bashes</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Same as tasks.</td><td>Native tasks/terminals; block.</td></tr>
+          <tr><td class="cmd">/bug</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; TUI feedback dialog.</td><td>Native report link; block.</td></tr>
+          <tr><td class="cmd">/release-notes</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; TUI picker.</td><td>External link; block.</td></tr>
+          <tr><td class="cmd">/privacy-settings</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; account UI.</td><td>External link; block.</td></tr>
+          <tr><td class="cmd">/upgrade</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; account UI.</td><td>External link; block.</td></tr>
+          <tr><td class="cmd">/install-github-app</td><td><span class="badge b-block">block</span></td><td>absent</td><td>Not tested; setup wizard.</td><td>Terminal escape; block.</td></tr>
+          <tr><td class="cmd">/doctor</td><td><span class="badge b-prompt">prompt</span></td><td>builtin skill</td><td>Model/skill turn; costs.</td><td>Allow with confirmation.</td></tr>
+          <tr><td class="cmd">/status</td><td><span class="badge b-app">app</span></td><td>absent</td><td>Refused: “isn't available in this environment.” ($0)</td><td>Native status panel from <code>initialize</code>; block.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">
+      Aliases matter: <code>/review</code> → <code>code-review</code>, <code>/cost</code> → <code>usage</code>,
+      <code>/settings</code> → <code>config</code>, <code>/reset</code>/<code>/new</code> → <code>clear</code>,
+      <code>/checkup</code> → <code>doctor</code>. <code>builtin:true</code> does not mean local:
+      <code>/init</code>, <code>/compact</code>, <code>/code-review</code> are builtin prompts.
+    </p>
+  </section>
+
+  <section>
+    <h2>MCP: what the CLI exposes</h2>
+    <p class="lede">
+      <code>/mcp</code> in print mode is a text summary by design. The useful data is in
+      <code>init.mcp_servers</code> and the <code>mcp_status</code> control request. The useful actions are
+      <code>mcp_toggle</code>, <code>mcp_reconnect</code>, and the OAuth pair.
+    </p>
+
+    <p class="small" style="margin:0 0 6px">Reported in the app:</p>
+    <pre><code>40 MCP servers: 2 connected, 26 not connected, 12 not configured, 0 disabled. Use /mcp in the terminal for details.</code></pre>
+    <p class="small" style="margin-top:8px">
+      These buckets are coarse: “not connected” mixes needs-auth, failed and pending; “not configured” is usually
+      an empty URL from a plugin placeholder. A native manager should show connected / needs-auth / failed / pending /
+      disabled / not configured separately.
+    </p>
+
+    <div class="grid grid-2" style="margin-top:16px">
+      <div class="card">
+        <div class="label">Print mode</div>
+        <p class="big" style="font-size:17px">/mcp → text only</p>
+        <p><code>result.local_command:"mcp"</code>; no <code>mcpServers</code> array. The summary lumps needs-auth/failed/pending into “not connected”.</p>
+      </div>
+      <div class="card">
+        <div class="label">Control mode</div>
+        <p class="big" style="font-size:17px">mcp_status → rows</p>
+        <p>Status, config, transport, scope, source, tools, error, serverInfo. Fast; no health check; redact headers.</p>
+      </div>
+    </div>
+
+    <h3>Scopes and precedence</h3>
+    <div class="table-wrap" style="max-height:none">
+      <table>
+        <thead><tr><th>Scope</th><th>File / key</th><th>Shared</th><th>Loads</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd">local</td><td><code>~/.claude.json</code> → <code>projects["&lt;cwd&gt;"].mcpServers</code></td><td>No</td><td>Current project</td></tr>
+          <tr><td class="cmd">project</td><td><code>&lt;cwd&gt;/.mcp.json</code> → <code>mcpServers</code></td><td>Yes, via git</td><td>Current project</td></tr>
+          <tr><td class="cmd">user</td><td><code>~/.claude.json</code> → top-level <code>mcpServers</code></td><td>No</td><td>All projects</td></tr>
+          <tr><td class="cmd">plugin / claude.ai</td><td>Plugin manifest / account connector</td><td>Via plugin/account</td><td>Where enabled</td></tr>
+          <tr><td class="cmd">dynamic</td><td><code>--mcp-config</code> or <code>mcp_set_servers</code></td><td>No</td><td>Session only</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">
+      Precedence: local → project → user → plugin → claude.ai; managed above all. Duplicates by name for scopes,
+      by endpoint for plugins/connectors. The whole winning entry is used; fields are not merged.
+      <code>CLAUDE_CONFIG_DIR</code> relocates the config root; Windows project keys use forward slashes.
+    </p>
+
+    <h3>Approval vs disable — three different lists</h3>
+    <div class="kv">
+      <div>enabled/disabledMcpjsonServers</div><div>Approve or reject project <code>.mcp.json</code> servers. Per project; stored in settings.</div>
+      <div>disabledMcpServers</div><div>Per-project runtime toggle for user/plugin/connector/built-in servers. This is what <code>mcp_toggle</code> writes.</div>
+      <div>hasTrustDialogAccepted</div><div>Workspace trust. Committed approvals are ignored until trusted — but <code>-p</code> skips the approval prompt entirely.</div>
+    </div>
+
+    <div class="callout" style="margin-top:16px">
+      <h3>Security: project servers auto-run in print mode</h3>
+      <p>
+        In our temp project with <code>hasTrustDialogAccepted:false</code>, a project-scoped stdio server from
+        <code>.mcp.json</code> connected in <code>-p</code>. Any repo can define a command that runs when a session starts.
+        Add a consent sheet before the first session in a project with <code>.mcp.json</code>; do not rely on workspace trust.
+      </p>
+    </div>
+
+    <h3>Control requests</h3>
+    <div class="table-wrap" style="max-height:none">
+      <table>
+        <thead><tr><th>Subtype</th><th>Request</th><th>Response</th><th>Persists?</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd">mcp_status</td><td><code>{}</code></td><td><code>{mcpServers:[{name,status,error?,config,transport,scope,source,tools?}]}</code></td><td>No</td></tr>
+          <tr><td class="cmd">mcp_toggle</td><td><code>{serverName, enabled}</code></td><td><code>{}</code> success</td><td>Yes — <code>disabledMcpServers</code>; flush is delayed (~5 s)</td></tr>
+          <tr><td class="cmd">mcp_reconnect</td><td><code>{serverName}</code></td><td><code>{}</code></td><td>No</td></tr>
+          <tr><td class="cmd">mcp_authenticate</td><td><code>{serverName, redirectUri?, redirectUriOnly?}</code></td><td><code>{authUrl}</code> <span class="badge b-warn">not exercised</span></td><td>Tokens CLI-owned</td></tr>
+          <tr><td class="cmd">mcp_oauth_callback_url</td><td><code>{serverName, callbackUrl}</code></td><td><code>{}</code> <span class="badge b-warn">not exercised</span></td><td>Tokens CLI-owned</td></tr>
+          <tr><td class="cmd">mcp_clear_auth</td><td><code>{serverName}</code></td><td><code>{}</code></td><td>Clears tokens</td></tr>
+          <tr><td class="cmd">mcp_set_servers</td><td><code>{servers:{name:config}}</code></td><td><code>{added,removed,errors}</code></td><td><strong>No</strong> — session only; config unchanged</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:8px">
+      <code>mcp_status</code> returned HTTP <code>headers.Authorization</code> in plaintext in our probe. Redact
+      <code>headers</code> and <code>env</code> server-side. <code>claude mcp get</code> also prints environment and header values.
+      <code>mcp_set_servers</code> is not a persistence API; do not show it as “saved”.
+      Launch-time <code>mcpServers</code>/<code>--mcp-config</code> is separate from live <code>mcp_set_servers</code>;
+      <code>mcp_status</code> does not need <code>--await-initialize</code>. MCP tools are <code>mcp__server__tool</code>;
+      allow/deny rules live in settings, and the <code>mcp_status</code> tool rows expose readOnly/destructive annotations.
+    </p>
+  </section>
+
+  <section>
+    <h2>Options and recommendation</h2>
+    <div class="table-wrap" style="max-height:none">
+      <table>
+        <thead><tr><th>Option</th><th>Read / list</th><th>Write</th><th>Auth / toggle</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td class="cmd">A. Direct config</td><td>Fast, offline, full definitions; must parse 3+ sources and precedence; misses live status/tools; secret risk</td><td>Full control; must replicate schema/scope/approval; races with CLI; corrupts easily</td><td>You implement OAuth config, not tokens</td><td>Read-only helper, not first write path</td></tr>
+          <tr><td class="cmd">B. claude mcp CLI</td><td><code>list/get</code> slow, human text, health-checks, prints secrets</td><td>Robust add/remove; <code>add-json -</code> for stdin secrets; no edit command; remove+add loses OAuth</td><td><code>login --no-browser</code> is interactive; no toggle</td><td>Best persistence for add/remove</td></tr>
+          <tr><td class="cmd">C. Control requests</td><td><code>mcp_status</code> structured and fast; headers leak</td><td><code>mcp_set_servers</code> session-only</td><td><code>mcp_toggle</code> persists; auth pair present but undocumented</td><td>Best status/toggle/auth/reconnect</td></tr>
+          <tr style="background:rgba(126,224,195,.05)"><td class="cmd">D. Hybrid</td><td><code>init</code> + <code>mcp_status</code> + config read for editable metadata</td><td><code>claude mcp add-json/remove</code> only when idle; restart to apply</td><td>Control toggle/auth; terminal fallback</td><td><strong style="color:var(--accent)">Recommended</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Recommended first slice</h3>
+    <ul class="clean">
+      <li><strong>Registry:</strong> capture <code>initialize.commands</code>/<code>models</code>; no new process, no cost.</li>
+      <li><strong>Interceptor:</strong> app-native / local pass-through / prompt (confirm) / terminal+unknown (block). Add a terminal escape hatch.</li>
+      <li><strong>MCP read:</strong> <code>init.mcp_servers</code> for first paint + <code>mcp_status</code> for details, redacted.</li>
+      <li><strong>MCP actions:</strong> toggle, reconnect, authenticate, clear auth; no config writes in phase 1.</li>
+      <li><strong>Persistence:</strong> add/remove via <code>claude mcp add-json -</code> / <code>remove</code> only when idle; restart/resume to apply.</li>
+      <li><strong>Consent:</strong> project <code>.mcp.json</code> warning/approval before any MCP manager ships.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Phased plan</h2>
+    <div class="card" style="padding:8px 20px">
+      <div class="phase"><div class="num">0</div><div><h3>Catalog capture</h3><p>Retain the <code>initialize</code> payload; store commands/models/agents/capabilities; expose a compact catalog endpoint; classify commands. Tests only, no model calls.</p></div></div>
+      <div class="phase"><div class="num">1</div><div><h3>Composer registry + interceptor</h3><p><code>/</code> autocomplete (no reflow), four outcomes, native handlers for help/status/model/effort/context/usage/mcp/clear/compact; local-command cards; block unknown/TUI.</p></div></div>
+      <div class="phase"><div class="num">2</div><div><h3>MCP read-only manager</h3><p>Grouped list, status dots, tool counts, detail drawer, project consent, terminal escape. No writes, no server starts just to list.</p></div></div>
+      <div class="phase"><div class="num">3</div><div><h3>MCP actions</h3><p>Toggle, reconnect, authenticate/callback, clear auth. Error mapping and persistence-lag handling. No token handling in the app.</p></div></div>
+      <div class="phase"><div class="num">4</div><div><h3>Persistent add/remove/edit + apply</h3><p>CLI add-json/remove when idle, project diff, restart/resume banner. Defer in-place edit or make it an advanced, backed-up JSON editor.</p></div></div>
+      <div class="phase"><div class="num">5</div><div><h3>Polish</h3><p>Settings/sidebar integration, per-server context cost, command catalog cache, provider adapter, drift tests.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="recommend">
+      <h2>Top recommendation</h2>
+      <p>
+        Build the command registry from the <code>initialize</code> response the app already receives, and put a hard
+        interceptor in front of <code>/send</code>. Then make <code>/mcp</code> native with <code>mcp_status</code> for reads and
+        <code>mcp_toggle</code>/<code>reconnect</code>/<code>authenticate</code> for actions. Persist add/remove with the CLI only when
+        idle, restart to apply, and add the project <code>.mcp.json</code> consent sheet before shipping any of it.
+        Never use <code>claude mcp list/get</code> in the UI.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Risks and open questions</h2>
+    <ul class="clean">
+      <li><strong>Auth over raw stream-json</strong> — <code>mcp_authenticate</code>/<code>mcp_oauth_callback_url</code> are in the CLI schema but not the public SDK method list. Test with a local OAuth server before shipping.</li>
+      <li><strong>Toggle flush timing</strong> — config write was visible after ~5 s, not immediately. Decide whether to poll or trust local state.</li>
+      <li><strong>Secret redaction</strong> — HTTP headers leak in <code>mcp_status</code>; stdio env did not, but redact both. <code>claude mcp get</code> prints both.</li>
+      <li><strong>Truncated status replies</strong> — large <code>mcp_status</code> replies may omit tools/serverInfo and send <code>toolCount</code>; handle missing fields.</li>
+      <li><strong>Draft registry</strong> — no live process; cache the last catalog per version/cwd/plugin fingerprint, or show app-native commands only.</li>
+      <li><strong>TUI detection</strong> — <code>terminal_slash_commands</code> is incomplete; keep a blocklist because unknown commands can cost money.</li>
+      <li><strong>Project MCP consent</strong> — <code>--strict-mcp-config</code> is all-or-nothing; merging approved servers into a temp <code>--mcp-config</code> is a later, more precise option.</li>
+      <li><strong>Edit semantics</strong> — no CLI edit; remove+add deletes OAuth tokens. Defer or use an advanced, idle-only, backed-up JSON editor.</li>
+      <li><strong>Cost UX</strong> — prompt/skill commands can cost real money; the accidental <code>/todos</code> turn is the proof. Confirm expensive commands.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Sources</h2>
+    <p class="lede">Official docs accessed 2 December 2026; CLI observations on 2.1.327; app code read-only.</p>
+    <ul class="sources">
+      <li><a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noreferrer">code.claude.com/docs/en/mcp</a> — scopes, precedence, transports, approval/trust, disable lists, OAuth, <code>claude mcp</code>, print-mode auto-load.</li>
+      <li><a href="https://code.claude.com/docs/en/commands" target="_blank" rel="noreferrer">code.claude.com/docs/en/commands</a> — command descriptions and <code>-p</code> availability.</li>
+      <li><a href="https://code.claude.com/docs/en/headless" target="_blank" rel="noreferrer">code.claude.com/docs/en/headless</a> — <code>init</code> fields, <code>mcp_servers</code>, print-mode command notes.</li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/mcp" target="_blank" rel="noreferrer">code.claude.com/docs/en/agent-sdk/mcp</a> — <code>mcpServerStatus()</code>, status values, OAuth in <code>-p</code>.</li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/typescript" target="_blank" rel="noreferrer">code.claude.com/docs/en/agent-sdk/typescript</a> — <code>McpServerStatus</code>, <code>setMcpServers()</code>, <code>toggleMcpServer()</code>, <code>reconnectMcpServer()</code>, <code>supportedCommands()</code>.</li>
+      <li><a href="https://code.claude.com/docs/en/settings" target="_blank" rel="noreferrer">code.claude.com/docs/en/settings</a> — settings files and approval keys.</li>
+      <li><a href="https://platform.claude.com/docs/en/agent-sdk/mcp" target="_blank" rel="noreferrer">platform.claude.com/docs/en/agent-sdk/mcp</a> — Agent SDK MCP mirror.</li>
+    </ul>
+    <h3>Probe artifacts</h3>
+    <pre><code>%TEMP%\slash-command-mcp\
+  mcp-status-init.jsonl          initialize + mcp_status (+ 66 KB command catalog)
+  mcp-status-scopes.jsonl        local / project / user scope rows
+  mcp-status-headers.jsonl       HTTP header leak
+  mcp-toggle2.jsonl              toggle + delayed disabledMcpServers
+  mcp-set-servers.jsonl          session-only add; config unchanged
+  probe-cwd\slash-probe-results.json   /mcp and /effort status, $0
+  cfg\.claude.json               temp config write-path experiment
+  docs-*.md                      downloaded official docs</code></pre>
+    <p class="small" style="margin-top:8px">
+      Repo reports: <code>reports/slash-commands-and-mcp.html</code> (this page) and
+      <code>reports/slash-commands-and-mcp-discovery.md</code> (full source notes). No app code,
+      <code>TODO.md</code>, brand prototypes, or real MCP configs were changed.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Skein discovery · 2 December 2026 · Claude Code 2.1.327 · standalone report, no network requests.
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var input = document.getElementById('matrix-filter');
+    if (!input) return;
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#matrix tbody tr'));
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      rows.forEach(function (row) {
+        row.hidden = q.length > 0 && row.textContent.toLowerCase().indexOf(q) === -1;
+      });
+    });
+  })();
+</script>
+</body>
+</html>

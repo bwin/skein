@@ -1,0 +1,2025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein - queued messages, OpenCode variation</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Self-contained on purpose: brand pages must work from file:// without styles.css.
+
+     STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The product palette is scoped to .frame further down. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --row-h: 32px;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; scroll-behavior: smooth; scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, textarea { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  [hidden] { display: none !important; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 30px 34px 44px;
+  }
+
+  /* Study chrome -------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 372px;
+    gap: 32px;
+    align-items: start;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  h1 {
+    margin: 9px 0 0;
+    font-size: clamp(30px, 3vw, 40px);
+    line-height: 1.03;
+    letter-spacing: -.035em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .one-line {
+    max-width: 76ch;
+    margin: 10px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .one-line b { color: var(--chrome-ink-soft); font-weight: 520; }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 8px 11px 10px; }
+  .spec-body dl { margin: 0; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font-family: var(--mono);
+    font-size: 8.5px;
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt { color: var(--chrome-faint); letter-spacing: .06em; text-transform: uppercase; }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 8px 0 0;
+    color: var(--chrome-faint);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+
+  .stage {
+    --stage-pad: clamp(7px, 1.1vw, 11px);
+    margin-top: 20px;
+    padding: var(--stage-pad);
+    border: 1px solid var(--chrome-rule);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-height: 40px;
+    margin: calc(var(--stage-pad) * -1) calc(var(--stage-pad) * -1) var(--stage-pad);
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-state {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .06em;
+    color: var(--chrome-accent);
+    white-space: nowrap;
+  }
+  .stage-spacer { flex: 1; }
+  .stage-note {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .delta-readout {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 92px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .delta-readout b {
+    color: var(--chrome-done);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .delta-readout.is-warn b { color: var(--chrome-fail); }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--chrome-rule-strong);
+    background: var(--chrome-paper);
+  }
+  .seg button {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-muted);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -1px 0 rgba(42, 98, 143, .55);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -1px; }
+
+  /* IN-APP MOCK — dark; do not lighten. App tokens are scoped to the frame
+     so no light chrome ink can leak into the session. */
+  .frame {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-line: #1d2833;
+    --app-text: #e8eef6;
+    --app-muted: #8c9bac;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-panel-2: #101721;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text-2: #c4d1df;
+    --app-faint: #627182;
+
+    --bg: var(--app-bg);
+    --bg-raised: #0b0f14;
+    --panel: var(--app-panel);
+    --panel-2: var(--app-panel-2);
+    --line: var(--app-line);
+    --line-2: var(--app-line-strong);
+    --line-3: #33414f;
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --ink: var(--app-text);
+    --ink-2: var(--app-text-2);
+    --text-2: var(--app-text-2);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --faint-2: #526373;
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --queued: #8394a8;
+
+    color-scheme: dark;
+    color: var(--app-text);
+    scrollbar-color: #2b3745 transparent;
+  }
+  .frame ::selection { background: #274763; color: var(--app-text); }
+  .frame ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .frame ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .frame :where(a, button, select, textarea, input):focus-visible {
+    outline-color: var(--app-accent);
+  }
+
+  /* Session shell ------------------------------------------------------- */
+  .frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    background: #080b0f;
+  }
+  .apphead {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #0b0f14;
+  }
+  .apphead-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .q-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 66px;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    background: #18140d;
+    color: var(--run);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .q-status i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: q-pulse 1.4s ease-in-out infinite;
+  }
+  .q-status.is-paused { border-color: #4a3a20; background: #1b150d; color: #e5c07b; }
+  .q-status.is-paused i { animation: none; opacity: 1; }
+  @keyframes q-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .q-id { font-family: var(--mono); font-size: 8px; color: #5f7081; letter-spacing: .08em; }
+  .q-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    color: var(--ink);
+  }
+  .apphead-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #6d7f91;
+    white-space: nowrap;
+  }
+  .apphead-meta b { color: var(--ink-2); font-weight: 500; }
+  .q-sep { color: #33414f; }
+
+  .transcript {
+    flex: none;
+    height: 166px;
+    overflow-y: auto;
+    padding: 14px 0 16px;
+    scrollbar-width: thin;
+  }
+  .thread { width: min(880px, 100%); margin: 0 auto; padding: 0 22px; }
+  .q-text-entry { margin: 0 0 12px; }
+  .q-text-entry:last-child { margin-bottom: 0; }
+  .q-role-line { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .q-role {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .q-text-user .q-role { color: #7fa7d3; }
+  .q-text-ai .q-role { color: #c99a52; }
+  .q-rule { flex: 1; height: 1px; background: #18202a; }
+  .q-user-block { border-right: 2px solid #315b8c; padding-right: 12px; }
+  .q-body {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text-2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .q-body p { margin: 0; }
+  .q-tool {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+    margin: 6px 0 0;
+    padding: 3px 8px;
+    border: 1px solid #1d2833;
+    border-left: 2px solid var(--done);
+    background: #0b1117;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #aebdcc;
+  }
+  .q-tool-kind { color: #718193; font-size: 7.5px; letter-spacing: .1em; text-transform: uppercase; }
+  .q-tool-name { color: #dbe7f3; }
+  .q-tool-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7f90a2; }
+  .q-tool-status { margin-left: auto; color: var(--done); font-size: 7.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .q-sent-tag {
+    padding: 1px 5px;
+    border: 1px solid #244b3a;
+    border-radius: 2px;
+    background: #0b1712;
+    color: var(--done);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .q-sent-live .q-user-block { border-right-color: #3f7057; }
+  .q-sent-live { animation: q-sent-in .18s ease-out both; }
+  @keyframes q-sent-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Queue + composer dock ---------------------------------------------- */
+  .dock {
+    flex: none;
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--line);
+    background: #080b0f;
+  }
+  .dock-in {
+    width: min(880px, 100%);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .queue {
+    min-width: 0;
+    border: 1px solid #22303c;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0b1117, #0a0f14);
+    box-shadow: 0 10px 24px rgba(0,0,0,.18);
+  }
+  .queue-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 7px 10px 0;
+  }
+  .queue-label {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .queue-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .04em;
+    color: var(--accent);
+  }
+  .queue-spacer { flex: 1; }
+  .queue-hint {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--faint-2);
+    white-space: nowrap;
+  }
+  .queue-notice {
+    min-height: 13px;
+    margin: 3px 10px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .015em;
+    color: #6f8194;
+  }
+  .queue-notice.is-action { color: var(--run); }
+
+  .queue-body { position: relative; padding: 4px; }
+  .queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .qrow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: var(--row-h);
+    min-width: 0;
+    /* 148px is reserved for the overlaid actions; it never changes on reveal. */
+    padding: 0 148px 0 6px;
+    border-radius: 8px;
+    background: transparent;
+    transition: background-color .12s ease;
+  }
+  .qrow:hover,
+  .qrow:focus-within,
+  .qrow.is-forced { background: #111a23; }
+  .qrow.is-forced { box-shadow: inset 0 0 0 1px #22384a; }
+
+  .q-grip {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #4f6172;
+    cursor: grab;
+    touch-action: none;
+  }
+  .q-grip:hover { background: #16212c; color: var(--muted); }
+  .q-grip:active { cursor: grabbing; }
+  .q-grip:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .grip-dots {
+    display: grid;
+    grid-template-columns: repeat(2, 2px);
+    grid-auto-rows: 2px;
+    gap: 2px;
+  }
+  .grip-dots i { width: 2px; height: 2px; border-radius: 50%; background: currentColor; }
+
+  .q-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #cfdae6;
+  }
+  .q-attach,
+  .q-flag {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .q-attach { color: #6f8194; letter-spacing: .01em; }
+  .q-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 5px;
+    border: 1px solid #244b3a;
+    border-radius: 3px;
+    background: #0b1712;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .q-actions {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+  }
+  .qrow:hover .q-actions,
+  .qrow:focus-within .q-actions,
+  .qrow.is-forced .q-actions { opacity: 1; pointer-events: auto; }
+
+  .q-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 22px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: #8fa1b3;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .q-act:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .q-steer {
+    padding: 0 8px;
+    border-color: #2c4054;
+    background: #101c27;
+    color: #b9d9f7;
+  }
+  .q-steer:hover { border-color: #3f6b96; background: #16283a; color: #e0f0ff; }
+  .q-send,
+  .q-remove {
+    position: relative;
+    width: 24px;
+    padding: 0;
+    border-color: #24313d;
+    background: #0d151d;
+    font-family: var(--sans);
+    font-size: 11px;
+    color: #9fb1c3;
+  }
+  .q-send:hover { border-color: #315b8c; background: #12233a; color: #d5e9ff; }
+  .q-remove:hover { border-color: #4b282c; background: #1b1113; color: var(--fail); }
+
+  .q-tip {
+    position: absolute;
+    right: -4px;
+    bottom: calc(100% + 9px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border: 1px solid #2d3a48;
+    border-radius: 5px;
+    background: #0e151d;
+    box-shadow: 0 10px 24px rgba(0,0,0,.45);
+    color: #cfdae6;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .1s ease;
+  }
+  .q-tip::after {
+    content: "";
+    position: absolute;
+    right: 9px;
+    top: 100%;
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid #2d3a48;
+    border-bottom: 1px solid #2d3a48;
+    background: #0e151d;
+    transform: translateY(-4px) rotate(45deg);
+  }
+  .q-send:hover .q-tip,
+  .q-send:focus-visible .q-tip { opacity: 1; visibility: visible; }
+  .q-tip kbd {
+    padding: 1px 4px;
+    border: 1px solid #33414f;
+    border-radius: 3px;
+    background: #18212b;
+    color: #9fb1c3;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.2;
+  }
+
+  .qrow.is-dragging {
+    opacity: .7;
+    box-shadow: inset 0 0 0 1px #3f6b96;
+  }
+  body.is-dragging-row,
+  body.is-dragging-row * { cursor: grabbing !important; user-select: none; }
+  .drop-line {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    z-index: 6;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(115,183,255,.55);
+    pointer-events: none;
+  }
+
+  .queue-empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 96px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: #0b1117;
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+  .empty-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px dashed #2b3a47;
+    border-radius: 7px;
+    color: #5d6f80;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .04em;
+  }
+  .queue.is-empty .queue-summary { color: var(--done); }
+
+  /* Composer ------------------------------------------------------------ */
+  .composer {
+    position: relative;
+    min-width: 0;
+    border: 1px solid #26333f;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0d141b, #0b1117);
+    box-shadow: 0 10px 26px rgba(0,0,0,.22);
+    transition: border-color .12s ease;
+  }
+  .composer:focus-within,
+  .composer.is-menu-open { border-color: #315b8c; }
+  .prompt {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    padding: 10px 12px 6px;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .prompt::placeholder { color: #5d6f80; }
+
+  .attach-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 10px 0;
+  }
+  .attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 220px;
+    height: 22px;
+    padding: 0 4px 0 7px;
+    border: 1px solid #2b3745;
+    border-radius: 5px;
+    background: #0c151d;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #9fb1c3;
+  }
+  .attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attach-x {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #6f8194;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .attach-x:hover { background: #1b1113; color: var(--fail); }
+  .attach-x:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 4px 8px 2px;
+  }
+  .composer-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid #26333f;
+    border-radius: 6px;
+    background: #0c131a;
+    color: #9fb1c3;
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .composer-btn:hover { border-color: #3f6b96; background: #101c27; color: #d5e9ff; }
+  .composer-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .composer-btn:focus-visible,
+  .chip:focus-visible,
+  .stop-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid #26333f;
+    border-radius: 6px;
+    background: #0c131a;
+    color: #9fb1c3;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: #3a4b5c; background: #101923; color: #cfdae6; }
+  .chip-label { color: var(--ink-2); font-weight: 500; }
+  .chip-caret { color: #5d6f80; font-size: 8px; }
+  .mode-chip { flex: none; }
+  .mode-chip[data-mode="plan"] { border-color: #4a3a20; background: #17130c; }
+  .mode-chip[data-mode="plan"] .chip-label { color: #e5c07b; }
+  .effort-chip .chip-label { color: #d7b67a; }
+
+  .model-wrap { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 0; }
+  .model-chip { max-width: 100%; }
+  .model-provider { color: #7f90a2; }
+  .model-sep { margin: 0 -1px; color: #3c4a58; }
+  .model-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  .composer-spacer { flex: 1; }
+
+  .stop-btn {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #315b8c;
+    border-radius: 6px;
+    background: #142333;
+    color: #bcdcff;
+    cursor: pointer;
+  }
+  .stop-btn:hover { background: #19304a; color: #e2f2ff; }
+  .stop-btn[aria-pressed="true"] { border-color: #4a3a20; background: #18140d; color: var(--run); }
+  .stop-icon, .play-icon { display: block; width: 9px; height: 9px; }
+  .play-icon { display: none; }
+  .composer[data-paused="true"] .stop-icon { display: none; }
+  .composer[data-paused="true"] .play-icon { display: block; }
+
+  .composer-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 2px 12px 8px;
+  }
+  .foot-hint {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .foot-state {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .04em;
+    color: #6f8194;
+  }
+
+  .model-menu {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    z-index: 30;
+    width: 300px;
+    max-width: min(300px, calc(100vw - 36px));
+    padding: 4px;
+    border: 1px solid #2d3a48;
+    border-radius: 8px;
+    background: #0c1218;
+    box-shadow: 0 18px 40px rgba(0,0,0,.5);
+  }
+  .model-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main check" "sub check";
+    gap: 1px 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  .model-option:hover { background: #101923; }
+  .model-option[aria-selected="true"] { border-color: #26415b; background: #0e1a26; }
+  .model-option:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .model-option-main { grid-area: main; font-size: 10px; color: #d7e3ef; }
+  .model-option-sub { grid-area: sub; font-family: var(--mono); font-size: 7.5px; color: #6f8194; }
+  .model-option-check { grid-area: check; align-self: center; color: var(--accent); font-family: var(--mono); font-size: 9px; opacity: 0; }
+  .model-option[aria-selected="true"] .model-option-check { opacity: 1; }
+
+  /* Notes and foot ------------------------------------------------------ */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 24px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .note { min-width: 0; padding: 14px 15px 15px; background: #f7f4ed; }
+  .note-index {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .note h2 {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    color: var(--chrome-ink);
+  }
+  .note p {
+    margin: 6px 0 0;
+    font-size: 10.5px;
+    line-height: 1.62;
+    color: var(--chrome-muted);
+  }
+  .note b { color: var(--chrome-ink-soft); font-weight: 520; }
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+  }
+  .page-foot a { color: var(--chrome-muted); text-decoration: none; border-bottom: 1px solid var(--chrome-rule); }
+  .page-foot a:hover { color: var(--chrome-ink); }
+
+  @media (max-width: 1100px) {
+    .page { padding: 26px 22px 36px; }
+    .stage-note { display: none; }
+  }
+  @media (max-width: 900px) {
+    .page { padding: 20px 14px 30px; }
+    .study-head { grid-template-columns: 1fr; gap: 16px; padding-bottom: 18px; }
+    h1 { font-size: 30px; }
+    .one-line { font-size: 12px; }
+    .spec { width: 100%; max-width: none; }
+    .spec-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+    .spec-note { display: none; }
+    .transcript { height: 146px; padding-top: 12px; }
+    .queue-hint { display: none; }
+    .notes { grid-template-columns: 1fr; }
+    .stage-note { display: none; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+  @media (max-width: 620px) {
+    .apphead { flex-wrap: wrap; gap: 6px 10px; }
+    .apphead-meta { width: 100%; margin-left: 0; }
+    .stage-spacer { display: none; }
+    .delta-readout { margin-left: auto; }
+    .seg { order: 5; }
+    .composer-bar { flex-wrap: wrap; }
+    .model-wrap { flex: 1 1 170px; }
+    .foot-hint { display: none; }
+  }
+  @media (hover: none) {
+    /* No hover on touch: keep the same actions visible rather than hiding them. */
+    .qrow .q-actions { opacity: 1; pointer-events: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / composer queue · OpenCode variation</div>
+      <h1>Queued, one line each.</h1>
+      <p class="one-line">
+        A queued-prompt pattern borrowed from OpenCode: a rounded tray sits between the
+        transcript and the composer, one truncated line per follow-up. Hover or focus reveals
+        <b>steer</b>, <b>send now</b> and <b>remove</b> without moving the row, the composer or
+        the page.
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="Queue parameters">
+      <div class="spec-head"><span>queue / opencode</span><b>live mock</b></div>
+      <div class="spec-body">
+        <dl>
+          <div class="spec-row"><dt>Placement</dt><dd>above composer</dd></div>
+          <div class="spec-row"><dt>Tray</dt><dd>rounded · 12px</dd></div>
+          <div class="spec-row"><dt>Row</dt><dd><b>32px</b> · 2×3 grip</dd></div>
+          <div class="spec-row"><dt>Actions</dt><dd>reserved 148px overlay</dd></div>
+          <div class="spec-row"><dt>Steer</dt><dd>to front · marked</dd></div>
+          <div class="spec-row"><dt>Send now</dt><dd><code>CTRL ↵</code></dd></div>
+          <div class="spec-row"><dt>Reorder</dt><dd>pointer drag · arrows</dd></div>
+          <div class="spec-row"><dt>Empty</dt><dd>composer stays</dd></div>
+        </dl>
+        <p class="spec-note">
+          The action slot is always reserved and the buttons are overlaid with opacity only.
+          Hover and focus-within therefore keep the queue box, composer box, page height and
+          row text width fixed — measured live in the stage head.
+        </p>
+      </div>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Queued messages mock">
+    <header class="stage-head">
+      <span class="stage-title">session</span>
+      <span class="stage-divider" aria-hidden="true"></span>
+      <span class="stage-state" id="stageState">queue · 3 queued</span>
+      <span class="stage-spacer"></span>
+      <span class="delta-readout" id="deltaReadout" data-delta="0.00" title="Max layout delta across queue, composer, page height/width and row text width when actions reveal">
+        hover Δ <b id="deltaValue">0.00px</b>
+      </span>
+      <div class="seg" role="group" aria-label="Queue states">
+        <button type="button" data-preset="default" aria-pressed="true">3 queued</button>
+        <button type="button" data-preset="revealed" aria-pressed="false">actions</button>
+        <button type="button" data-preset="steered" aria-pressed="false">steered</button>
+        <button type="button" data-preset="empty" aria-pressed="false">empty</button>
+      </div>
+      <span class="stage-note">local state only</span>
+    </header>
+
+    <div class="frame" id="frame">
+      <header class="apphead">
+        <div class="apphead-main">
+          <span class="q-status" id="runStatus"><i aria-hidden="true"></i><span id="runLabel">working</span></span>
+          <span class="q-id">f0e1d201</span>
+          <h2 class="q-title">Release check with hook audit</h2>
+        </div>
+        <div class="apphead-meta">
+          <span>OpenCode Go</span>
+          <span class="q-sep">·</span>
+          <span id="metaMode">build</span>
+          <span class="q-sep">·</span>
+          <span><b id="headCount">3</b> queued</span>
+          <span class="q-sep">·</span>
+          <span>$0.14</span>
+        </div>
+      </header>
+
+      <div class="transcript" id="transcript" tabindex="0" aria-label="Session transcript">
+        <div class="thread" id="thread">
+          <article class="q-text-entry q-text-user">
+            <div class="q-role-line"><span class="q-role">you</span><span class="q-rule"></span></div>
+            <div class="q-user-block">
+              <div class="q-body"><p>Run the release check and tell me whether the guard blocked anything.</p></div>
+            </div>
+          </article>
+
+          <article class="q-text-entry q-text-ai">
+            <div class="q-role-line"><span class="q-role">agent</span><span class="q-rule"></span></div>
+            <div class="q-body"><p>Build passed. The guard blocked one push hook; I’m checking the rule before the turn closes. Follow-ups wait above the composer.</p></div>
+            <div class="q-tool">
+              <span class="q-tool-kind">tool</span>
+              <span class="q-tool-name">Bash</span>
+              <span class="q-tool-summary">pnpm build · 11.8s</span>
+              <span class="q-tool-status">done</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="dock">
+        <div class="dock-in">
+          <section class="queue" id="queue" aria-label="Queued messages">
+            <div class="queue-head">
+              <span class="queue-label">queue</span>
+              <span class="queue-summary" id="queueSummary">3 pending · runs after this turn</span>
+              <span class="queue-spacer"></span>
+              <span class="queue-hint" id="queueHint">drag dots · ↑ steer · ↵ send now</span>
+            </div>
+            <div class="queue-notice" id="queueNotice" role="status" aria-live="polite">held above the composer until this turn ends</div>
+            <div class="queue-body" id="queueBody">
+              <ol class="queue-list" id="queueList"></ol>
+              <div class="queue-empty" id="queueEmpty" hidden>
+                <span class="empty-mark" aria-hidden="true">···</span>
+                <span>Queue clear. Follow-ups added during a turn wait here.</span>
+              </div>
+              <div class="drop-line" id="dropLine" hidden></div>
+            </div>
+          </section>
+
+          <section class="composer" id="composer" aria-label="Composer" data-paused="false">
+            <div class="attach-row" id="attachRow" aria-label="Staged attachments" hidden></div>
+            <textarea class="prompt" id="prompt" rows="1" spellcheck="false" aria-label="Follow-up message" placeholder="Add follow-up, / for commands, @ for context…"></textarea>
+            <div class="composer-bar">
+              <button type="button" class="composer-btn" id="addAttach" aria-label="Add a mock attachment" title="Add a mock attachment">+</button>
+              <button type="button" class="chip mode-chip" id="modeChip" data-mode="build" aria-label="Agent mode: Build. Click to switch.">
+                <span class="chip-label" id="modeLabel">Build</span>
+                <span class="chip-caret" aria-hidden="true">⌄</span>
+              </button>
+              <div class="model-wrap">
+                <button type="button" class="chip model-chip" id="modelChip" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelMenu" aria-label="Model: OpenCode Go / DeepSeek V4.1 Flash 1017" data-selection="OpenCode Go / DeepSeek V4.1 Flash 1017">
+                  <span class="model-provider" id="modelProvider">OpenCode Go</span>
+                  <span class="model-sep" aria-hidden="true">/</span>
+                  <span class="model-name" id="modelName">DeepSeek V4.1 Flash 1017</span>
+                  <span class="chip-caret" aria-hidden="true">⌄</span>
+                </button>
+                <div class="model-menu" id="modelMenu" role="listbox" aria-label="Choose a model" hidden>
+                  <button type="button" class="model-option" role="option" aria-selected="true" data-provider="OpenCode Go" data-model="DeepSeek V4.1 Flash 1017">
+                    <span class="model-option-main">DeepSeek V4.1 Flash 1017</span>
+                    <span class="model-option-sub">OpenCode Go · 128k context</span>
+                    <span class="model-option-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="model-option" role="option" aria-selected="false" data-provider="OpenCode Go" data-model="Qwen3 Coder 480B">
+                    <span class="model-option-main">Qwen3 Coder 480B</span>
+                    <span class="model-option-sub">OpenCode Go · 256k context</span>
+                    <span class="model-option-check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="model-option" role="option" aria-selected="false" data-provider="OpenCode Go" data-model="Claude Sonnet 4.6">
+                    <span class="model-option-main">Claude Sonnet 4.6</span>
+                    <span class="model-option-sub">OpenCode Go · 200k context</span>
+                    <span class="model-option-check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="chip effort-chip" id="effortChip" data-effort="Max" aria-label="Reasoning effort: Max. Click to change.">
+                <span class="chip-label" id="effortLabel">Max</span>
+                <span class="chip-caret" aria-hidden="true">⌄</span>
+              </button>
+              <span class="composer-spacer"></span>
+              <button type="button" class="stop-btn" id="stopBtn" aria-pressed="false" aria-label="Stop turn" title="Stop turn">
+                <svg class="stop-icon" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="currentColor"/></svg>
+                <svg class="play-icon" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z" fill="currentColor"/></svg>
+              </button>
+            </div>
+            <div class="composer-foot">
+              <span class="foot-hint">enter queues · shift+enter newline</span>
+              <span class="foot-state" id="composerState">turn in flight · 3 queued</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Behaviour notes">
+    <article class="note">
+      <span class="note-index">geometry</span>
+      <h2>Hover is free.</h2>
+      <p>
+        Each row reserves a <b>148px</b> action track. Steer, send-now and remove sit in an
+        absolutely positioned layer, revealed with opacity on <code>:hover</code> and
+        <code>:focus-within</code>. The queue, composer, page height and row text width are
+        measured before and after; the readout stays at <b>0.00px</b>.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">actions</span>
+      <h2>Steer is not send.</h2>
+      <p>
+        <b>Steer</b> lifts a prompt to the front and keeps it in the queue with a
+        <b>steered</b> marker. <b>Send now</b> takes it out of the queue and stamps a local
+        <b>sent now</b> entry into the transcript. <b>Remove</b> just drops it. Nothing leaves
+        the page.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">order</span>
+      <h2>The grip owns the order.</h2>
+      <p>
+        Drag from the 2×3 dots to any slot; a blue drop line previews the landing position and
+        the queue commits on release. Keyboard users can focus a grip and press
+        <code>↑</code> / <code>↓</code>. The empty state is reached by removing every row, and
+        the composer stays put below it.
+      </p>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>Static brand study · self-contained · local state only · no network</span>
+    <span>open brand/queue-opencode.html directly · hover Δ 0.00px · 3 queued</span>
+  </footer>
+</main>
+
+<span class="sr-only" id="composerAnnounce" role="status" aria-live="polite"></span>
+
+<script>
+(() => {
+  'use strict';
+
+  const BASE_ITEMS = [
+    {
+      id: 'q1',
+      text: 'Check the north rows after the rain; the lower gate must stay reachable, the drip lines must not start early, and the row signs must not be moved for the cart.',
+      attach: '',
+    },
+    {
+      id: 'q2',
+      text: 'Recount the pear crates: the late variety goes to the front of the shelf and keeps its label.',
+      attach: '1 attachment',
+    },
+    {
+      id: 'q3',
+      text: 'Compare these two photos before changing the row spacing or the width of the path.',
+      attach: '',
+    },
+  ];
+
+  const FILES = ['capture-01.png', 'notes.md', 'trace.json'];
+  const EFFORTS = ['Max', 'High', 'Medium'];
+  const DEFAULT_NOTICE = 'held above the composer until this turn ends';
+
+  const els = {
+    transcript: document.getElementById('transcript'),
+    thread: document.getElementById('thread'),
+    queue: document.getElementById('queue'),
+    queueList: document.getElementById('queueList'),
+    queueEmpty: document.getElementById('queueEmpty'),
+    queueBody: document.getElementById('queueBody'),
+    queueSummary: document.getElementById('queueSummary'),
+    queueNotice: document.getElementById('queueNotice'),
+    queueHint: document.getElementById('queueHint'),
+    dropLine: document.getElementById('dropLine'),
+    composer: document.getElementById('composer'),
+    prompt: document.getElementById('prompt'),
+    attachRow: document.getElementById('attachRow'),
+    addAttach: document.getElementById('addAttach'),
+    modeChip: document.getElementById('modeChip'),
+    modeLabel: document.getElementById('modeLabel'),
+    modelChip: document.getElementById('modelChip'),
+    modelProvider: document.getElementById('modelProvider'),
+    modelName: document.getElementById('modelName'),
+    modelMenu: document.getElementById('modelMenu'),
+    effortChip: document.getElementById('effortChip'),
+    effortLabel: document.getElementById('effortLabel'),
+    stopBtn: document.getElementById('stopBtn'),
+    composerState: document.getElementById('composerState'),
+    runStatus: document.getElementById('runStatus'),
+    runLabel: document.getElementById('runLabel'),
+    headCount: document.getElementById('headCount'),
+    metaMode: document.getElementById('metaMode'),
+    stageState: document.getElementById('stageState'),
+    deltaReadout: document.getElementById('deltaReadout'),
+    deltaValue: document.getElementById('deltaValue'),
+    composerAnnounce: document.getElementById('composerAnnounce'),
+  };
+
+  const state = {
+    items: cloneItems(BASE_ITEMS),
+    preset: 'default',
+    forceId: null,
+    paused: false,
+    attachments: [],
+    notice: DEFAULT_NOTICE,
+    mode: 'Build',
+    effort: 'Max',
+    model: { provider: 'OpenCode Go', name: 'DeepSeek V4.1 Flash 1017' },
+    seq: 10,
+  };
+
+  let baseline = null;
+  let measureRaf = 0;
+  let drag = null;
+
+  function cloneItems(items) {
+    return items.map((item) => ({ ...item, steered: false }));
+  }
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
+  function preview(text, limit = 54) {
+    const flat = String(text).replace(/\s+/g, ' ').trim();
+    return flat.length > limit ? flat.slice(0, limit - 1) + '…' : flat;
+  }
+
+  function announce(message) {
+    if (!els.composerAnnounce) return;
+    els.composerAnnounce.textContent = message;
+  }
+
+  function presetName() {
+    return {
+      default: 'queue',
+      revealed: 'actions',
+      steered: 'steered',
+      empty: 'empty',
+      custom: 'custom',
+    }[state.preset];
+  }
+
+  function updateSeg() {
+    document.querySelectorAll('[data-preset]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.preset === state.preset));
+    });
+  }
+
+  function updateChrome() {
+    const count = state.items.length;
+    const paused = state.paused;
+
+    els.queueSummary.textContent = count
+      ? `${count} pending · ${paused ? 'held while paused' : 'runs after this turn'}`
+      : 'empty · composer ready';
+    els.queueHint.textContent = count ? 'drag dots · ↑ steer · ↵ send now' : 'add a follow-up below';
+    els.queueNotice.textContent = state.notice || DEFAULT_NOTICE;
+    els.queueNotice.classList.toggle('is-action', Boolean(state.notice && state.notice !== DEFAULT_NOTICE));
+
+    els.headCount.textContent = String(count);
+    els.runLabel.textContent = paused ? 'paused' : 'working';
+    els.runStatus.classList.toggle('is-paused', paused);
+    els.metaMode.textContent = state.mode.toLowerCase();
+
+    els.composerState.textContent = paused
+      ? 'turn paused · queue held'
+      : (count ? `turn in flight · ${count} queued` : 'turn in flight · queue empty');
+    els.stageState.textContent = `${presetName()} · ${count ? count + ' queued' : 'empty'}`;
+
+    els.modeLabel.textContent = state.mode;
+    els.modeChip.dataset.mode = state.mode.toLowerCase();
+    els.modeChip.setAttribute('aria-label', `Agent mode: ${state.mode}. Click to switch.`);
+
+    els.effortLabel.textContent = state.effort;
+    els.effortChip.dataset.effort = state.effort;
+    els.effortChip.setAttribute('aria-label', `Reasoning effort: ${state.effort}. Click to change.`);
+
+    els.modelProvider.textContent = state.model.provider;
+    els.modelName.textContent = state.model.name;
+    const modelLabel = `${state.model.provider} / ${state.model.name}`;
+    els.modelChip.dataset.selection = modelLabel;
+    els.modelChip.setAttribute('aria-label', `Model: ${modelLabel}`);
+
+    els.composer.dataset.paused = String(paused);
+    els.stopBtn.setAttribute('aria-pressed', String(paused));
+    const stopLabel = paused ? 'Resume turn' : 'Stop turn';
+    els.stopBtn.setAttribute('aria-label', stopLabel);
+    els.stopBtn.title = stopLabel;
+
+    els.addAttach.disabled = state.attachments.length >= 3;
+    els.addAttach.setAttribute('aria-label', `Add a mock attachment (${state.attachments.length} of 3)`);
+  }
+
+  function rowMarkup(item, index) {
+    const force = state.forceId === item.id;
+    const tipId = `tip-${item.id}`;
+    const label = esc(preview(item.text, 90));
+    const dots = '<i></i>'.repeat(6);
+
+    return `<li class="qrow${item.steered ? ' is-steered' : ''}${force ? ' is-forced' : ''}" data-id="${esc(item.id)}">
+      <button type="button" class="q-grip" aria-label="Reorder message ${index + 1}: ${label}. Drag, or use the arrow keys.">
+        <span class="grip-dots" aria-hidden="true">${dots}</span>
+      </button>
+      <span class="q-text">${esc(item.text)}</span>
+      ${item.steered ? '<span class="q-flag"><span aria-hidden="true">↑</span> steered</span>' : ''}
+      ${item.attach ? `<span class="q-attach">${esc(item.attach)}</span>` : ''}
+      <span class="q-actions">
+        <button type="button" class="q-act q-steer" data-steer aria-label="Steer message ${index + 1} to the front">
+          <span aria-hidden="true">↑</span> Steer
+        </button>
+        <button type="button" class="q-act q-send" data-send aria-label="Send message ${index + 1} now without interrupting" aria-describedby="${tipId}">
+          <span aria-hidden="true">↵</span>
+          <span class="q-tip" id="${tipId}" role="tooltip">Send without interrupting <kbd>CTRL ↵</kbd></span>
+        </button>
+        <button type="button" class="q-act q-remove" data-remove aria-label="Remove message ${index + 1}">
+          <span aria-hidden="true">×</span>
+        </button>
+      </span>
+    </li>`;
+  }
+
+  function render(options = {}) {
+    state.forceId = state.items.some((item) => item.id === state.forceId) ? state.forceId : null;
+    els.queueList.innerHTML = state.items.map(rowMarkup).join('');
+    els.queueList.hidden = state.items.length === 0;
+    els.queueEmpty.hidden = state.items.length !== 0;
+    els.queue.classList.toggle('is-empty', state.items.length === 0);
+    updateSeg();
+    updateChrome();
+    cancelScheduledMeasure();
+    setDelta(0);
+
+    if (options.focus) focusTarget(options.focus);
+    // focusTarget() may schedule a pointer/focus measurement from the new DOM.
+    cancelScheduledMeasure();
+    captureBaseline();
+    requestAnimationFrame(captureBaseline);
+  }
+
+  function focusTarget(target) {
+    if (!target) return;
+    if (target.type === 'composer') {
+      els.prompt.focus({ preventScroll: true });
+      return;
+    }
+    const row = [...els.queueList.querySelectorAll('.qrow')].find((node) => node.dataset.id === target.id);
+    if (!row) return;
+    const control = target.type === 'steer' ? row.querySelector('.q-steer') : row.querySelector('.q-grip');
+    if (control) control.focus({ preventScroll: true });
+  }
+
+  function refreshBaseline() {
+    cancelScheduledMeasure();
+    setDelta(0);
+    captureBaseline();
+    requestAnimationFrame(captureBaseline);
+  }
+
+  function cancelScheduledMeasure() {
+    if (!measureRaf) return;
+    cancelAnimationFrame(measureRaf);
+    measureRaf = 0;
+  }
+
+  function setDelta(value) {
+    const clean = value < 0.005 ? 0 : value;
+    els.deltaReadout.dataset.delta = clean.toFixed(2);
+    els.deltaValue.textContent = `${clean.toFixed(2)}px`;
+    els.deltaReadout.classList.toggle('is-warn', clean > 0.005);
+  }
+
+  function pageBox(node) {
+    const rect = node.getBoundingClientRect();
+    return [
+      rect.left + window.scrollX,
+      rect.top + window.scrollY,
+      rect.width,
+      rect.height,
+    ];
+  }
+
+  function geometry() {
+    const textWidths = [...els.queueList.querySelectorAll('.qrow .q-text')]
+      .map((node) => node.getBoundingClientRect().width);
+    return {
+      queue: pageBox(els.queue),
+      composer: pageBox(els.composer),
+      pageHeight: document.documentElement.scrollHeight,
+      pageWidth: document.documentElement.scrollWidth,
+      textWidths,
+    };
+  }
+
+  function captureBaseline() {
+    if (drag) return;
+    baseline = geometry();
+  }
+
+  function maxBoxDiff(a, b) {
+    let max = 0;
+    for (let i = 0; i < 4; i += 1) max = Math.max(max, Math.abs(a[i] - b[i]));
+    return max;
+  }
+
+  function measureRevealDelta() {
+    if (!baseline) return 0;
+    const revealed = els.queueList.querySelector('.qrow:hover, .qrow:focus-within, .qrow.is-forced');
+    if (!revealed) {
+      setDelta(0);
+      return 0;
+    }
+    const current = geometry();
+    let max = 0;
+    max = Math.max(max, maxBoxDiff(baseline.queue, current.queue));
+    max = Math.max(max, maxBoxDiff(baseline.composer, current.composer));
+    max = Math.max(max, Math.abs(baseline.pageHeight - current.pageHeight));
+    max = Math.max(max, Math.abs(baseline.pageWidth - current.pageWidth));
+    if (baseline.textWidths.length === current.textWidths.length) {
+      baseline.textWidths.forEach((width, index) => {
+        max = Math.max(max, Math.abs(width - current.textWidths[index]));
+      });
+    }
+    setDelta(max);
+    return max;
+  }
+
+  function scheduleMeasure() {
+    if (measureRaf) return;
+    measureRaf = requestAnimationFrame(() => {
+      measureRaf = 0;
+      measureRevealDelta();
+    });
+  }
+
+  function markCustom() {
+    state.preset = 'custom';
+    state.forceId = null;
+  }
+
+  function applyPreset(name) {
+    state.paused = false;
+    state.attachments = [];
+    state.forceId = null;
+    els.prompt.value = '';
+    els.thread.querySelectorAll('.q-sent-live').forEach((node) => node.remove());
+    els.transcript.scrollTop = 0;
+    renderAttachments();
+
+    if (name === 'default') {
+      state.items = cloneItems(BASE_ITEMS);
+      state.notice = DEFAULT_NOTICE;
+    } else if (name === 'revealed') {
+      state.items = cloneItems(BASE_ITEMS);
+      state.forceId = state.items[0].id;
+      state.notice = 'row 1 actions held open · geometry unchanged';
+    } else if (name === 'steered') {
+      const base = cloneItems(BASE_ITEMS);
+      const steered = { ...base[1], steered: true };
+      state.items = [steered, base[0], base[2]];
+      state.notice = 'steered to the front · message 2 of 3';
+    } else if (name === 'empty') {
+      state.items = [];
+      state.notice = 'queue clear · add a follow-up below';
+    } else {
+      return;
+    }
+
+    state.preset = name;
+    render();
+    announce(`${name === 'empty' ? 'Queue empty.' : `${state.items.length} queued messages.`} ${presetName()} state.`);
+  }
+
+  function steerItem(id, keepFocus) {
+    const index = state.items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const [item] = state.items.splice(index, 1);
+    state.items.forEach((row) => { row.steered = false; });
+    item.steered = true;
+    state.items.unshift(item);
+    markCustom();
+    state.notice = `steered to the front · ${preview(item.text, 44)}`;
+    render({ focus: keepFocus ? { type: 'steer', id } : null });
+    announce(`Steered to the front. ${state.items.length} queued.`);
+  }
+
+  function sendNow(id, keepFocus) {
+    const index = state.items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const [item] = state.items.splice(index, 1);
+    appendSent(item);
+    markCustom();
+    state.notice = `sent now · ${preview(item.text, 44)}`;
+    const next = state.items[Math.min(index, state.items.length - 1)];
+    const focus = !keepFocus ? null : (next ? { type: 'grip', id: next.id } : { type: 'composer' });
+    render({ focus });
+    announce(`Sent now. ${state.items.length} still queued.`);
+  }
+
+  function removeItem(id, keepFocus) {
+    const index = state.items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    const [item] = state.items.splice(index, 1);
+    markCustom();
+    state.notice = `removed · ${preview(item.text, 44)}`;
+    const next = state.items[Math.min(index, state.items.length - 1)];
+    const focus = !keepFocus ? null : (next ? { type: 'grip', id: next.id } : { type: 'composer' });
+    render({ focus });
+    announce(`Removed. ${state.items.length} queued.`);
+  }
+
+  function appendSent(item) {
+    const article = document.createElement('article');
+    article.className = 'q-text-entry q-text-user q-sent-live';
+
+    const roleLine = document.createElement('div');
+    roleLine.className = 'q-role-line';
+    const role = document.createElement('span');
+    role.className = 'q-role';
+    role.textContent = 'you';
+    const tag = document.createElement('span');
+    tag.className = 'q-sent-tag';
+    tag.textContent = item.attach ? `sent now · ${item.attach}` : 'sent now';
+    const rule = document.createElement('span');
+    rule.className = 'q-rule';
+    roleLine.append(role, tag, rule);
+
+    const block = document.createElement('div');
+    block.className = 'q-user-block';
+    const body = document.createElement('div');
+    body.className = 'q-body';
+    const paragraph = document.createElement('p');
+    paragraph.textContent = item.text;
+    body.append(paragraph);
+    block.append(body);
+    article.append(roleLine, block);
+
+    els.thread.append(article);
+    els.transcript.scrollTop = els.transcript.scrollHeight;
+  }
+
+  function queuePrompt() {
+    const text = els.prompt.value.trim();
+    if (!text) return;
+    const attachments = state.attachments.length;
+    state.items.push({
+      id: `u${state.seq += 1}`,
+      text,
+      attach: attachments ? `${attachments} attachment${attachments === 1 ? '' : 's'}` : '',
+      steered: false,
+    });
+    state.attachments = [];
+    state.notice = `queued · ${preview(text, 46)}`;
+    els.prompt.value = '';
+    markCustom();
+    renderAttachments();
+    render();
+    els.prompt.focus({ preventScroll: true });
+    announce(`Queued. ${state.items.length} in the queue.`);
+  }
+
+  function renderAttachments() {
+    els.attachRow.hidden = state.attachments.length === 0;
+    els.attachRow.innerHTML = state.attachments.map((name, index) => `
+      <span class="attach-chip">
+        <span class="attach-name">${esc(name)}</span>
+        <button type="button" class="attach-x" data-remove-attach="${index}" aria-label="Remove attachment ${esc(name)}">×</button>
+      </span>`).join('');
+    els.addAttach.disabled = state.attachments.length >= 3;
+    updateChrome();
+  }
+
+  function addAttachment() {
+    if (state.attachments.length >= 3) return;
+    const name = FILES.find((file) => !state.attachments.includes(file)) || `file-${state.attachments.length + 1}.txt`;
+    state.attachments.push(name);
+    state.notice = 'attachment staged · rides with the next follow-up';
+    renderAttachments();
+    refreshBaseline();
+    announce(`${name} attached.`);
+  }
+
+  function removeAttachment(index) {
+    const [name] = state.attachments.splice(index, 1);
+    state.notice = name ? `attachment removed · ${name}` : DEFAULT_NOTICE;
+    renderAttachments();
+    refreshBaseline();
+    announce(`${name || 'Attachment'} removed.`);
+  }
+
+  function toggleMode() {
+    state.mode = state.mode === 'Build' ? 'Plan' : 'Build';
+    updateChrome();
+    refreshBaseline();
+    announce(`Agent mode ${state.mode}.`);
+  }
+
+  function cycleEffort() {
+    const index = EFFORTS.indexOf(state.effort);
+    state.effort = EFFORTS[(index + 1) % EFFORTS.length];
+    updateChrome();
+    refreshBaseline();
+    announce(`Reasoning effort ${state.effort}.`);
+  }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    updateChrome();
+    refreshBaseline();
+    announce(state.paused ? 'Turn paused. Queue held.' : 'Turn resumed.');
+  }
+
+  function openModelMenu() {
+    if (!els.modelMenu.hidden) return;
+    els.modelMenu.hidden = false;
+    els.modelChip.setAttribute('aria-expanded', 'true');
+    els.composer.classList.add('is-menu-open');
+    const selected = els.modelMenu.querySelector('[aria-selected="true"]') || els.modelMenu.querySelector('.model-option');
+    if (selected) selected.focus({ preventScroll: true });
+  }
+
+  function closeModelMenu(restoreFocus) {
+    if (els.modelMenu.hidden) return;
+    els.modelMenu.hidden = true;
+    els.modelChip.setAttribute('aria-expanded', 'false');
+    els.composer.classList.remove('is-menu-open');
+    if (restoreFocus) els.modelChip.focus({ preventScroll: true });
+  }
+
+  function chooseModel(option) {
+    state.model = { provider: option.dataset.provider, name: option.dataset.model };
+    els.modelMenu.querySelectorAll('.model-option').forEach((node) => {
+      node.setAttribute('aria-selected', String(node === option));
+    });
+    updateChrome();
+    closeModelMenu(true);
+    refreshBaseline();
+    announce(`Model ${state.model.provider} ${state.model.name}.`);
+  }
+
+  function moveFocusInMenu(direction) {
+    const options = [...els.modelMenu.querySelectorAll('.model-option')];
+    if (!options.length) return;
+    const current = options.indexOf(document.activeElement);
+    const next = current < 0 ? 0 : (current + direction + options.length) % options.length;
+    options[next].focus({ preventScroll: true });
+  }
+
+  /* Queue events ------------------------------------------------------- */
+  els.queueList.addEventListener('click', (event) => {
+    const row = event.target.closest('.qrow');
+    if (!row) return;
+    const fromKeyboard = event.detail === 0;
+    if (event.target.closest('[data-steer]')) { steerItem(row.dataset.id, fromKeyboard); return; }
+    if (event.target.closest('[data-send]')) { sendNow(row.dataset.id, fromKeyboard); return; }
+    if (event.target.closest('[data-remove]')) { removeItem(row.dataset.id, fromKeyboard); }
+  });
+
+  els.queueList.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    const grip = event.target.closest('.q-grip');
+    if (!grip) return;
+    const row = grip.closest('.qrow');
+    if (!row) return;
+    const index = state.items.findIndex((item) => item.id === row.dataset.id);
+    if (index < 0) return;
+    const next = index + (event.key === 'ArrowUp' ? -1 : 1);
+    if (next < 0 || next >= state.items.length) return;
+    event.preventDefault();
+    const [item] = state.items.splice(index, 1);
+    state.items.splice(next, 0, item);
+    markCustom();
+    state.notice = `moved · ${preview(item.text, 38)} to position ${next + 1}`;
+    render({ focus: { type: 'grip', id: item.id } });
+    announce(`Moved to position ${next + 1} of ${state.items.length}.`);
+  });
+
+  els.queueList.addEventListener('pointerover', (event) => {
+    const row = event.target.closest('.qrow');
+    if (!row) return;
+    if (row.contains(event.relatedTarget)) {
+      if (event.target.closest('.q-send')) scheduleMeasure();
+      return;
+    }
+    scheduleMeasure();
+  });
+  els.queueList.addEventListener('focusin', (event) => {
+    if (event.target.closest('.qrow')) scheduleMeasure();
+  });
+
+  /* Pointer drag ------------------------------------------------------- */
+  els.queueList.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const grip = event.target.closest('.q-grip');
+    if (!grip) return;
+    event.preventDefault();
+    const row = grip.closest('.qrow');
+    if (!row) return;
+
+    drag = {
+      id: row.dataset.id,
+      row,
+      grip,
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      active: false,
+      slot: null,
+    };
+    grip.focus({ preventScroll: true });
+    try { grip.setPointerCapture(event.pointerId); } catch (error) { /* not fatal */ }
+    window.addEventListener('pointermove', onDragMove, { passive: false });
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+  });
+
+  function onDragMove(event) {
+    if (!drag) return;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active && Math.abs(dy) < 5) return;
+    if (!drag.active) {
+      drag.active = true;
+      drag.row.classList.add('is-dragging');
+      document.body.classList.add('is-dragging-row');
+      els.queueNotice.textContent = 'drop to reorder · release to commit';
+      els.queueNotice.classList.add('is-action');
+    }
+    event.preventDefault();
+
+    const rows = [...els.queueList.querySelectorAll('.qrow')];
+    const others = rows.filter((row) => row !== drag.row);
+    let slot = others.length;
+    for (let i = 0; i < others.length; i += 1) {
+      const rect = others[i].getBoundingClientRect();
+      if (event.clientY < rect.top + rect.height / 2) { slot = i; break; }
+    }
+    drag.slot = slot;
+
+    let top;
+    if (!others.length) {
+      top = 4;
+    } else if (slot === 0) {
+      top = others[0].offsetTop - 1;
+    } else {
+      const previous = others[slot - 1];
+      top = previous.offsetTop + previous.offsetHeight - 1;
+    }
+    els.dropLine.hidden = false;
+    els.dropLine.style.top = `${Math.max(0, top)}px`;
+  }
+
+  function clearDragListeners() {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', onDragCancel);
+  }
+
+  function cleanupDrag() {
+    if (!drag) return;
+    try { drag.grip.releasePointerCapture(drag.pointerId); } catch (error) { /* already released */ }
+    drag.row.classList.remove('is-dragging');
+    document.body.classList.remove('is-dragging-row');
+    els.dropLine.hidden = true;
+    els.dropLine.style.top = '';
+    clearDragListeners();
+    return drag;
+  }
+
+  function onDragEnd() {
+    const finished = cleanupDrag();
+    drag = null;
+    if (!finished) return;
+    if (!finished.active) {
+      refreshBaseline();
+      return;
+    }
+    const from = state.items.findIndex((item) => item.id === finished.id);
+    if (from < 0 || finished.slot === null) { refreshBaseline(); return; }
+    const [item] = state.items.splice(from, 1);
+    state.items.splice(finished.slot, 0, item);
+    markCustom();
+    state.notice = from === finished.slot
+      ? 'order unchanged'
+      : `moved · ${preview(item.text, 38)} to position ${finished.slot + 1}`;
+    render({ focus: { type: 'grip', id: item.id } });
+    announce(from === finished.slot ? 'Order unchanged.' : `Moved to position ${finished.slot + 1} of ${state.items.length}.`);
+  }
+
+  function onDragCancel() {
+    cleanupDrag();
+    drag = null;
+    refreshBaseline();
+  }
+
+  /* Presets ------------------------------------------------------------ */
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    button.addEventListener('click', () => applyPreset(button.dataset.preset));
+  });
+
+  /* Composer ----------------------------------------------------------- */
+  els.addAttach.addEventListener('click', addAttachment);
+  els.attachRow.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-remove-attach]');
+    if (remove) removeAttachment(Number(remove.dataset.removeAttach));
+  });
+
+  els.modeChip.addEventListener('click', toggleMode);
+  els.effortChip.addEventListener('click', cycleEffort);
+  els.stopBtn.addEventListener('click', togglePause);
+  els.prompt.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    queuePrompt();
+  });
+
+  /* Model selector ----------------------------------------------------- */
+  els.modelChip.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (els.modelMenu.hidden) openModelMenu();
+    else closeModelMenu(true);
+  });
+  els.modelMenu.addEventListener('click', (event) => {
+    const option = event.target.closest('.model-option');
+    if (option) chooseModel(option);
+  });
+  document.addEventListener('click', (event) => {
+    if (!els.modelMenu.hidden && !event.target.closest('.model-wrap')) closeModelMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (els.modelMenu.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModelMenu(true);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveFocusInMenu(event.key === 'ArrowDown' ? 1 : -1);
+    }
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!els.modelMenu.hidden && !event.target.closest('.model-wrap')) closeModelMenu();
+  });
+
+  window.addEventListener('resize', () => {
+    refreshBaseline();
+  });
+
+  /* Initialize --------------------------------------------------------- */
+  renderAttachments();
+  render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      captureBaseline();
+    });
+  }
+
+  window.__queueStudy = {
+    get state() {
+      return {
+        count: state.items.length,
+        items: state.items.map((item) => ({ ...item })),
+        paused: state.paused,
+        preset: state.preset,
+        mode: state.mode,
+        effort: state.effort,
+        model: { ...state.model },
+        attachments: [...state.attachments],
+        delta: els.deltaReadout.dataset.delta,
+      };
+    },
+    measure: measureRevealDelta,
+    baseline: () => baseline,
+  };
+})();
+</script>
+</body>
+</html>

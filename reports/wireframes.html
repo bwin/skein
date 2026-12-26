@@ -1,0 +1,254 @@
+<!-- report: {"title":"Wireframe family index","blurb":"Visual index for the four Skein app wireframes: the default skeleton main session, the components-only strict main session, the selected-subagent branch, and the new draft page. Each card previews the local SVG and links to it.","tags":["wireframe","components","index","skeleton","reference"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe family index</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f1ea;
+    --card: #fbf9f3;
+    --ink: #2f2b25;
+    --muted: #6f675c;
+    --line: #d8d1c4;
+    --accent: #2f6f62;
+    --strict: #5b6472;
+    --branch: #6d4d8e;
+    --draft: #9a6428;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+  .page {
+    width: min(100% - 48px, 1440px);
+    margin: 0 auto;
+    padding: 36px 0 48px;
+  }
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  .eyebrow {
+    margin: 0 0 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 3.2vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .lede {
+    max-width: 760px;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .back {
+    flex: none;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .back:hover { text-decoration: underline; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(47, 43, 37, 0.04);
+  }
+  .shot {
+    display: block;
+    background: #f4f1ea;
+    border-bottom: 1px solid var(--line);
+  }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1600 / 1000;
+    object-fit: contain;
+  }
+  .card-body { padding: 15px 16px 16px; }
+  .card-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 1px 7px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .badge.is-default { color: var(--accent); }
+  .badge.is-strict { color: var(--strict); }
+  .badge.is-branch { color: var(--branch); }
+  .badge.is-draft { color: var(--draft); }
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .file {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 11px;
+  }
+  .open {
+    flex: none;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .open:hover { text-decoration: underline; }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .page { width: min(100% - 32px, 760px); padding-top: 24px; }
+    .page-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+  }
+  @media (max-width: 520px) {
+    .page { width: calc(100% - 24px); padding-bottom: 28px; }
+    .card-body { padding: 12px 12px 14px; }
+    .card-foot { align-items: flex-start; flex-direction: column; gap: 6px; }
+    h1 { font-size: 25px; }
+  }
+</style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Skein wireframe family</p>
+        <h1>App wireframes</h1>
+        <p class="lede">
+          Four literal 1600×1000 maps of the same shell. Colored solid boxes are real React
+          components, neutral dashed regions label repeated content, and grey shapes are
+          decorative skeleton placeholders. The default is the main session with skeleton
+          content; the strict main is the components-only alternate.
+        </p>
+      </div>
+      <a class="back" href="index.html">← all reports</a>
+    </header>
+
+    <section class="grid" aria-label="Wireframe versions">
+      <article class="card">
+        <a class="shot" href="app-wireframe.svg" aria-label="Open the default main session wireframe">
+          <img src="app-wireframe.svg" alt="Default main session wireframe with skeleton content" width="1600" height="1000">
+        </a>
+        <div class="card-body">
+          <div class="card-top">
+            <h2>Main session</h2>
+            <span class="badge is-default">default</span>
+          </div>
+          <p>Live session shell with both sidebars and the expanded composer, plus skeleton content.</p>
+          <div class="card-foot">
+            <span class="file">app-wireframe.svg</span>
+            <a class="open" href="app-wireframe.svg">open SVG →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="shot" href="app-wireframe-strict.svg" aria-label="Open the components-only main session wireframe">
+          <img src="app-wireframe-strict.svg" alt="Components-only main session wireframe" width="1600" height="1000">
+        </a>
+        <div class="card-body">
+          <div class="card-top">
+            <h2>Main session</h2>
+            <span class="badge is-strict">components only</span>
+          </div>
+          <p>The same shell with no content placeholders. Use this for the clean component map.</p>
+          <div class="card-foot">
+            <span class="file">app-wireframe-strict.svg</span>
+            <a class="open" href="app-wireframe-strict.svg">open SVG →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="shot" href="app-wireframe-branch.svg" aria-label="Open the selected subagent branch wireframe">
+          <img src="app-wireframe-branch.svg" alt="Selected subagent branch wireframe with skeleton content" width="1600" height="1000">
+        </a>
+        <div class="card-body">
+          <div class="card-top">
+            <h2>Subagent branch</h2>
+            <span class="badge is-branch">branch</span>
+          </div>
+          <p>A selected subagent: branch header, branch transcript, hand-back and crew rail. No composer.</p>
+          <div class="card-foot">
+            <span class="file">app-wireframe-branch.svg</span>
+            <a class="open" href="app-wireframe-branch.svg">open SVG →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <a class="shot" href="app-wireframe-draft.svg" aria-label="Open the new draft page wireframe">
+          <img src="app-wireframe-draft.svg" alt="New draft message page wireframe with skeleton content" width="1600" height="1000">
+        </a>
+        <div class="card-body">
+          <div class="card-top">
+            <h2>New draft</h2>
+            <span class="badge is-draft">draft</span>
+          </div>
+          <p>The root draft page: DraftEmpty, the waiting minimap rail and the expanded shared composer.</p>
+          <div class="card-foot">
+            <span class="file">app-wireframe-draft.svg</span>
+            <a class="open" href="app-wireframe-draft.svg">open SVG →</a>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

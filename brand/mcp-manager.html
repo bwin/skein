@@ -1,0 +1,3871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein speedrun study: six MCP management surfaces, from today's /mcp text summary to a project .mcp.json consent sheet. Live 1x mocks, local interactions and the security finding that gates the feature.">
+<title>Skein - MCP manager, six ways</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The dark manager surfaces are scoped to .app / .m02 / .modal below. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* brand-base.css sets the shared app tokens at :root. Point the legacy
+       names at paper values so study chrome never falls back to dark ink. */
+    --page: var(--chrome-paper);
+    --bg: var(--chrome-paper);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-raised);
+    --line: var(--chrome-rule);
+    --line-2: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --ink-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* IN-APP MOCK — dark; do not lighten. Every manager surface owns the
+     product palette: the session, the full-screen manager and the modal. */
+  .app, .m02, .modal, .closed-note {
+    --page: #06090c;
+    --bg: #080b0f;
+    --panel: #0c1117;
+    --panel-2: #101821;
+    --line: #1d2833;
+    --line-2: #2a3744;
+    --text: #e8eef6;
+    --ink-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --run: #e5a84b;
+    --done: #59c98b;
+    --fail: #f07171;
+    --async: #b39cff;
+    color-scheme: dark;
+    color: var(--text);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 420px at 50% -170px, rgba(115,183,255,.06), transparent 62%),
+      var(--page);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  body, button, input, select, textarea { font-family: var(--sans); }
+  button { font: inherit; color: inherit; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: .92em;
+    color: #d4e4f4;
+    background: #18212b;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  .page {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 34px 34px 48px;
+  }
+
+  /* Page header --------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .head-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .head-links a { color: #7f90a2; white-space: nowrap; }
+  .head-links a:hover { color: #cfe7ff; text-decoration: none; }
+  h1 {
+    margin: 11px 0 0;
+    font-size: clamp(30px, 3.2vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    font-weight: 550;
+    color: #f3f8fd;
+  }
+  .one-line {
+    max-width: 76ch;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .spec {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1218, #090e13);
+    box-shadow: 0 18px 38px rgba(0,0,0,.28);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .spec-head b { color: var(--done); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 9px 11px 11px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid #141d26;
+    font-family: var(--mono);
+    font-size: 8.5px;
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt { color: var(--faint); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .spec-row dd { margin: 0; color: var(--ink-2); text-align: right; }
+  .spec-row dd b { color: var(--accent); font-weight: 500; }
+  .spec-row dd .hot { color: #ffb4b4; }
+  .spec-note {
+    margin: 8px 0 0;
+    color: #718193;
+    font-size: 9px;
+    line-height: 1.55;
+  }
+  .spec-note code { background: #111a22; }
+
+  .jump {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .jump .jump-label { margin-right: 4px; color: #526373; }
+  .jump a {
+    padding: 4px 7px;
+    border: 1px solid var(--line);
+    background: #0a0f14;
+    color: #7f90a2;
+    white-space: nowrap;
+  }
+  .jump a:hover { color: #cfe7ff; border-color: #315b8c; text-decoration: none; }
+
+  /* Security finding ---------------------------------------------------- */
+  .security {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 13px;
+    margin-top: 16px;
+    padding: 11px 13px;
+    border: 1px solid #5b2b2f;
+    background:
+      linear-gradient(90deg, rgba(240,113,113,.085), rgba(229,168,75,.025)),
+      #0b0d10;
+  }
+  .sec-tag {
+    align-self: start;
+    padding: 3px 6px;
+    border: 1px solid #6a3035;
+    background: #1b1012;
+    color: #ffb4b4;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    white-space: nowrap;
+  }
+  .security p {
+    margin: 0;
+    color: #d9c3c3;
+    font-size: 11.5px;
+    line-height: 1.62;
+  }
+  .security p b { color: #ffd0d0; font-weight: 600; }
+  .security p code { background: #241214; color: #ffd0d0; }
+  .sec-sub { display: block; margin-top: 3px; color: #9c8080; font-size: 10.5px; }
+  .sec-sub code { background: #1b1113; color: #e7b7b7; }
+  .sec-link {
+    align-self: start;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #ffb4b4;
+    white-space: nowrap;
+  }
+  .sec-link:hover { color: #ffd8d8; }
+
+  /* Variant chrome ------------------------------------------------------ */
+  .variant {
+    margin-top: 38px;
+    scroll-margin-top: 18px;
+  }
+  .variant-head {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .vnum {
+    padding-top: 1px;
+    font-family: var(--mono);
+    font-size: 22px;
+    line-height: 1;
+    color: var(--accent);
+  }
+  .vnum.is-current { color: var(--run); }
+  .vlabel {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .vlabel.is-current { color: var(--run); text-transform: none; letter-spacing: .1em; }
+  .variant h2 {
+    margin: 5px 0 0;
+    font-size: 22px;
+    font-weight: 520;
+    letter-spacing: -.02em;
+    color: #eef6ff;
+  }
+  .vtest {
+    max-width: 84ch;
+    margin: 5px 0 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .vtest b { color: var(--ink-2); font-weight: 500; }
+  .vmeta {
+    max-width: 210px;
+    padding-top: 2px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.65;
+    color: #526373;
+    text-align: right;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  .stage {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    background: #090d12;
+    box-shadow: 0 24px 56px rgba(0,0,0,.32);
+  }
+  .mock-bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--line);
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 7.5px;
+  }
+  .mock-tag {
+    color: var(--faint);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .mock-sep { width: 1px; height: 12px; background: #22303c; flex: none; }
+  .mock-state {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9fb0c1;
+    letter-spacing: .02em;
+  }
+  .mock-hint { color: #526373; white-space: nowrap; }
+  .mini-btn {
+    height: 21px;
+    padding: 0 7px;
+    border: 1px solid #26333f;
+    background: #0b1117;
+    color: #8c9bac;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-btn:hover:not(:disabled) { background: #111a23; border-color: #3a4a5a; color: var(--ink-2); }
+  .mini-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .mini-btn.is-danger { border-color: #4b282c; background: #170f11; color: #e8a0a0; }
+  .mini-btn.is-danger:hover:not(:disabled) { border-color: #6a343a; background: #201316; }
+  .mini-btn.is-accent { border-color: #315b8c; background: #102234; color: #cfe7ff; }
+  .mini-btn.is-accent:hover:not(:disabled) { background: #15304a; border-color: #4477ae; }
+  .stage-note {
+    margin: 8px 0 0;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.6;
+    color: #526373;
+  }
+  .stage-note b { color: #718193; font-weight: 400; }
+  .stage-note code { background: #101821; }
+
+  /* Shared app shell ---------------------------------------------------- */
+  .app {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .app-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 50px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+    background: #0b0f14;
+  }
+  .app-head-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 17px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    background: #0c1117;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+  .pill.is-ok { color: var(--done); border-color: #274536; background: #0d1812; }
+  .pill.is-run { color: var(--run); border-color: #4a3a22; background: #171207; }
+  .pill.is-fail { color: var(--fail); border-color: #4b282c; background: #1b1113; }
+  .pill.is-idle { color: #718193; }
+  .app-id { font-family: var(--mono); font-size: 7.5px; color: #5f7081; letter-spacing: .08em; white-space: nowrap; }
+  .app-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    color: var(--text);
+  }
+  .app-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #6d7f91;
+    white-space: nowrap;
+  }
+  .app-meta b { color: var(--ink-2); font-weight: 500; }
+  .app-meta .sep { color: #33414f; }
+  .app-body { position: relative; flex: 1; min-height: 0; display: flex; }
+  .transcript { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px 26px; }
+  .thread { width: min(760px, 100%); margin: 0 auto; }
+  .role-line { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .role { font-family: var(--mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: #627182; }
+  .role-rule { flex: 1; height: 1px; background: #18202a; }
+  .user-entry { margin: 10px 0 18px; }
+  .user-block { border-right: 2px solid #315b8c; padding-right: 10px; }
+  .cmd {
+    display: inline-flex;
+    align-items: center;
+    min-height: 21px;
+    padding: 1px 6px;
+    border: 1px solid #24445f;
+    background: #0b1721;
+    color: #b9dcff;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .02em;
+  }
+  .cmd-note { margin: 5px 0 0; font-family: var(--mono); font-size: 7.5px; color: #526373; }
+  .assistant-entry { margin: 0 0 16px; }
+  .assistant-text { margin: 0; font-size: 13px; line-height: 1.66; color: #c4d1df; }
+  .baseline-note {
+    margin-top: 14px;
+    padding: 9px 10px;
+    border: 1px dashed #2a3744;
+    background: #0a0f14;
+    color: #718193;
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+  .baseline-note b { color: #b9c7d5; font-weight: 500; }
+
+  .mini {
+    flex: none;
+    width: 58px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 8px;
+    border-left: 1px solid var(--line);
+    background: #090d12;
+    overflow: hidden;
+  }
+  .mini-label {
+    margin-bottom: 3px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #526373;
+  }
+  .mini-band { flex: none; height: 6px; border-radius: 1px; background: #31465a; }
+  .mini-band.is-user { background: #3b5a7a; }
+  .mini-band.is-asst { background: #274357; }
+  .mini-band.is-run { background: #6b5327; }
+  .mini-band.is-active { background: var(--accent); box-shadow: 0 0 6px rgba(115,183,255,.35); }
+  .mini-view { margin-top: auto; height: 24px; border: 1px solid #2b3745; background: #101923; }
+
+  .composer { flex: none; padding: 8px 14px 7px; border-top: 1px solid #2d3a48; background: #0b0f14; }
+  .composer-in { width: min(760px, 100%); margin: 0 auto; }
+  .composer textarea {
+    width: 100%;
+    min-height: 40px;
+    max-height: 76px;
+    padding: 7px 9px;
+    border: 1px solid #2b3745;
+    outline: none;
+    resize: none;
+    background: #090d12;
+    color: #dce8f4;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .composer textarea:focus { border-color: #315b8c; }
+  .composer textarea::placeholder { color: #526373; }
+  .composer-bar { display: flex; align-items: center; gap: 5px; margin-top: 6px; min-width: 0; }
+  .c-chip {
+    flex: none;
+    padding: 2px 5px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .c-chip.is-accent { color: #9fcfff; border-color: #24445f; }
+  .composer-bar .spacer { flex: 1; }
+  .icon-btn {
+    flex: none;
+    height: 21px;
+    padding: 0 6px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn:hover:not(:disabled) { background: #111a23; color: var(--ink-2); }
+  .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .send-btn {
+    flex: none;
+    height: 22px;
+    padding: 0 10px;
+    border: 1px solid #315b8c;
+    background: #12304c;
+    color: #cfe7ff;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    cursor: pointer;
+  }
+  .send-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .stop-btn {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #3d2b2b;
+    background: #160f10;
+    color: #a06e6e;
+    font-family: var(--mono);
+    font-size: 10px;
+    cursor: not-allowed;
+  }
+  .app-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 23px;
+    padding: 3px 14px;
+    border-top: 1px solid #16202a;
+    background: #080c10;
+    font-family: var(--mono);
+    font-size: 7px;
+    color: #4e6072;
+  }
+  .app-foot .spacer { flex: 1; }
+  .app-foot b { color: #718193; font-weight: 400; }
+
+  /* Status and shared controls ------------------------------------------ */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 17px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    background: #0c1117;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    letter-spacing: .04em;
+    color: #8c9bac;
+    white-space: nowrap;
+  }
+  .status-pill.is-connected { color: var(--done); border-color: #274536; background: #0d1812; }
+  .status-pill.is-needs-auth { color: var(--run); border-color: #4a3a22; background: #171207; }
+  .status-pill.is-failed { color: var(--fail); border-color: #4b282c; background: #1b1113; }
+  .status-pill.is-disabled { color: #718193; border-color: #26333f; }
+  .status-pill.is-pending { color: var(--async); border-color: #3b335c; background: #12101c; }
+  .status-pill.is-unconfigured { color: #627182; border-style: dashed; background: transparent; }
+  .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #627182; }
+  .dot.connected { background: var(--done); box-shadow: 0 0 5px rgba(89,201,139,.5); }
+  .dot.needs-auth { background: var(--run); }
+  .dot.failed { background: var(--fail); }
+  .dot.disabled { background: #526373; }
+  .dot.pending { background: var(--async); }
+  .dot.unconfigured { background: transparent; box-shadow: inset 0 0 0 1px #526373; }
+  .input {
+    height: 28px;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid #26333f;
+    outline: none;
+    background: #080d12;
+    color: #dce8f4;
+    font-size: 10.5px;
+  }
+  .input:focus { border-color: #315b8c; }
+  .input::placeholder { color: #4e6072; }
+  .select {
+    height: 28px;
+    min-width: 0;
+    padding: 0 6px;
+    border: 1px solid #26333f;
+    outline: none;
+    background: #080d12;
+    color: #9fb0c1;
+    font-size: 9.5px;
+  }
+  .select:focus { border-color: #315b8c; }
+  .btn {
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid #26333f;
+    background: #101821;
+    color: #c4d1df;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: #15202b; border-color: #3a4a5a; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn.is-primary { border-color: #315b8c; background: #17324c; color: #cfe7ff; }
+  .btn.is-primary:hover:not(:disabled) { background: #1b3b5a; border-color: #4477ae; }
+  .btn.is-danger { border-color: #5b2b2f; background: #1d1113; color: #ff9b9b; }
+  .btn.is-danger:hover:not(:disabled) { background: #261417; border-color: #7a3a3f; }
+  .btn.is-quiet { background: transparent; color: #718193; }
+  .empty-row { padding: 24px 12px; text-align: center; color: #627182; font-size: 10.5px; }
+
+  /* 00 baseline --------------------------------------------------------- */
+  .app--baseline { height: 590px; }
+  .baseline-only {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+  }
+  .baseline-only span {
+    padding: 2px 5px;
+    border: 1px dashed #26333f;
+    background: #0a0f14;
+  }
+
+  /* 01 centered modal --------------------------------------------------- */
+  .frame-01 { position: relative; height: 640px; overflow: hidden; }
+  .frame-01 .app { height: 100%; }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4,7,10,.72);
+  }
+  .modal {
+    display: flex;
+    flex-direction: column;
+    width: min(880px, 100%);
+    max-height: calc(100% - 4px);
+    min-height: 0;
+    border: 1px solid #2b3745;
+    background: linear-gradient(180deg, #0d131a, #0a0f14);
+    box-shadow: 0 30px 70px rgba(0,0,0,.55);
+  }
+  .modal-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .mix-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid #24445f;
+    background: #0b1721;
+    color: var(--accent);
+  }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 520; letter-spacing: -.01em; }
+  .modal-head p { margin: 2px 0 0; font-family: var(--mono); font-size: 7.5px; color: #627182; }
+  .preview-tag {
+    padding: 2px 5px;
+    border: 1px solid #4a3a22;
+    background: #171207;
+    color: var(--run);
+    font-family: var(--mono);
+    font-size: 6.8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .modal-head .icon-btn { margin-left: auto; }
+  .m01-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); }
+  .m01-list { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: #0a0f14; }
+  .m01-search { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid #16202a; }
+  .m01-search .input { flex: 1; }
+  .m01-count { flex: none; font-family: var(--mono); font-size: 7.5px; color: #526373; min-width: 20px; text-align: right; }
+  .m01-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 3px 0 8px; }
+  .scope-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px 3px;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #526373;
+  }
+  .scope-head .scope-note { margin-left: auto; color: #3f4f5e; letter-spacing: .02em; text-transform: none; }
+  .m01-row {
+    display: grid;
+    grid-template-columns: 7px minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-left: 2px solid transparent;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .m01-row:hover { background: #0f1720; }
+  .m01-row.is-selected { background: #101b26; border-left-color: var(--accent); }
+  .m01-row .dot { margin-top: 5px; }
+  .m01-row-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #dce8f4; }
+  .m01-row-meta { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 7px; color: #627182; }
+  .m01-detail { min-height: 0; display: flex; flex-direction: column; padding: 11px 12px 9px; }
+  .m01-detail-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .m01-detail-head > div { min-width: 0; }
+  .m01-detail-head h4 { margin: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 520; letter-spacing: -.01em; }
+  .m01-detail-head .status-pill { flex: none; margin-left: auto; }
+  .detail-sub { margin: 4px 0 0; font-family: var(--mono); font-size: 7.5px; line-height: 1.5; color: #718193; }
+  .tabs { display: flex; flex: none; margin-top: 9px; border-bottom: 1px solid #22303c; }
+  .tabs button {
+    height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tabs button:hover { color: #cfe7ff; }
+  .tabs button[aria-selected="true"] { color: #cfe7ff; border-bottom-color: var(--accent); }
+  .m01-panels { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 1px 4px; }
+  .panel h5 { margin: 0 0 5px; font-family: var(--mono); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: #526373; }
+  .tool-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .tool-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+    padding: 1px 5px;
+    border: 1px solid #17212b;
+    background: #0a1016;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #9fb0c1;
+  }
+  .tool-list .ann { margin-left: auto; font-size: 6.5px; letter-spacing: .06em; text-transform: uppercase; color: #526373; }
+  .tool-list .ann.is-write { color: var(--run); }
+  .tool-list .more { color: #526373; border-style: dashed; background: transparent; }
+  .tool-empty { margin: 0; padding: 8px; border: 1px dashed #26333f; color: #627182; font-size: 9.5px; line-height: 1.55; }
+  .config-pre {
+    margin: 0;
+    max-height: 146px;
+    overflow: auto;
+    padding: 8px;
+    border: 1px solid #17212b;
+    background: #080d12;
+    color: #a9c0d6;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.55;
+    white-space: pre;
+  }
+  .secret-note { margin: 5px 0 0; font-family: var(--mono); font-size: 6.8px; line-height: 1.5; color: #526373; }
+  .m01-source { margin: 0; font-size: 9.5px; line-height: 1.6; color: #9fb0c1; overflow-wrap: anywhere; }
+  .m01-source span { display: block; margin-top: 3px; font-family: var(--mono); font-size: 7px; color: #526373; }
+  .m01-actions { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding-top: 7px; border-top: 1px solid #16202a; }
+  .notice-line {
+    flex: none;
+    min-height: 13px;
+    margin-top: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    color: var(--run);
+  }
+  .modal-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 5px 10px;
+    border-top: 1px solid var(--line);
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    color: #526373;
+  }
+  .modal-foot .spacer { flex: 1; }
+  .closed-note {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    background: rgba(4,7,10,.62);
+    text-align: center;
+  }
+  .closed-note h3 { margin: 0; font-size: 14px; font-weight: 500; }
+  .closed-note p { margin: 0; max-width: 44ch; color: #718193; font-size: 10px; line-height: 1.55; }
+
+  /* 02 full-screen manager ---------------------------------------------- */
+  .frame-02 { height: 700px; }
+  .m02 { display: flex; flex-direction: column; height: 100%; background: var(--bg); overflow: hidden; }
+  .m02-top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #0b0f14;
+  }
+  .crumb { font-family: var(--mono); font-size: 7.5px; letter-spacing: .08em; text-transform: uppercase; color: #718193; white-space: nowrap; }
+  .crumb b { color: #315b8c; font-weight: 400; }
+  .m02-top .spacer { flex: 1; }
+  .m02-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 176px minmax(0, 1fr); }
+  .m02-rail { min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border-right: 1px solid var(--line); background: #0a0f14; }
+  .rail-label { padding: 2px 7px 6px; font-family: var(--mono); font-size: 6.8px; letter-spacing: .12em; text-transform: uppercase; color: #3f4f5e; }
+  .rail-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 27px;
+    padding: 4px 7px;
+    border: 0;
+    border-left: 2px solid transparent;
+    background: transparent;
+    color: #8c9bac;
+    font-size: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rail-btn:hover { background: #0f1720; }
+  .rail-btn.is-on { background: #101b26; border-left-color: var(--accent); color: #dce8f4; }
+  .rail-btn .n { margin-left: auto; font-family: var(--mono); font-size: 7.5px; color: #526373; }
+  .rail-note {
+    margin-top: auto;
+    padding: 8px 7px;
+    border-top: 1px solid #16202a;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    line-height: 1.55;
+    color: #3f4f5e;
+  }
+  .m02-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .m02-toolbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #16202a; }
+  .search { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+  .search svg { position: absolute; left: 8px; color: #526373; pointer-events: none; }
+  .search .input { width: 100%; padding-left: 25px; }
+  .m02-counts {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #121b24;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    color: #526373;
+  }
+  .m02-counts b { color: #9fb0c1; font-weight: 400; }
+  .m02-counts .spacer { flex: 1; }
+  .m02-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .m02-thead, .m02-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 80px 58px 104px 40px;
+    align-items: center;
+    gap: 8px;
+  }
+  .m02-thead {
+    flex: none;
+    min-height: 25px;
+    padding: 0 10px;
+    border-bottom: 1px solid #1a242e;
+    background: #090e13;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #526373;
+  }
+  .m02-rows { flex: 1; min-height: 0; overflow-y: auto; }
+  .m02-row {
+    width: 100%;
+    min-height: 35px;
+    padding: 5px 10px;
+    border: 0;
+    border-bottom: 1px solid #131c25;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .m02-row:hover { background: #0f1720; }
+  .m02-row.is-selected { background: #101b26; }
+  .row-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .row-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: #dce8f4; }
+  .row-sub { display: none; }
+  .col-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 7.5px; color: #718193; }
+  .col-num { text-align: right; font-family: var(--mono); font-size: 7.5px; color: #9fb0c1; }
+  .m02-empty { padding: 30px 16px; text-align: center; color: #627182; font-size: 10.5px; line-height: 1.55; }
+  .m02-empty b { display: block; margin-bottom: 4px; color: #9fb0c1; font-size: 11.5px; font-weight: 500; }
+  .m02-scrim { position: absolute; inset: 0; z-index: 4; background: rgba(4,7,10,.56); }
+  .m02-drawer, .m02-form {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    width: min(392px, 100%);
+    min-height: 0;
+    border-left: 1px solid #2b3745;
+    background: #0b1016;
+    box-shadow: -24px 0 50px rgba(0,0,0,.42);
+  }
+  .panel-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head > div { min-width: 0; }
+  .panel-head h3 { margin: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 520; letter-spacing: -.01em; }
+  .panel-head p { margin: 2px 0 0; font-family: var(--mono); font-size: 7px; line-height: 1.5; color: #627182; }
+  .panel-head .icon-btn { margin-left: auto; }
+  .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 9px 11px 11px; }
+  .panel-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 7px 11px;
+    border-top: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .panel-foot .spacer { flex: 1; }
+  .drawer-sect { margin-top: 10px; padding-top: 9px; border-top: 1px solid #16202a; }
+  .drawer-sect:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .drawer-sect h4 { margin: 0 0 5px; font-family: var(--mono); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: #526373; }
+  .kv { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: 9.5px; line-height: 1.5; }
+  .kv dt { color: #627182; font-family: var(--mono); font-size: 7px; letter-spacing: .04em; text-transform: uppercase; padding-top: 1px; }
+  .kv dd { margin: 0; color: #b9c7d5; min-width: 0; overflow-wrap: anywhere; }
+  .drawer-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .drawer-notice { min-height: 22px; margin-top: 6px; padding-top: 4px; border-top: 1px solid #16202a; font-family: var(--mono); font-size: 7px; line-height: 1.5; color: var(--run); }
+  .drawer-pre {
+    margin: 0;
+    max-height: 150px;
+    overflow: auto;
+    padding: 7px;
+    border: 1px solid #17212b;
+    background: #080d12;
+    color: #a9c0d6;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.55;
+    white-space: pre;
+  }
+  .source-line { margin: 0; font-size: 9px; line-height: 1.55; color: #9fb0c1; overflow-wrap: anywhere; }
+  .source-line span { display: block; margin-top: 2px; font-family: var(--mono); font-size: 6.8px; color: #526373; }
+  .remove-box { margin-top: 8px; padding: 8px; border: 1px solid #5b2b2f; background: #150f11; }
+  .remove-box h5 { margin: 0; font-family: var(--mono); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: #ff9b9b; }
+  .remove-box p { margin: 4px 0 7px; font-size: 9px; line-height: 1.55; color: #c9a5a5; }
+  .form-preview { margin-top: 10px; }
+  .form-preview h4 { margin: 0 0 4px; font-family: var(--mono); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: #526373; }
+  .form-banner { padding: 8px 9px; border: 1px solid #4a3a22; background: #171207; color: #e5c48a; font-size: 9px; line-height: 1.55; }
+  .form-banner b { color: var(--run); font-weight: 600; letter-spacing: .04em; }
+  .field { margin-top: 9px; }
+  .field-label { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 6.8px; letter-spacing: .08em; text-transform: uppercase; color: #627182; }
+  .field .input, .field .select { width: 100%; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .field-note { margin: 4px 0 0; font-size: 8.5px; line-height: 1.5; color: #627182; }
+  .seg2 { display: inline-flex; border: 1px solid #26333f; }
+  .seg2 button {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-right: 1px solid #22303c;
+    background: transparent;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .seg2 button:last-child { border-right: 0; }
+  .seg2 button:hover { color: #cfe7ff; background: #101923; }
+  .seg2 button[aria-pressed="true"] { background: #142231; color: #cfe7ff; box-shadow: inset 0 -1px 0 rgba(115,183,255,.55); }
+  .env-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .env-row .input { height: 24px; font-family: var(--mono); font-size: 8.5px; }
+  .radio-row { display: flex; flex-direction: column; gap: 4px; }
+  .radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 7px;
+    border: 1px solid #1e2a35;
+    background: #0a0f14;
+    color: #9fb0c1;
+    font-size: 9px;
+    line-height: 1.45;
+  }
+  .radio input { margin-top: 2px; flex: none; accent-color: var(--accent); }
+  .radio small { display: block; margin-top: 1px; color: #627182; font-size: 8px; }
+  .radio.is-off { opacity: .58; }
+  .scope-warning { margin: 5px 0 0; padding: 6px 7px; border: 1px solid #4a3a22; background: #171207; color: #d8bb85; font-size: 8.5px; line-height: 1.5; }
+
+  /* 03 right sheet ------------------------------------------------------ */
+  .frame-03 { height: 650px; }
+  .frame-03 .app { height: 100%; }
+  .m03-sheet {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    width: min(372px, 100%);
+    min-height: 0;
+    border-left: 1px solid #2b3745;
+    background: #0b1016;
+    box-shadow: -24px 0 60px rgba(0,0,0,.48);
+  }
+  .m03-sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: 200px;
+    background: linear-gradient(90deg, transparent 0, rgba(4,7,10,.32) 38%, rgba(4,7,10,.88) 100%);
+    pointer-events: none;
+  }
+  .sheet-head { flex: none; display: flex; align-items: center; gap: 7px; min-height: 45px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .sheet-head > div { min-width: 0; }
+  .sheet-head h3 { margin: 0; font-size: 12.5px; font-weight: 520; }
+  .sheet-head p { margin: 1px 0 0; font-family: var(--mono); font-size: 6.8px; color: #627182; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-head .icon-btn { margin-left: auto; }
+  .sheet-summary {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 5px 10px;
+    border-bottom: 1px solid #16202a;
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 6.8px;
+    color: #627182;
+  }
+  .sheet-summary b { color: #9fb0c1; font-weight: 400; }
+  .sheet-list { flex: 1; min-height: 0; overflow-y: auto; }
+  .srv-card { padding: 7px 10px; border-bottom: 1px solid #16202a; background: #0b1016; }
+  .srv-card:hover { background: #0e151d; }
+  .srv-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .srv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: #dce8f4; }
+  .scope-tag {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #26333f;
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 6.2px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .srv-top .status-pill { margin-left: auto; }
+  .srv-meta { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 7px; color: #627182; }
+  .srv-actions { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+  .srv-actions .mini-btn { height: 19px; padding: 0 6px; font-size: 6.5px; }
+  .srv-detail { margin-top: 6px; padding: 6px 7px; border: 1px solid #17212b; background: #080d12; font-family: var(--mono); font-size: 7.5px; line-height: 1.55; color: #8496a8; overflow-wrap: anywhere; }
+  .srv-detail .err { color: #e8a0a0; }
+  .srv-detail .secret { color: #718193; }
+  .sheet-foot { flex: none; padding: 6px 10px; border-top: 1px solid var(--line); background: #0a0f14; }
+  .sheet-notice { min-height: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 6.5px; color: var(--run); }
+  .sheet-foot .sheet-hint { font-family: var(--mono); font-size: 6.3px; color: #526373; }
+
+  /* 04 command palette -------------------------------------------------- */
+  .frame-04 { position: relative; height: 620px; overflow: hidden; }
+  .frame-04 .app { height: 100%; }
+  .palette-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px 12px;
+    background: rgba(4,7,10,.66);
+  }
+  .palette {
+    display: flex;
+    flex-direction: column;
+    width: min(580px, 100%);
+    max-height: 100%;
+    min-height: 0;
+    border: 1px solid #2b3745;
+    background: #0b1016;
+    box-shadow: 0 30px 70px rgba(0,0,0,.55);
+  }
+  .palette-search { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .palette-search svg { flex: none; color: #526373; }
+  .palette-search .input { flex: 1; height: 24px; padding: 0; border: 0; background: transparent; font-size: 11.5px; }
+  .kbd { flex: none; padding: 1px 4px; border: 1px solid #26333f; color: #526373; font-family: var(--mono); font-size: 6.5px; }
+  .palette-list { flex: 1; min-height: 0; overflow-y: auto; padding: 3px 0; }
+  .palette-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 5px 10px;
+    border-left: 2px solid transparent;
+  }
+  .palette-item.is-active { background: #101b26; border-left-color: var(--accent); }
+  .palette-main { min-width: 0; }
+  .palette-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .palette-name .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: #dce8f4; }
+  .palette-name .status-pill { flex: none; }
+  .palette-sub { margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 6.8px; color: #627182; }
+  .palette-actions { display: flex; align-items: center; gap: 3px; }
+  .palette-actions .mini-btn { height: 19px; padding: 0 6px; font-size: 6.5px; }
+  .palette-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    border-top: 1px solid var(--line);
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    color: #526373;
+  }
+  .palette-foot .spacer { flex: 1; }
+  .palette-foot a { color: var(--accent); white-space: nowrap; }
+  .palette-foot b { color: #9fb0c1; font-weight: 400; }
+  .palette-closed {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    background: rgba(4,7,10,.4);
+  }
+  .palette-closed p { margin: 0; max-width: 38ch; color: #718193; font-size: 10px; line-height: 1.55; }
+
+  /* 05 consent ---------------------------------------------------------- */
+  .frame-05 { position: relative; height: 650px; overflow: hidden; }
+  .frame-05 .app { height: 100%; }
+  .start-bg { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .start-card { text-align: center; }
+  .start-card .spool { margin: 0 auto 10px; width: 34px; height: 34px; color: #31506e; }
+  .start-card h3 { margin: 0; font-size: 12px; font-weight: 500; color: #718193; }
+  .start-card p { margin: 4px 0 0; font-family: var(--mono); font-size: 7px; color: #4e6072; }
+  .consent-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(4,7,10,.72);
+  }
+  .consent {
+    display: flex;
+    flex-direction: column;
+    width: min(660px, 100%);
+    max-height: calc(100% - 2px);
+    min-height: 0;
+    border: 1px solid #3a2f25;
+    background: linear-gradient(180deg, #0d1218, #0a0f14);
+    box-shadow: 0 30px 70px rgba(0,0,0,.55);
+  }
+  .consent-head { flex: none; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .consent-head .eyebrow { font-family: var(--mono); font-size: 6.8px; letter-spacing: .14em; text-transform: uppercase; color: var(--run); }
+  .consent-head h3 { margin: 5px 0 0; font-size: 16px; font-weight: 520; letter-spacing: -.015em; }
+  .consent-head p { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--mono); font-size: 7px; line-height: 1.5; color: #718193; }
+  .consent-body { flex: 1; min-height: 0; overflow-y: auto; padding: 9px 12px 10px; }
+  .sec-note { padding: 8px 9px; border: 1px solid #5b2b2f; background: linear-gradient(90deg, rgba(240,113,113,.09), rgba(240,113,113,.02)); }
+  .sec-note b { color: #ffc0c0; font-weight: 600; }
+  .sec-note p { margin: 4px 0 0; color: #d9b7b7; font-size: 9px; line-height: 1.55; }
+  .sec-note code { background: #241214; color: #ffd0d0; }
+  .consent-list { margin-top: 8px; border: 1px solid #1e2a35; }
+  .consent-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 7px 9px; border-bottom: 1px solid #16202a; }
+  .consent-item:last-child { border-bottom: 0; }
+  .consent-item input { width: 13px; height: 13px; margin-top: 3px; flex: none; accent-color: var(--done); }
+  .ci-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .ci-name { overflow-wrap: anywhere; font-size: 10.5px; color: #dce8f4; }
+  .ci-cmd { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 7.5px; color: #8496a8; }
+  .ci-risk { display: block; margin-top: 2px; font-family: var(--mono); font-size: 7px; line-height: 1.5; color: #627182; }
+  .ci-risk.is-high { color: #f0a0a0; }
+  .consent-tools { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-family: var(--mono); font-size: 7px; color: #627182; }
+  .consent-tools .spacer { flex: 1; }
+  .consent-tools .mini-btn { height: 19px; font-size: 6.5px; }
+  .consent-note { margin: 7px 0 0; color: #526373; font-size: 8px; line-height: 1.55; }
+  .consent-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .consent-foot .count { margin-right: auto; font-family: var(--mono); font-size: 7.5px; color: #9fb0c1; white-space: nowrap; }
+  .consent-result { padding: 18px 15px; }
+  .consent-result .eyebrow { font-family: var(--mono); font-size: 7px; letter-spacing: .14em; text-transform: uppercase; color: var(--done); }
+  .consent-result h3 { margin: 5px 0 0; font-size: 16px; font-weight: 520; }
+  .consent-result p { margin: 7px 0 0; max-width: 62ch; color: #9fb0c1; font-size: 10px; line-height: 1.6; }
+  .consent-result ul { margin: 9px 0 0; padding: 0 0 0 16px; color: #8496a8; font-family: var(--mono); font-size: 8px; line-height: 1.7; }
+  .consent-result .result-foot { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 13px; }
+
+  /* Recommendation ------------------------------------------------------ */
+  .reco { margin-top: 40px; border: 1px solid var(--line); background: #090e13; }
+  .reco-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .reco-head b { color: var(--accent); font-weight: 400; }
+  .reco-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+  .reco-card { padding: 14px 14px 16px; background: #090e13; }
+  .reco-card .step { font-family: var(--mono); font-size: 7px; letter-spacing: .12em; text-transform: uppercase; color: #526373; }
+  .reco-card h3 { margin: 5px 0 0; font-size: 14px; font-weight: 520; color: #e3edf7; }
+  .reco-card p { margin: 6px 0 0; font-size: 10.5px; line-height: 1.62; color: #7f90a2; }
+  .reco-card b { color: #b9c7d5; font-weight: 500; }
+  .reco-card code { font-size: .9em; }
+  .reco-foot { padding: 11px 14px; border-top: 1px solid var(--line); color: #8c9bac; font-size: 10.5px; line-height: 1.62; }
+  .reco-foot b { color: var(--ink-2); font-weight: 500; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #4e6072;
+    letter-spacing: .04em;
+  }
+
+  /* Responsive ---------------------------------------------------------- */
+  @media (max-width: 1100px) {
+    .page { padding: 26px 22px 40px; }
+    .study-head { grid-template-columns: 1fr; gap: 20px; }
+    .spec { width: min(560px, 100%); }
+    .security { grid-template-columns: auto minmax(0, 1fr); }
+    .sec-link { grid-column: 2; }
+    .notes { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .page { padding: 20px 14px 34px; }
+    h1 { font-size: 30px; }
+    .variant-head { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
+    .vnum { font-size: 19px; }
+    .vmeta { grid-column: 2; max-width: none; padding-top: 0; text-align: left; }
+    .reco-grid { grid-template-columns: 1fr; }
+    .app-meta { font-size: 7px; }
+    .m02-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+    .m02-rail {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: flex-start;
+      gap: 3px;
+      padding: 6px;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .rail-label, .rail-note { display: none; }
+    .rail-btn { width: auto; min-height: 24px; padding: 2px 7px; border-left-width: 0; border-bottom: 2px solid transparent; font-size: 9px; }
+    .rail-btn.is-on { border-left-color: transparent; border-bottom-color: var(--accent); }
+    .rail-btn .n { margin-left: 2px; }
+  }
+  @media (max-width: 700px) {
+    .app-head { gap: 6px; padding: 7px 9px; min-height: 46px; }
+    .app-meta { gap: 4px; }
+    .app-meta .optional { display: none; }
+    .app-title { font-size: 11.5px; }
+    .transcript { padding: 14px 12px 20px; }
+    .mini { width: 32px; padding: 7px 5px; }
+    .mini-label { display: none; }
+    .mini-band { height: 5px; }
+    .composer { padding: 7px 9px 6px; }
+    .composer-bar { gap: 4px; }
+    .c-chip { font-size: 6.5px; padding: 2px 4px; }
+    .m02-thead, .m02-row { grid-template-columns: minmax(0, 1fr) 84px 52px 92px 34px; gap: 5px; }
+    .m02-thead { padding: 0 8px; }
+    .m02-row { padding: 5px 8px; }
+    .m01-body { grid-template-columns: 1fr; overflow-y: auto; }
+    .m01-list { max-height: 204px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .m01-detail { min-height: 250px; }
+    .modal-head .preview-tag { order: 4; }
+    .consent-head h3 { font-size: 14px; }
+    .consent-foot .count { flex-basis: 100%; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 16px 10px 28px; }
+    .head-links { gap: 8px; font-size: 7px; }
+    .one-line { font-size: 12px; }
+    .spec { width: 100%; }
+    .security { padding: 9px 10px; gap: 8px; }
+    .security p { font-size: 10.5px; }
+    .sec-sub { font-size: 9.5px; }
+    .variant { margin-top: 30px; }
+    .variant h2 { font-size: 18px; }
+    .vtest { font-size: 10.5px; }
+    .mock-bar { gap: 6px; padding: 5px 7px; }
+    .mock-tag { display: none; }
+    .mock-sep { display: none; }
+    .mock-state { font-size: 6.8px; }
+    .mock-hint { display: none; }
+    .app-id { display: none; }
+    .app-meta .optional-2 { display: none; }
+    .app-foot { padding: 3px 9px; font-size: 6.3px; }
+    .composer textarea { min-height: 36px; font-size: 11px; }
+    .c-chip.is-optional { display: none; }
+    .m01-search { padding: 6px; }
+    .m01-row { padding: 5px 8px; }
+    .m01-detail { padding: 9px 9px 7px; }
+    .modal-foot { padding: 4px 8px; }
+    .m02-top { padding: 6px 8px; }
+    .m02-top .preview-tag { display: none; }
+    .m02-toolbar { flex-wrap: wrap; padding: 6px 8px; }
+    .search { flex-basis: 100%; }
+    .m02-toolbar .select { flex: 1; }
+    .m02-counts { padding: 4px 8px; gap: 7px; }
+    .m02-counts .optional { display: none; }
+    .m02-thead, .m02-row { grid-template-columns: minmax(0, 1fr) 86px; }
+    .m02-thead .col-meta, .m02-thead .col-num,
+    .m02-row .col-meta, .m02-row .col-num { display: none; }
+    .row-sub { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 6.5px; color: #627182; }
+    .m02-row { min-height: 42px; }
+    .m02-row .status-pill { justify-self: start; }
+    .m02-drawer, .m02-form { width: 100%; border-left: 0; }
+    .field-row, .env-row { grid-template-columns: 1fr; }
+    .m03-sheet { width: 100%; border-left: 0; }
+    .m03-sheet::before { display: none; }
+    .palette-layer { padding: 8px 6px; }
+    .palette-item { grid-template-columns: 1fr; gap: 4px; padding: 5px 8px; }
+    .palette-actions { padding-left: 0; }
+    .palette-actions .mini-btn { height: 20px; }
+    .consent-layer { padding: 7px; }
+    .consent-head { padding: 8px 9px; }
+    .consent-head h3 { font-size: 13.5px; }
+    .consent-body { padding: 7px 9px 8px; }
+    .consent-foot { padding: 7px 9px; }
+    .consent-foot .btn { flex: 1 1 44%; }
+    .consent-foot .btn.is-quiet { flex: 0 1 auto; }
+    .consent-tools { flex-wrap: wrap; }
+    .consent-tools .spacer { flex-basis: 100%; display: none; }
+    .reco-head { font-size: 7px; }
+    .reco-card h3 { font-size: 13px; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 5px; }
+    .security .sec-link { justify-self: start; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — paper around the dark manager mocks.
+     Only the study shell reads this palette. .app / .m02 / .modal declare the
+     product palette above; no app surface inherits the paper ink.
+     ========================================================================== */
+  html { color-scheme: light; scrollbar-color: #c7beae transparent; }
+  body {
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-size: 14px;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  .page { position: relative; z-index: 1; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .app ::selection, .m02 ::selection, .modal ::selection, .closed-note ::selection {
+    background: #274763;
+    color: #e8eef6;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app ::-webkit-scrollbar-thumb, .m02 ::-webkit-scrollbar-thumb, .modal ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app ::-webkit-scrollbar-thumb:hover, .m02 ::-webkit-scrollbar-thumb:hover, .modal ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app, .m02, .modal, .closed-note { scrollbar-color: #2b3745 transparent; }
+  code {
+    color: #3a342b;
+    background: #e7e0d3;
+  }
+  .app code, .m02 code, .modal code, .closed-note code {
+    color: #d4e4f4;
+    background: #18212b;
+  }
+  a { color: var(--chrome-accent); }
+  a:hover { color: var(--chrome-ink); }
+  .app a, .m02 a, .modal a, .closed-note a { color: #73b7ff; }
+  .app a:hover, .m02 a:hover, .modal a:hover, .closed-note a:hover { color: #d6ecff; }
+
+  .study-head { border-bottom-color: var(--chrome-rule); }
+  .kicker { color: var(--chrome-amber); }
+  .head-links a { color: var(--chrome-muted); }
+  .head-links a:hover { color: var(--chrome-ink); }
+  h1 { color: var(--chrome-ink); }
+  .one-line { color: var(--chrome-muted); }
+
+  .spec {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    border-bottom-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-done); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .spec-row dt { color: var(--chrome-faint); }
+  .spec-row dd { color: var(--chrome-ink-soft); }
+  .spec-row dd b { color: var(--chrome-accent); }
+  .spec-row dd .hot { color: var(--chrome-fail); }
+  .spec-note { color: var(--chrome-muted); }
+  .spec-note code { background: #e7e0d3; }
+
+  /* Sticky section nav — paper bar, wraps at narrow widths. */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 18px 0 0;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+    font-size: 8px;
+  }
+  .jump .jump-label {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 10px 12px;
+    border-right: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+  }
+  .jump a {
+    flex: 1 1 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 10px 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-faint);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .jump a:last-child { border-right: 0; }
+  .jump a:hover {
+    color: var(--chrome-ink);
+    border-color: var(--chrome-rule-soft);
+    background: var(--chrome-paper-raised);
+    text-decoration: none;
+  }
+  .jump a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -2px; }
+
+  .security {
+    border-color: #d9b7b4;
+    background:
+      linear-gradient(90deg, rgba(158, 61, 61, .07), rgba(138, 90, 16, .035)),
+      var(--chrome-paper-raised);
+  }
+  .sec-tag {
+    border-color: #d8b3b0;
+    background: #f6e7e4;
+    color: var(--chrome-fail);
+  }
+  .security p { color: var(--chrome-ink-soft); }
+  .security p b { color: var(--chrome-ink); }
+  .security p code { background: #f1e0dd; color: #7d2f2f; }
+  .sec-sub { color: var(--chrome-muted); }
+  .sec-sub code { background: #f1e0dd; color: #7d2f2f; }
+  .sec-link { color: var(--chrome-fail); }
+  .sec-link:hover { color: var(--chrome-ink); }
+
+  .variant { scroll-margin-top: 74px; }
+  .variant-head { border-bottom-color: var(--chrome-rule); }
+  .vnum { color: var(--chrome-accent); }
+  .vnum.is-current { color: var(--chrome-amber); }
+  .vlabel { color: var(--chrome-faint); }
+  .vlabel.is-current { color: var(--chrome-amber); }
+  .variant h2 { color: var(--chrome-ink); }
+  .vtest { color: var(--chrome-muted); }
+  .vtest b { color: var(--chrome-ink-soft); }
+  .vmeta { color: var(--chrome-faint); }
+
+  .stage {
+    border-color: var(--chrome-rule);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .mock-bar {
+    border-bottom-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .mock-tag { color: var(--chrome-faint); }
+  .mock-sep { background: var(--chrome-rule); }
+  .mock-state { color: var(--chrome-ink-soft); }
+  .mock-bar .mock-hint { color: var(--chrome-faint); }
+  .mock-bar .mini-btn {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper);
+    color: var(--chrome-muted);
+  }
+  .mock-bar .mini-btn:hover:not(:disabled) {
+    background: var(--chrome-paper-deep);
+    border-color: var(--chrome-accent);
+    color: var(--chrome-ink);
+  }
+  .mock-bar .mini-btn.is-danger {
+    border-color: #d8b3b0;
+    background: #f6e7e4;
+    color: var(--chrome-fail);
+  }
+  .mock-bar .mini-btn.is-danger:hover:not(:disabled) {
+    border-color: var(--chrome-fail);
+    background: #f0dcd9;
+  }
+  .mock-bar .mini-btn.is-accent {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+  }
+  .mock-bar .mini-btn.is-accent:hover:not(:disabled) {
+    border-color: var(--chrome-accent);
+    background: #dde9f2;
+  }
+  .stage-note { color: var(--chrome-faint); }
+  .stage-note b { color: var(--chrome-muted); }
+  .stage-note code { background: #e7e0d3; }
+
+  .reco {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    scroll-margin-top: 74px;
+  }
+  .reco-head {
+    border-bottom-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .reco-head b { color: var(--chrome-accent); }
+  .reco-grid { background: var(--chrome-rule); }
+  .reco-card { background: var(--chrome-paper-soft); }
+  .reco-card .step { color: var(--chrome-faint); }
+  .reco-card h3 { color: var(--chrome-ink); }
+  .reco-card p { color: var(--chrome-muted); }
+  .reco-card b { color: var(--chrome-ink-soft); }
+  .reco-foot {
+    border-top-color: var(--chrome-rule);
+    color: var(--chrome-muted);
+  }
+  .reco-foot b { color: var(--chrome-ink-soft); }
+
+  .page-foot {
+    border-top-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+
+  @media (max-width: 860px) {
+    .variant, .reco { scroll-margin-top: 78px; }
+  }
+  @media (max-width: 560px) {
+    .jump .jump-label { padding: 9px 9px; }
+    .jump a { flex-basis: 88px; padding: 9px 6px; font-size: 7px; }
+    .variant, .reco { scroll-margin-top: 106px; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="top">
+  <header class="study-head">
+    <div class="head-main">
+      <div class="head-top">
+        <div class="kicker">SPEEDRUN · 2026-12-03</div>
+        <nav class="head-links" aria-label="Related pages">
+          <a href="proto-speedrun-2026-12-03.html">speedrun page ↗</a>
+          <a href="index.html">prototype index ↗</a>
+        </nav>
+      </div>
+      <h1>MCP management, without the terminal.</h1>
+      <p class="one-line">
+        Today <code>/mcp</code> returns one line of text, and the app throws away the 40-row server
+        snapshot it already receives. Five manager shapes, plus the project consent sheet that has
+        to ship before any of them.
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="MCP manager constraints">
+      <div class="spec-head"><span>mcp manager</span><b>read-only first</b></div>
+      <div class="spec-body">
+        <dl>
+          <div class="spec-row"><dt>Baseline</dt><dd><b>00</b> · text summary only</dd></div>
+          <div class="spec-row"><dt>Read</dt><dd><code>init</code> + <code>mcp_status</code></dd></div>
+          <div class="spec-row"><dt>Act</dt><dd>toggle · reconnect · auth</dd></div>
+          <div class="spec-row"><dt>Persist</dt><dd>deferred · idle + CLI</dd></div>
+          <div class="spec-row"><dt>Secrets</dt><dd>headers/env redacted</dd></div>
+          <div class="spec-row"><dt>Risk</dt><dd><span class="hot">project .mcp.json runs</span></dd></div>
+        </dl>
+        <p class="spec-note">
+          Ten fixture servers across user, project, local, plugin and claude.ai scopes.
+          Toggle, reconnect and auth are simulated locally; no control request, config write
+          or model turn leaves this page.
+        </p>
+      </div>
+    </aside>
+  </header>
+
+  <nav class="jump" aria-label="Sections">
+    <span class="jump-label">jump</span>
+    <a href="#current">00 current</a>
+    <a href="#v01">01 modal</a>
+    <a href="#v02">02 full-screen</a>
+    <a href="#v03">03 sheet</a>
+    <a href="#v04">04 palette</a>
+    <a href="#v05">05 consent</a>
+    <a href="#recommendation">recommendation</a>
+  </nav>
+
+  <aside class="security" role="note" aria-label="Security finding">
+    <span class="sec-tag">SECURITY FINDING</span>
+    <p>
+      <b>Project servers run before consent.</b> <code>claude -p</code> loads
+      <code>.mcp.json</code> at session start. Confirmed with
+      <code>hasTrustDialogAccepted:false</code> — a project stdio server connected without a
+      prompt in a temp probe. Variant 05 is the gate.
+      <span class="sec-sub">
+        Separately, <code>mcp_status</code> returned HTTP headers in plaintext in 2.1.327.
+        Redact <code>headers</code> and <code>env</code> server-side before any renderer sees them.
+      </span>
+    </p>
+    <a class="sec-link" href="#v05">to 05 →</a>
+  </aside>
+
+  <!-- 00 current ------------------------------------------------------- -->
+  <section class="variant" id="current" aria-labelledby="current-title">
+    <div class="variant-head">
+      <div class="vnum is-current">00</div>
+      <div>
+        <div class="vlabel is-current">CURRENT BEHAVIOR · no manager yet</div>
+        <h2 id="current-title">One line in the transcript.</h2>
+        <p class="vtest">
+          What it tests: the honest baseline. <b>/mcp</b> is a CLI-local text summary, not a
+          server array. The app renders the prose and drops the 40 rows that arrived in
+          <code>init.mcp_servers</code>.
+        </p>
+      </div>
+      <div class="vmeta">baseline<br>shipped today</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state">current behavior · transcript only · no server manager</span>
+        <span class="mock-hint">composer is inert</span>
+      </div>
+
+      <div class="app app--baseline">
+        <header class="app-head">
+          <div class="app-head-main">
+            <span class="pill is-ok"><i aria-hidden="true"></i>active</span>
+            <span class="app-id">f0e1d201</span>
+            <h3 class="app-title">MCP inventory, the hard way</h3>
+          </div>
+          <div class="app-meta">
+            <span>claude-fable-5-2</span>
+            <span class="sep">·</span>
+            <span class="optional"><b>1M</b> window</span>
+            <span class="sep optional">·</span>
+            <span>$0.14</span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="transcript" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <article class="user-entry">
+                <div class="role-line"><span class="role">you</span><span class="role-rule"></span></div>
+                <div class="user-block">
+                  <span class="cmd">/mcp</span>
+                  <p class="cmd-note">local command · $0 · no model turn</p>
+                </div>
+              </article>
+
+              <article class="assistant-entry">
+                <div class="role-line"><span class="role">assistant</span><span class="role-rule"></span></div>
+                <p class="assistant-text">40 MCP servers: 3 connected, 25 not connected, 12 not configured, 0 disabled. Use /mcp in the terminal for details.</p>
+              </article>
+
+              <div class="baseline-note">
+                <b>What is missing.</b> No per-server status, no transport, no tool count, no auth
+                state, no toggle, no reconnect, no add or remove. The 38 plugin and 2 claude.ai
+                rows are already in the init event; nothing in the app reads them.
+              </div>
+
+              <div class="baseline-only" aria-label="Current limitations">
+                <span>40 rows dropped</span>
+                <span>no detail pane</span>
+                <span>no actions</span>
+                <span>terminal escape only</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini" aria-label="Session map" role="img">
+            <span class="mini-label">map</span>
+            <span class="mini-band is-user" title="your prompt"></span>
+            <span class="mini-band is-asst" title="assistant text"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band is-asst" title="assistant text"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band is-run" title="local command"></span>
+            <span class="mini-band is-active" title="current position"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band is-asst" title="assistant text"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band is-user" title="your prompt"></span>
+            <span class="mini-band" title="turn"></span>
+            <span class="mini-band is-asst" title="assistant text"></span>
+            <span class="mini-view" title="viewport"></span>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-in">
+            <textarea rows="2" aria-label="Message draft (mock, not sent)" placeholder="Message Skein… (mock — drafts stay on this page)"></textarea>
+            <div class="composer-bar">
+              <button type="button" class="icon-btn" disabled title="Attachments are not wired in this mock">attach</button>
+              <span class="c-chip">fable-5.2</span>
+              <span class="c-chip">effort max</span>
+              <span class="spacer"></span>
+              <button type="button" class="stop-btn" disabled title="No request in flight" aria-label="Stop (disabled, no request)">■</button>
+              <button type="button" class="send-btn" disabled title="Mock only — nothing is sent">send</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-foot">
+          <span>local command · <b>$0</b> · no API turn</span>
+          <span class="spacer"></span>
+          <span>f0e1d201 · 12 turns</span>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      <b>Rendered reality:</b> the summary is 115 characters at 1×. The app has no route from
+      that line to a server. <b>No dialog baseline is invented.</b>
+    </p>
+  </section>
+
+  <!-- 01 centered modal ------------------------------------------------- -->
+  <section class="variant" id="v01" aria-labelledby="v01-title">
+    <div class="variant-head">
+      <div class="vnum">01</div>
+      <div>
+        <div class="vlabel">CENTERED MODAL · grouped by scope</div>
+        <h2 id="v01-title">A scope list, a detail pane, no new page.</h2>
+        <p class="vtest">
+          What it tests: whether ten servers, five scopes and a right detail pane can live in a
+          modal without turning into a second app. Select a server, switch <b>tools / config /
+          source</b>, then toggle or reconnect locally.
+        </p>
+      </div>
+      <div class="vmeta">modal · 880px max<br>read-only + safe actions</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state" id="state01">github selected · connected</span>
+        <span class="mock-spacer" aria-hidden="true" style="flex:1"></span>
+        <button type="button" class="mini-btn" data-reset="01">reset</button>
+      </div>
+
+      <div class="frame-01">
+        <div class="app app--behind">
+          <header class="app-head">
+            <div class="app-head-main">
+              <span class="pill is-ok"><i aria-hidden="true"></i>active</span>
+              <span class="app-id">f0e1d201</span>
+              <h3 class="app-title">MCP inventory</h3>
+            </div>
+            <div class="app-meta">
+              <span>claude-fable-5-2</span>
+              <span class="sep">·</span>
+              <span class="optional">effort max</span>
+            </div>
+          </header>
+          <div class="app-body">
+            <div class="transcript" tabindex="-1" aria-label="Session behind the modal">
+              <div class="thread">
+                <article class="user-entry">
+                  <div class="role-line"><span class="role">you</span><span class="role-rule"></span></div>
+                  <div class="user-block"><span class="cmd">/mcp</span><p class="cmd-note">local command · $0</p></div>
+                </article>
+                <article class="assistant-entry">
+                  <div class="role-line"><span class="role">assistant</span><span class="role-rule"></span></div>
+                  <p class="assistant-text">Opening the manager. Ten servers across five scopes; four are connected.</p>
+                </article>
+              </div>
+            </div>
+            <div class="mini" aria-label="Session map" role="img">
+              <span class="mini-label">map</span>
+              <span class="mini-band is-user" title="your prompt"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-active" title="current position"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-view" title="viewport"></span>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="composer-in">
+              <textarea rows="2" aria-label="Message draft behind the modal (mock)" placeholder="Message Skein… (mock)"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="icon-btn" disabled>attach</button>
+                <span class="c-chip">fable-5.2</span>
+                <span class="c-chip">effort max</span>
+                <span class="spacer"></span>
+                <button type="button" class="stop-btn" disabled title="No request in flight" aria-label="Stop (disabled, no request)">■</button>
+                <button type="button" class="send-btn" disabled>send</button>
+              </div>
+            </div>
+          </div>
+          <div class="app-foot"><span>session stays mounted behind the modal</span><span class="spacer"></span><span>0 requests sent</span></div>
+        </div>
+
+        <div class="overlay" id="overlay01">
+          <section class="modal" id="m01" aria-label="MCP servers manager">
+            <header class="modal-head">
+              <span class="mix-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+                  <path d="M6 1.5v3.5M10 1.5v3.5M4 5h8v2.3a4 4 0 0 1-8 0V5ZM8 11.3v3.2"/>
+                </svg>
+              </span>
+              <div>
+                <h3>MCP servers</h3>
+                <p id="sub01">10 servers · 4 connected · 1 needs auth</p>
+              </div>
+              <span class="preview-tag">read-only + safe actions</span>
+              <button type="button" class="icon-btn" id="close01" aria-label="Close MCP manager">close</button>
+            </header>
+
+            <div class="m01-body">
+              <div class="m01-list">
+                <div class="m01-search">
+                  <input class="input" id="search01" type="search" placeholder="Filter servers…" aria-label="Filter MCP servers" autocomplete="off">
+                  <span class="m01-count" id="count01">10</span>
+                </div>
+                <div class="m01-scroll" id="list01"></div>
+              </div>
+
+              <div class="m01-detail" id="detail01">
+                <div class="m01-detail-head">
+                  <div>
+                    <h4 id="d01-name">github</h4>
+                    <p class="detail-sub" id="d01-sub">Project scope · http · 14 tools</p>
+                  </div>
+                  <span class="status-pill is-connected" id="d01-status">connected</span>
+                </div>
+
+                <div class="tabs" role="tablist" aria-label="Server detail">
+                  <button type="button" role="tab" data-tab="tools" aria-selected="true">tools</button>
+                  <button type="button" role="tab" data-tab="config" aria-selected="false">config</button>
+                  <button type="button" role="tab" data-tab="source" aria-selected="false">source</button>
+                </div>
+
+                <div class="m01-panels">
+                  <section class="panel" data-panel="tools">
+                    <h5>Exposed tools · annotations from mcp_status</h5>
+                    <ul class="tool-list" id="d01-tools"></ul>
+                  </section>
+                  <section class="panel" data-panel="config" hidden>
+                    <h5>Configuration · redacted before render</h5>
+                    <pre class="config-pre" id="d01-config"></pre>
+                    <p class="secret-note">Authorization, headers and env values are masked. The CLI returned headers in plaintext in 2.1.327; redaction belongs server-side.</p>
+                  </section>
+                  <section class="panel" data-panel="source" hidden>
+                    <h5>Source and editability</h5>
+                    <p class="m01-source" id="d01-source"></p>
+                    <p class="secret-note" id="d01-edit"></p>
+                  </section>
+                </div>
+
+                <div class="m01-actions">
+                  <button type="button" class="mini-btn" data-act="toggle" id="d01-toggle">disable</button>
+                  <button type="button" class="mini-btn" data-act="reconnect" id="d01-reconnect">reconnect</button>
+                  <button type="button" class="mini-btn is-accent" data-act="auth" id="d01-auth" hidden>authenticate</button>
+                </div>
+                <div class="notice-line" id="notice01" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <footer class="modal-foot">
+              <span>source <b>init.mcp_servers</b> + <b>mcp_status</b></span>
+              <span class="spacer"></span>
+              <span>toggle/reconnect/auth are local previews</span>
+            </footer>
+          </section>
+        </div>
+
+        <div class="closed-note" id="closed01" hidden>
+          <h3>Manager closed</h3>
+          <p>The session is still mounted. Reopen the manager without losing the draft.</p>
+          <button type="button" class="mini-btn is-accent" id="reopen01">reopen manager</button>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      Display order in this study: <b>user → project → local → plugin → claude.ai</b>. Config
+      precedence is <b>local → project → user</b> when names collide; the manager must show the
+      winning source, not merge entries. Only user, project and local are editable; plugin and
+      claude.ai rows are read-only. Closing the modal does not unmount the session behind it.
+    </p>
+  </section>
+
+  <!-- 02 full-screen manager ------------------------------------------- -->
+  <section class="variant" id="v02" aria-labelledby="v02-title">
+    <div class="variant-head">
+      <div class="vnum">02</div>
+      <div>
+        <div class="vlabel">FULL-SCREEN MANAGER · add / edit state</div>
+        <h2 id="v02-title">Dense table, scope rail, safe add form.</h2>
+        <p class="vtest">
+          What it tests: a manager that can hold a large inventory at 1×, filter it, and open an
+          add/edit form that is clearly <b>preview-only</b>. Persistent writes are deferred, not
+          faked.
+        </p>
+      </div>
+      <div class="vmeta">table + drawer<br>persistent writes deferred</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state" id="state02">all scopes · 10 servers</span>
+        <span class="mock-spacer" aria-hidden="true" style="flex:1"></span>
+        <button type="button" class="mini-btn" data-reset="02">reset</button>
+      </div>
+
+      <div class="frame-02">
+        <div class="m02" id="m02">
+          <header class="m02-top">
+            <span class="crumb">Settings <b>/</b> MCP servers</span>
+            <span class="preview-tag">preview only</span>
+            <span class="spacer"></span>
+            <span class="mock-hint">init + mcp_status · 10 rows</span>
+          </header>
+
+          <div class="m02-shell">
+            <aside class="m02-rail" aria-label="Scope filters">
+              <div class="rail-label">scope</div>
+              <button type="button" class="rail-btn is-on" data-scope="all" aria-pressed="true">All servers <span class="n">10</span></button>
+              <button type="button" class="rail-btn" data-scope="user" aria-pressed="false">User <span class="n">2</span></button>
+              <button type="button" class="rail-btn" data-scope="project" aria-pressed="false">Project <span class="n">2</span></button>
+              <button type="button" class="rail-btn" data-scope="local" aria-pressed="false">Local <span class="n">2</span></button>
+              <button type="button" class="rail-btn" data-scope="plugin" aria-pressed="false">Plugins <span class="n">3</span></button>
+              <button type="button" class="rail-btn" data-scope="claudeai" aria-pressed="false">claude.ai <span class="n">1</span></button>
+              <button type="button" class="rail-btn" data-scope="managed" aria-pressed="false">Managed <span class="n">0</span></button>
+              <div class="rail-note">Only user, project and local rows are editable. Plugin and claude.ai rows link out; managed rows are policy-owned.</div>
+            </aside>
+
+            <div class="m02-main">
+              <div class="m02-toolbar">
+                <div class="search">
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.3"></circle><path d="m10.4 10.4 3.1 3.1" stroke-linecap="round"></path>
+                  </svg>
+                  <input class="input" id="search02" type="search" placeholder="Search name, scope, transport…" autocomplete="off" aria-label="Search MCP servers">
+                </div>
+                <select class="select" id="status02" aria-label="Filter by status">
+                  <option value="all">all statuses</option>
+                  <option value="connected">connected</option>
+                  <option value="needs-auth">needs auth</option>
+                  <option value="failed">failed</option>
+                  <option value="pending">pending</option>
+                  <option value="disabled">disabled</option>
+                  <option value="unconfigured">not configured</option>
+                </select>
+                <button type="button" class="btn is-primary" id="add02">add server</button>
+              </div>
+
+              <div class="m02-counts">
+                <span><b id="total02">10 servers</b><span id="live02"> · 4 connected</span></span>
+                <span class="optional" id="live02b">· 1 needs auth · 1 failed · 2 disabled · 1 pending · 1 not configured</span>
+                <span class="spacer"></span>
+                <span id="count02">10 shown</span>
+              </div>
+
+              <div class="m02-table">
+                <div class="m02-thead" aria-hidden="true">
+                  <span>Server</span>
+                  <span class="col-meta">Scope</span>
+                  <span class="col-meta">Transport</span>
+                  <span>Status</span>
+                  <span class="col-num">Tools</span>
+                </div>
+                <div class="m02-rows" id="rows02" role="group" aria-label="MCP servers"></div>
+              </div>
+
+              <div class="m02-scrim" id="scrim02" hidden></div>
+
+              <section class="m02-drawer" id="drawer02" hidden aria-label="Server detail">
+                <header class="panel-head">
+                  <div>
+                    <h3 id="d02-name">github</h3>
+                    <p id="d02-sub">project · http · 14 tools</p>
+                  </div>
+                  <button type="button" class="icon-btn" id="close02" aria-label="Close detail">close</button>
+                </header>
+                <div class="panel-body" id="d02-body"></div>
+              </section>
+
+              <section class="m02-form" id="form02" hidden aria-label="Add or edit MCP server">
+                <header class="panel-head">
+                  <div>
+                    <h3 id="form02-title">Add server</h3>
+                    <p>persistent add / edit · preview state</p>
+                  </div>
+                  <span class="preview-tag">no config write</span>
+                  <button type="button" class="icon-btn" id="closeForm02" aria-label="Close add form">close</button>
+                </header>
+
+                <div class="panel-body">
+                  <div class="form-banner">
+                    <b>PREVIEW ONLY · SAVE DISABLED.</b> Persistent add/remove/edit is deferred to
+                    the idle-session CLI path. This form shows the fields, transport switch, scope
+                    warning and redaction rules; it does not write <code>.mcp.json</code> or
+                    <code>~/.claude.json</code>.
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="f02-name">Name</label>
+                    <input class="input mono-input" id="f02-name" type="text" placeholder="analytics-db" autocomplete="off">
+                    <p class="field-note">Letters, numbers, hyphens and underscores. Reserved names are rejected.</p>
+                  </div>
+
+                  <div class="field">
+                    <span class="field-label">Transport</span>
+                    <div class="seg2" id="f02-transport" role="group" aria-label="Transport">
+                      <button type="button" data-ft="stdio" aria-pressed="true">stdio</button>
+                      <button type="button" data-ft="http" aria-pressed="false">http</button>
+                      <button type="button" data-ft="sse" aria-pressed="false">sse</button>
+                    </div>
+                  </div>
+
+                  <div data-fields="stdio">
+                    <div class="field">
+                      <label class="field-label" for="f02-command">Command</label>
+                      <input class="input mono-input" id="f02-command" type="text" value="npx">
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="f02-args">Arguments</label>
+                      <input class="input mono-input" id="f02-args" type="text" value="-y @modelcontextprotocol/server-postgres postgresql://localhost:5432/orchard">
+                    </div>
+                    <div class="field">
+                      <span class="field-label">Environment</span>
+                      <div class="env-row">
+                        <input class="input" type="text" value="PGPASSWORD" aria-label="Environment key">
+                        <input class="input" type="text" value="••••••••" readonly aria-label="Environment value, redacted">
+                      </div>
+                      <p class="field-note">Values are masked. Use <code>${VAR}</code> references; never log the value.</p>
+                    </div>
+                  </div>
+
+                  <div data-fields="http" hidden>
+                    <div class="field">
+                      <label class="field-label" for="f02-url">URL</label>
+                      <input class="input mono-input" id="f02-url" type="text" value="https://mcp.example.dev/mcp">
+                    </div>
+                    <div class="field">
+                      <span class="field-label">Headers</span>
+                      <div class="env-row">
+                        <input class="input" type="text" value="Authorization" aria-label="Header name">
+                        <input class="input" type="text" value="Bearer ••••••••" readonly aria-label="Header value, redacted">
+                      </div>
+                      <p class="field-note">Headers stay redacted in the table, drawer and logs.</p>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="f02-scope">Scope</label>
+                    <select class="select" id="f02-scope">
+                      <option value="local">Local — this machine, this project</option>
+                      <option value="project">Project — .mcp.json, shared</option>
+                      <option value="user">User — all projects</option>
+                    </select>
+                    <p class="scope-warning" id="f02-scope-warning" hidden>Project scope writes <code>.mcp.json</code>, which is shared and may be committed. Show the diff before any write.</p>
+                  </div>
+
+                  <div class="field">
+                    <span class="field-label">Persistence</span>
+                    <div class="radio-row">
+                      <label class="radio">
+                        <input type="radio" name="persist02" value="session" checked>
+                        <span>Session only <code>mcp_set_servers</code><small>Not saved. Lost on restart. Not wired in this mock.</small></span>
+                      </label>
+                      <label class="radio is-off">
+                        <input type="radio" name="persist02" value="persist" disabled>
+                        <span>Persist to config <small>Deferred. Requires an idle session, a CLI write and a restart to apply.</small></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-preview">
+                    <h4>Preview · secrets masked</h4>
+                    <pre class="drawer-pre" id="form02-preview"></pre>
+                  </div>
+                </div>
+
+                <footer class="panel-foot">
+                  <button type="button" class="btn" id="cancelForm02">cancel</button>
+                  <span class="spacer"></span>
+                  <button type="button" class="btn is-primary" id="saveForm02" disabled title="Persistent writes are not enabled in this preview">save server · preview only</button>
+                </footer>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      <b>Your move:</b> filter by scope or status, search, open a row, expand its config, then
+      <b>add server</b> and switch stdio → http → sse. The form is the point: fields and
+      redaction are real, the save is visibly disabled. Project scope adds a committed-file
+      warning.
+    </p>
+  </section>
+
+  <!-- 03 right-side sheet ----------------------------------------------- -->
+  <section class="variant" id="v03" aria-labelledby="v03-title">
+    <div class="variant-head">
+      <div class="vnum">03</div>
+      <div>
+        <div class="vlabel">RIGHT-SIDE SHEET · session stays in place</div>
+        <h2 id="v03-title">Quick controls over the transcript.</h2>
+        <p class="vtest">
+          What it tests: the daily-use shape. Server cards, one-click disable / reconnect and an
+          inline detail expansion — while the session, composer and minimap remain visible.
+        </p>
+      </div>
+      <div class="vmeta">sheet 372px<br>session stays mounted</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state" id="state03">sheet open · 10 servers · 4 connected</span>
+        <span class="mock-spacer" aria-hidden="true" style="flex:1"></span>
+        <button type="button" class="mini-btn" data-reset="03">reset</button>
+      </div>
+
+      <div class="frame-03">
+        <div class="app" id="app03">
+          <header class="app-head">
+            <div class="app-head-main">
+              <span class="pill is-ok"><i aria-hidden="true"></i>active</span>
+              <span class="app-id">f0e1d201</span>
+              <h3 class="app-title">Why did the Linear tools disappear?</h3>
+            </div>
+            <div class="app-meta">
+              <button type="button" class="mini-btn is-accent" id="mcpBtn03" aria-expanded="true">MCP · 10</button>
+              <span class="optional">claude-fable-5-2</span>
+              <span class="sep optional">·</span>
+              <span>$0.18</span>
+            </div>
+          </header>
+
+          <div class="app-body">
+            <div class="transcript" tabindex="0" aria-label="Session transcript">
+              <div class="thread">
+                <article class="user-entry">
+                  <div class="role-line"><span class="role">you</span><span class="role-rule"></span></div>
+                  <div class="user-block">
+                    <p class="assistant-text">Linear tools disappeared mid-turn. What happened?</p>
+                  </div>
+                </article>
+                <article class="assistant-entry">
+                  <div class="role-line"><span class="role">assistant</span><span class="role-rule"></span></div>
+                  <p class="assistant-text">Two servers are unhealthy: <b>linear</b> is refusing connections and <b>sentry</b> needs authentication. The other eight are unaffected. Opening the MCP sheet so you can reconnect or sign in without leaving the transcript.</p>
+                </article>
+
+                <div class="tool-row" style="margin-top:12px;border:1px solid #1d2833;background:#0c1117;font-family:var(--mono);">
+                  <div style="display:flex;align-items:center;gap:7px;min-height:26px;padding:4px 8px;font-size:9px;color:#8c9bac;">
+                    <span style="color:#627182;font-size:7px;letter-spacing:.12em;text-transform:uppercase;">tool</span>
+                    <span style="color:#7fd6c2;font-weight:600;">mcp__linear__list_issues</span>
+                    <span style="margin-left:auto;color:var(--fail);">failed · ECONNREFUSED</span>
+                  </div>
+                </div>
+
+                <article class="assistant-entry" style="margin-top:14px;">
+                  <div class="role-line"><span class="role">assistant</span><span class="role-rule"></span></div>
+                  <p class="assistant-text">The transcript keeps its place. The sheet only covers the minimap while it is open; closing it restores the rail.</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="mini" aria-label="Session map" role="img">
+              <span class="mini-label">map</span>
+              <span class="mini-band is-user" title="your prompt"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-band is-run" title="failed tool"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-band is-active" title="current position"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-view" title="viewport"></span>
+            </div>
+
+            <aside class="m03-sheet" id="sheet03" aria-label="MCP quick manager">
+              <header class="sheet-head">
+                <div>
+                  <h3>MCP</h3>
+                  <p id="sheetSub03">10 servers · 4 connected · 1 needs auth</p>
+                </div>
+                <button type="button" class="icon-btn" id="close03" aria-label="Close MCP sheet">close</button>
+              </header>
+              <div class="sheet-summary">
+                <span><b>4</b> connected</span>
+                <span><b>1</b> needs auth</span>
+                <span><b>1</b> failed</span>
+                <span><b>2</b> disabled</span>
+                <span><b>1</b> pending</span>
+                <span><b>1</b> not configured</span>
+              </div>
+              <div class="sheet-list" id="list03"></div>
+              <div class="sheet-foot">
+                <div class="sheet-notice" id="notice03" aria-live="polite"></div>
+                <div class="sheet-hint">toggle · reconnect · details · local preview</div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="composer">
+            <div class="composer-in">
+              <textarea rows="2" aria-label="Message draft (mock, not sent)" placeholder="Message Skein… (mock — the sheet does not steal the draft)"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="icon-btn" disabled>attach</button>
+                <span class="c-chip">fable-5.2</span>
+                <span class="c-chip">effort max</span>
+                <span class="spacer"></span>
+                <button type="button" class="stop-btn" disabled title="No request in flight" aria-label="Stop (disabled, no request)">■</button>
+                <button type="button" class="send-btn" disabled title="Mock only — nothing is sent">send</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-foot">
+            <span>sheet = overlay · composer stays mounted</span>
+            <span class="spacer"></span>
+            <span>minimap returns on close</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      The sheet is <b>inside the session body</b>, so the header, composer and footer never move.
+      Expanding <b>details</b> grows that card only, inside a scrolling list; closing the sheet
+      leaves the transcript and draft untouched.
+    </p>
+  </section>
+
+  <!-- 04 command palette ------------------------------------------------ -->
+  <section class="variant" id="v04" aria-labelledby="v04-title">
+    <div class="variant-head">
+      <div class="vnum">04</div>
+      <div>
+        <div class="vlabel">COMMAND PALETTE · quick manager</div>
+        <h2 id="v04-title">Find it, toggle it, get out.</h2>
+        <p class="vtest">
+          What it tests: the smallest surface. Search by name or scope, arrow through rows,
+          <b>enter</b> toggles, <b>esc</b> closes — with a “manage” escape to the full modal.
+        </p>
+      </div>
+      <div class="vmeta">palette 580px<br>keyboard: ↑ ↓ enter esc</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state" id="state04">palette open · 10 servers</span>
+        <span class="mock-spacer" aria-hidden="true" style="flex:1"></span>
+        <button type="button" class="mini-btn" data-reset="04">reset</button>
+      </div>
+
+      <div class="frame-04">
+        <div class="app">
+          <header class="app-head">
+            <div class="app-head-main">
+              <span class="pill is-ok"><i aria-hidden="true"></i>active</span>
+              <span class="app-id">f0e1d201</span>
+              <h3 class="app-title">MCP quick controls</h3>
+            </div>
+            <div class="app-meta">
+              <button type="button" class="mini-btn" id="open04" aria-expanded="true">MCP · 10</button>
+              <span class="optional">claude-fable-5-2</span>
+              <span class="sep optional">·</span>
+              <span>$0.05</span>
+            </div>
+          </header>
+
+          <div class="app-body">
+            <div class="transcript" tabindex="0" aria-label="Session transcript">
+              <div class="thread">
+                <article class="user-entry">
+                  <div class="role-line"><span class="role">you</span><span class="role-rule"></span></div>
+                  <div class="user-block"><p class="assistant-text">Disable the Figma connector for this turn.</p></div>
+                </article>
+                <article class="assistant-entry">
+                  <div class="role-line"><span class="role">assistant</span><span class="role-rule"></span></div>
+                  <p class="assistant-text">Open MCP from the header, then search “figma”. Toggle is immediate for the session; the persistent project entry is written by the CLI with a short flush delay.</p>
+                </article>
+              </div>
+            </div>
+            <div class="mini" aria-label="Session map" role="img">
+              <span class="mini-label">map</span>
+              <span class="mini-band is-user" title="your prompt"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-band" title="turn"></span>
+              <span class="mini-band is-active" title="current position"></span>
+              <span class="mini-band is-asst" title="assistant text"></span>
+              <span class="mini-view" title="viewport"></span>
+            </div>
+
+            <div class="palette-layer" id="paletteLayer04">
+              <section class="palette" id="palette04" aria-label="MCP quick manager">
+                <div class="palette-search">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.3"></circle><path d="m10.4 10.4 3.1 3.1" stroke-linecap="round"></path>
+                  </svg>
+                  <input class="input" id="search04" type="text" placeholder="Search MCP servers…" autocomplete="off" aria-label="Search MCP servers">
+                  <span class="kbd">esc</span>
+                </div>
+                <div class="palette-list" id="list04" role="group" aria-label="MCP servers"></div>
+                <footer class="palette-foot">
+                  <span><b id="count04">4</b> connected · <b id="fail04">1</b> needs auth</span>
+                  <span class="spacer"></span>
+                  <span class="mock-hint">↑↓ move · enter toggle</span>
+                  <a href="#v01" id="manage04">manage →</a>
+                </footer>
+              </section>
+            </div>
+
+            <div class="palette-closed" id="closed04" hidden>
+              <p>Palette closed. Use the <b>MCP · 10</b> chip in the header to reopen. Your place in the transcript is unchanged.</p>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="composer-in">
+              <textarea rows="2" aria-label="Message draft (mock, not sent)" placeholder="Message Skein… (mock — nothing is sent)"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="icon-btn" disabled>attach</button>
+                <span class="c-chip">fable-5.2</span>
+                <span class="c-chip">effort max</span>
+                <span class="spacer"></span>
+                <button type="button" class="stop-btn" disabled title="No request in flight" aria-label="Stop (disabled, no request)">■</button>
+                <button type="button" class="send-btn" disabled>send</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-foot">
+            <span>palette = overlay · no route change</span>
+            <span class="spacer"></span>
+            <span id="note04">local preview · no request sent</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      The palette is a <b>quick</b> manager, not a settings page: no transport editing, no add,
+      no config. Rows expose only the safe actions. <b>manage →</b> anchors to variant 01 so the
+      escape is real inside this page.
+    </p>
+  </section>
+
+  <!-- 05 consent -------------------------------------------------------- -->
+  <section class="variant" id="v05" aria-labelledby="v05-title">
+    <div class="variant-head">
+      <div class="vnum">05</div>
+      <div>
+        <div class="vlabel">PROJECT CONSENT · before the session starts</div>
+        <h2 id="v05-title">What will run, before it runs.</h2>
+        <p class="vtest">
+          What it tests: whether consent reads as safety rather than friction. Three project
+          servers, default off, with the command that will execute and the actual CLI behavior
+          stated plainly.
+        </p>
+      </div>
+      <div class="vmeta">pre-session gate<br>default off · re-prompt on change</div>
+    </div>
+
+    <div class="stage">
+      <div class="mock-bar">
+        <span class="mock-tag">live mock · 1×</span>
+        <span class="mock-sep" aria-hidden="true"></span>
+        <span class="mock-state" id="state05">project consent · 3 servers · 0 approved</span>
+        <span class="mock-spacer" aria-hidden="true" style="flex:1"></span>
+        <button type="button" class="mini-btn" data-reset="05">reset</button>
+      </div>
+
+      <div class="frame-05">
+        <div class="app">
+          <header class="app-head">
+            <div class="app-head-main">
+              <span class="pill is-idle"><i aria-hidden="true"></i>not started</span>
+              <h3 class="app-title">New session · orchard</h3>
+            </div>
+            <div class="app-meta">
+              <span class="optional">C:/work/orchard</span>
+              <span class="sep optional">·</span>
+              <span>claude-fable-5-2</span>
+            </div>
+          </header>
+
+          <div class="app-body">
+            <div class="start-bg">
+              <div class="start-card">
+                <svg class="spool" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <ellipse cx="16" cy="7" rx="9" ry="3.2"></ellipse>
+                  <path d="M7 7v18c0 1.8 4 3.2 9 3.2s9-1.4 9-3.2V7"></path>
+                  <path d="M7 13c0 1.8 4 3.2 9 3.2s9-1.4 9-3.2M7 19c0 1.8 4 3.2 9 3.2s9-1.4 9-3.2"></path>
+                </svg>
+                <h3>Project loaded, session not started</h3>
+                <p>3 MCP servers found in .mcp.json · consent required</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="composer-in">
+              <textarea rows="2" aria-label="Message draft (disabled before session start)" placeholder="Start a session to write a prompt…" disabled></textarea>
+              <div class="composer-bar">
+                <button type="button" class="icon-btn" disabled>attach</button>
+                <span class="c-chip">fable-5.2</span>
+                <span class="c-chip">effort max</span>
+                <span class="spacer"></span>
+                <button type="button" class="send-btn" disabled>send</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-foot">
+            <span>pre-session · no process spawned</span>
+            <span class="spacer"></span>
+            <span>0 turns · $0.00</span>
+          </div>
+
+          <div class="consent-layer" id="consentLayer05">
+            <section class="consent" aria-label="Project MCP consent">
+              <div id="consentMain05">
+                <header class="consent-head">
+                  <div class="eyebrow">Project MCP consent · .mcp.json</div>
+                  <h3>This project defines 3 MCP servers.</h3>
+                  <p>C:/work/orchard/.mcp.json · detected just now</p>
+                </header>
+
+                <div class="consent-body">
+                  <div class="sec-note">
+                    <b>claude -p loads these before asking.</b>
+                    <p>
+                      Confirmed with <code>hasTrustDialogAccepted:false</code>: a project stdio
+                      server connected during a print-mode probe. A repo can run a local command
+                      when a Skein session starts. This sheet decides before the spawn.
+                    </p>
+                  </div>
+
+                  <div class="consent-list" id="consentList05">
+                    <label class="consent-item">
+                      <input type="checkbox" data-consent="github">
+                      <span>
+                        <span class="ci-top"><span class="ci-name">github</span><span class="scope-tag">project</span><span class="scope-tag">http</span><span class="status-pill is-connected">connected</span></span>
+                        <span class="ci-cmd" title="https://api.githubcopilot.com/mcp/">https://api.githubcopilot.com/mcp/</span>
+                        <span class="ci-risk">remote · sends an Authorization header (redacted) · 14 tools</span>
+                      </span>
+                    </label>
+
+                    <label class="consent-item">
+                      <input type="checkbox" data-consent="analytics-db">
+                      <span>
+                        <span class="ci-top"><span class="ci-name">analytics-db</span><span class="scope-tag">project</span><span class="scope-tag">stdio</span><span class="status-pill is-pending">pending</span></span>
+                        <span class="ci-cmd" title="npx -y @modelcontextprotocol/server-postgres postgresql://localhost:5432/orchard">npx -y @modelcontextprotocol/server-postgres postgresql://localhost:5432/orchard</span>
+                        <span class="ci-risk is-high">runs a local command as you · env PGPASSWORD masked · 9 tools</span>
+                      </span>
+                    </label>
+
+                    <label class="consent-item">
+                      <input type="checkbox" data-consent="figma">
+                      <span>
+                        <span class="ci-top"><span class="ci-name">figma</span><span class="scope-tag">project</span><span class="scope-tag">sse</span><span class="status-pill is-disabled">disabled</span></span>
+                        <span class="ci-cmd" title="https://mcp.figma.com/sse">https://mcp.figma.com/sse</span>
+                        <span class="ci-risk">disabled for this project · will not connect unless enabled · 3 tools cached</span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="consent-tools">
+                    <span id="consentCount05">0 of 3 approved</span>
+                    <span class="spacer"></span>
+                    <button type="button" class="mini-btn" id="selectAll05">select all</button>
+                  </div>
+
+                  <p class="consent-note">
+                    Approval would be stored app-side, keyed by project path + a hash of
+                    <code>.mcp.json</code>, and re-prompted on change. It is not the CLI's
+                    <code>hasTrustDialogAccepted</code> flag, and it never auto-approves because
+                    the repo is git-trusted. Approval allows a server; the per-project
+                    enable/disable toggle stays separate.
+                  </p>
+                </div>
+
+                <footer class="consent-foot">
+                  <span class="count" id="consentFootCount05">0 of 3 approved</span>
+                  <button type="button" class="btn" id="cancel05">cancel</button>
+                  <button type="button" class="btn" id="without05">start without project servers</button>
+                  <button type="button" class="btn is-primary" id="approve05" disabled>start with 0 approved</button>
+                </footer>
+              </div>
+
+              <div class="consent-result" id="consentResult05" hidden>
+                <div class="eyebrow">Preview only · nothing started</div>
+                <h3 id="result05-title">Project servers skipped</h3>
+                <p id="result05-text"></p>
+                <ul id="result05-list"></ul>
+                <div class="result-foot">
+                  <button type="button" class="btn" id="back05">back to consent</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-note">
+      <b>Default off is the recommendation.</b> “Start without” uses <code>--strict-mcp-config</code>
+      in phase 1, which also skips user/local config-file servers; say so. A later phase can merge
+      only the approved project servers into a temp <code>--mcp-config</code>.
+    </p>
+  </section>
+
+  <!-- Recommendation ---------------------------------------------------- -->
+  <section class="reco" id="recommendation" aria-labelledby="reco-title">
+    <div class="reco-head"><b>Recommendation</b><span>read-only first · safe actions · persist later</span></div>
+    <div class="reco-grid">
+      <article class="reco-card">
+        <div class="step">01 · before anything else</div>
+        <h3 id="reco-title">Ship the consent gate.</h3>
+        <p>
+          Variant <b>05</b> is not a nice-to-have. Until project <code>.mcp.json</code> servers
+          stop auto-running in <code>-p</code>, every other manager ships on top of a hole.
+          Default off, show the command, re-prompt on file change.
+        </p>
+      </article>
+      <article class="reco-card">
+        <div class="step">02 · the manager</div>
+        <h3>Read-only first, then three actions.</h3>
+        <p>
+          Start with <b>01</b> or <b>03</b>: rows from <code>init.mcp_servers</code>, details from
+          <code>mcp_status</code>, secrets redacted server-side. Add only
+          <b>mcp_toggle</b>, <b>mcp_reconnect</b> and auth. <b>04</b> is the shortcut once the
+          manager exists.
+        </p>
+      </article>
+      <article class="reco-card">
+        <div class="step">03 · deferred</div>
+        <h3>Persistent writes are not a form.</h3>
+        <p>
+          <b>02</b> stays a preview until the idle-session path exists: <code>claude mcp
+          add-json -</code> / <code>remove</code>, restart to apply, no direct writes while live.
+          Remove+add loses OAuth tokens; edit is deferred.
+        </p>
+      </article>
+    </div>
+    <div class="reco-foot">
+      <b>Do not</b> call <code>claude mcp list/get</code> in the UI: they health-check, time out
+      and print env/headers. <b>Do not</b> present <code>mcp_set_servers</code> as saved: it is
+      session-only. <b>Do not</b> auto-approve project servers because the workspace is trusted —
+      print mode skips the CLI prompt anyway.
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <span>Static mock · production tokens · no network · local interactions only</span>
+    <span>/mcp · 40-row snapshot · 10-row fixture · speedrun 2026-12-03</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
+  const SCOPES = [
+    { id: 'user', label: 'User', note: 'all projects' },
+    { id: 'project', label: 'Project', note: '.mcp.json' },
+    { id: 'local', label: 'Local', note: 'this machine' },
+    { id: 'plugin', label: 'Plugins', note: 'read-only' },
+    { id: 'claudeai', label: 'claude.ai', note: 'connectors' }
+  ];
+
+  const STATUS_LABEL = {
+    connected: 'connected',
+    'needs-auth': 'needs auth',
+    failed: 'failed',
+    disabled: 'disabled',
+    pending: 'pending',
+    unconfigured: 'not configured'
+  };
+
+  const STATUS_CLASS = {
+    connected: 'is-connected',
+    'needs-auth': 'is-needs-auth',
+    failed: 'is-failed',
+    disabled: 'is-disabled',
+    pending: 'is-pending',
+    unconfigured: 'is-unconfigured'
+  };
+
+  const STATUS_ORDER = ['connected', 'needs-auth', 'failed', 'pending', 'disabled', 'unconfigured'];
+
+  const SERVERS = [
+    {
+      id: 'sentry', name: 'sentry', scope: 'user', transport: 'http', status: 'needs-auth', tools: 0,
+      url: 'https://mcp.sentry.dev/mcp', source: 'User · ~/.claude.json',
+      sourcePath: 'C:/Users/dev/.claude.json', toolNames: [],
+      note: '401 from the MCP endpoint. OAuth needs a browser callback; tokens stay CLI-owned.'
+    },
+    {
+      id: 'linear', name: 'linear', scope: 'user', transport: 'sse', status: 'failed', tools: 0,
+      url: 'https://mcp.linear.app/sse', source: 'User · ~/.claude.json',
+      sourcePath: 'C:/Users/dev/.claude.json', toolNames: [],
+      error: 'ECONNREFUSED · 127.0.0.1:9', note: 'Remote unreachable. Reconnect retries the endpoint; it does not rewrite config.'
+    },
+    {
+      id: 'github', name: 'github', scope: 'project', transport: 'http', status: 'connected', tools: 14,
+      url: 'https://api.githubcopilot.com/mcp/',
+      headers: { Authorization: 'Bearer ••••••••' },
+      source: 'Project · .mcp.json', sourcePath: 'C:/work/orchard/.mcp.json',
+      toolNames: ['list_issues', 'create_issue', 'get_pull_request', 'search_code', 'list_pull_requests', 'merge_pull_request'],
+      note: 'Header token is stored by the CLI; the header value is redacted here.'
+    },
+    {
+      id: 'atlassian', name: 'atlassian', scope: 'project', transport: 'sse', status: 'pending', tools: 0,
+      url: 'https://mcp.atlassian.com/v1/sse', source: 'Project · .mcp.json',
+      sourcePath: 'C:/work/orchard/.mcp.json', toolNames: [],
+      note: 'Still connecting after 3.2s. Pending is not failed; do not offer auth yet.'
+    },
+    {
+      id: 'postgres', name: 'postgres-local', scope: 'local', transport: 'stdio', status: 'connected', tools: 9,
+      command: 'npx', args: ['-y', '@modelcontextprotocol/server-postgres', 'postgresql://localhost:5432/orchard'],
+      env: { PGPASSWORD: '••••••••' },
+      source: 'Local · ~/.claude.json', sourcePath: 'C:/Users/dev/.claude.json',
+      toolNames: ['query', 'list_tables', 'describe_table', 'insert_row', 'update_row'],
+      note: 'Runs as your user. Env values redacted; prefer ${VAR} references in config.'
+    },
+    {
+      id: 'playwright', name: 'playwright', scope: 'local', transport: 'stdio', status: 'disabled', tools: 6,
+      command: 'npx', args: ['-y', '@playwright/mcp@latest'],
+      source: 'Local · ~/.claude.json', sourcePath: 'C:/Users/dev/.claude.json',
+      toolNames: ['browser_navigate', 'browser_click', 'browser_type', 'browser_snapshot'],
+      note: 'Disabled for this project via disabledMcpServers. Tool count is cached.'
+    },
+    {
+      id: 'figma', name: 'figma', scope: 'plugin', transport: 'http', status: 'disabled', tools: 3,
+      url: 'https://mcp.figma.com/mcp', source: 'Plugin · design-tools',
+      sourcePath: 'plugin:design-tools (read-only)', toolNames: ['get_file', 'get_node', 'export_image'],
+      note: 'Plugin rows are not editable. Toggle is per project; install/remove happens in the plugin manager.'
+    },
+    {
+      id: 'notion', name: 'notion', scope: 'plugin', transport: 'http', status: 'connected', tools: 6,
+      url: 'https://mcp.notion.com/mcp', source: 'Plugin · workspace-tools',
+      sourcePath: 'plugin:workspace-tools (read-only)', toolNames: ['search', 'fetch_page', 'create_page', 'append_block'],
+      note: 'Plugin connector; name is display text, trust comes from source.'
+    },
+    {
+      id: 'seedbank', name: 'plugin:garden-tools:seedbank', scope: 'plugin', transport: 'http', status: 'unconfigured', tools: 0,
+      url: '', source: 'Plugin · garden-tools', sourcePath: 'plugin:garden-tools (read-only)', toolNames: [],
+      note: 'Empty URL — a plugin placeholder. Not a connection attempt; not a failure.'
+    },
+    {
+      id: 'garden-docs', name: 'claude.ai Garden Docs', scope: 'claudeai', transport: 'http', status: 'connected', tools: 8,
+      url: 'https://docs.example.test/mcp', source: 'claude.ai · connector',
+      sourcePath: 'claude.ai account (read-only)', toolNames: ['search_docs', 'read_page', 'list_collections', 'create_comment'],
+      note: 'claude.ai connector. Auth happens at claude.ai, not through Claude Code OAuth.'
+    }
+  ];
+
+  const cloneServers = () => SERVERS.map((server) => ({
+    ...server,
+    args: server.args ? server.args.slice() : undefined,
+    env: server.env ? { ...server.env } : undefined,
+    headers: server.headers ? { ...server.headers } : undefined,
+    toolNames: server.toolNames ? server.toolNames.slice() : []
+  }));
+
+  const scopeLabel = (scope) => (SCOPES.find((row) => row.id === scope) || { label: scope }).label;
+  const statusLabel = (status) => STATUS_LABEL[status] || status;
+  const statusClass = (status) => STATUS_CLASS[status] || 'is-disabled';
+
+  function configFor(server) {
+    if (server.transport === 'stdio') {
+      const config = { type: 'stdio', command: server.command || '', args: server.args || [] };
+      if (server.env) config.env = server.env;
+      return JSON.stringify(config, null, 2);
+    }
+    const config = { type: server.transport, url: server.url || '' };
+    if (server.headers) config.headers = server.headers;
+    return JSON.stringify(config, null, 2);
+  }
+
+  function toolList(server) {
+    if (!server.toolNames || !server.toolNames.length) {
+      const message = server.status === 'needs-auth'
+        ? 'No tools exposed until authentication completes.'
+        : server.status === 'unconfigured'
+          ? 'No endpoint configured; nothing to connect.'
+          : 'No tools reported. The server is not connected.';
+      return '<p class="tool-empty">' + esc(message) + '</p>';
+    }
+    const rows = server.toolNames.map((name) => {
+      const isWrite = /create|merge|write|delete|update|insert|post|append/i.test(name);
+      return '<li><span>' + esc(name) + '</span><span class="ann' + (isWrite ? ' is-write' : '') + '">' + (isWrite ? 'write' : 'read') + '</span></li>';
+    });
+    if (server.tools > server.toolNames.length) {
+      rows.push('<li class="more"><span>+' + (server.tools - server.toolNames.length) + ' more tools</span><span class="ann">' + server.tools + ' total</span></li>');
+    }
+    return '<ul class="tool-list">' + rows.join('') + '</ul>';
+  }
+
+  function toolsSummary(server) {
+    if (server.status === 'unconfigured') return server.transport + ' · no endpoint';
+    if (!server.tools) return server.transport + ' · no tools';
+    return server.transport + ' · ' + server.tools + ' tools' + (server.status === 'disabled' ? ' · cached' : '');
+  }
+
+  function summaryLine(server, transport, tools) {
+    const bits = [scopeLabel(server.scope), transport, tools + ' tools'];
+    if (server.status === 'unconfigured') bits[2] = 'no endpoint';
+    return bits.join(' · ');
+  }
+
+  function matchesSearch(server, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    const base = [server.name, scopeLabel(server.scope), server.transport, String(server.tools)]
+      .join(' ').toLowerCase();
+    if (base.includes(q)) return true;
+    return statusLabel(server.status).toLowerCase().split(/\s+/).some((word) => word.startsWith(q));
+  }
+
+  function countStatuses(servers) {
+    return servers.reduce((acc, server) => {
+      acc[server.status] = (acc[server.status] || 0) + 1;
+      return acc;
+    }, {});
+  }
+
+  function setPill(el, status) {
+    if (!el) return;
+    el.className = 'status-pill ' + statusClass(status);
+    el.textContent = statusLabel(status);
+  }
+
+  /* 01 · centered modal -------------------------------------------------- */
+  (() => {
+    const root = $('#m01');
+    if (!root) return;
+
+    const list = $('#list01');
+    const search = $('#search01');
+    const count = $('#count01');
+    const sub = $('#sub01');
+    const detail = $('#detail01');
+    const notice = $('#notice01');
+    const overlay = $('#overlay01');
+    const closed = $('#closed01');
+    const stageState = $('#state01');
+    const timers = new Set();
+
+    let servers = cloneServers();
+    let selected = 'github';
+    let query = '';
+    let tab = 'tools';
+
+    const current = () => servers.find((server) => server.id === selected) || servers[0];
+
+    function setState(text) {
+      stageState.textContent = text;
+    }
+
+    function setNotice(text) {
+      notice.textContent = text || '';
+    }
+
+    function matches(server, q) {
+      return matchesSearch(server, q);
+    }
+
+    function updateHeader() {
+      const counts = countStatuses(servers);
+      sub.textContent = servers.length + ' servers · ' + (counts.connected || 0) + ' connected · ' +
+        (counts['needs-auth'] || 0) + ' needs auth';
+    }
+
+    function renderList() {
+      const q = query.trim().toLowerCase();
+      let html = '';
+      let shown = 0;
+      SCOPES.forEach((scope) => {
+        const rows = servers.filter((server) => server.scope === scope.id && matches(server, q));
+        if (!rows.length) return;
+        html += '<div class="scope-head"><span>' + esc(scope.label) + '</span><span class="scope-note">' + esc(scope.note) + ' · ' + rows.length + '</span></div>';
+        rows.forEach((server) => {
+          shown += 1;
+          html += '<button type="button" class="m01-row' + (server.id === selected ? ' is-selected' : '') + '" data-id="' + server.id + '" aria-pressed="' + (server.id === selected) + '">' +
+            '<span class="dot ' + server.status + '" aria-hidden="true"></span>' +
+            '<span><span class="m01-row-name">' + esc(server.name) + '</span><span class="m01-row-meta">' + esc(toolsSummary(server)) + '</span></span>' +
+            '</button>';
+        });
+      });
+      if (!shown) {
+        html = '<div class="empty-row">No servers match “' + esc(query.trim()) + '”.</div>';
+      }
+      list.innerHTML = html;
+      count.textContent = String(shown);
+    }
+
+    function renderDetail() {
+      const server = current();
+      if (!server) return;
+      $('#d01-name').textContent = server.name;
+      $('#d01-sub').textContent = summaryLine(server, server.transport, server.tools);
+      setPill($('#d01-status'), server.status);
+      $('#d01-tools').innerHTML = toolList(server);
+      $('#d01-config').textContent = configFor(server);
+
+      const editable = ['user', 'project', 'local'].includes(server.scope);
+      $('#d01-source').textContent = server.source + ' · ' + server.sourcePath;
+      $('#d01-edit').textContent = editable
+        ? 'Editable through CLI writes only; this preview never writes config.'
+        : 'Read-only source. Edit the plugin or claude.ai connector outside Claude Code.';
+
+      const toggle = $('#d01-toggle');
+      toggle.textContent = server.status === 'disabled' ? 'enable' : 'disable';
+      toggle.disabled = server.status === 'unconfigured';
+      $('#d01-reconnect').disabled = server.status === 'disabled' || server.status === 'unconfigured';
+      $('#d01-auth').hidden = server.status !== 'needs-auth';
+
+      $$('[data-tab]', root).forEach((button) => {
+        button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+      });
+      $$('[data-panel]', root).forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== tab;
+      });
+      updateHeader();
+    }
+
+    function selectServer(id) {
+      selected = id;
+      setNotice('');
+      setState(id + ' selected · ' + statusLabel(current().status));
+      renderList();
+      renderDetail();
+    }
+
+    function renderAll() {
+      renderList();
+      renderDetail();
+    }
+
+    list.addEventListener('click', (event) => {
+      const row = event.target.closest('.m01-row');
+      if (!row) return;
+      selectServer(row.dataset.id);
+    });
+
+    search.addEventListener('input', () => {
+      query = search.value;
+      renderList();
+      setState(query.trim() ? 'filter “' + query.trim() + '” · ' + count.textContent + ' shown' : 'all scopes · ' + servers.length + ' servers');
+    });
+
+    $$('[data-tab]', root).forEach((button) => {
+      button.addEventListener('click', () => {
+        tab = button.dataset.tab;
+        renderDetail();
+      });
+    });
+
+    detail.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-act]');
+      if (!button) return;
+      const server = current();
+      if (!server) return;
+
+      if (button.dataset.act === 'toggle') {
+        if (server.status === 'disabled') {
+          server.status = server.prevStatus || 'connected';
+          setNotice('enabled locally · no request sent');
+        } else if (server.status !== 'unconfigured') {
+          server.prevStatus = server.status;
+          server.status = 'disabled';
+          setNotice('disabled locally · mcp_toggle would persist after a short flush');
+        }
+        setState(server.name + ' · ' + statusLabel(server.status));
+        renderAll();
+        return;
+      }
+
+      if (button.dataset.act === 'reconnect') {
+        if (server.status === 'disabled' || server.status === 'unconfigured') return;
+        server.status = 'pending';
+        setNotice('reconnect requested · simulated, no request sent');
+        setState(server.name + ' · reconnecting…');
+        renderAll();
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          server.status = 'connected';
+          setNotice('connected · simulated in this mock');
+          setState(server.name + ' · connected (simulated)');
+          renderAll();
+        }, 900);
+        timers.add(timer);
+        return;
+      }
+
+      if (button.dataset.act === 'auth') {
+        setNotice('OAuth would open externally · preview only, no token handled');
+        setState(server.name + ' · auth preview');
+      }
+    });
+
+    $('#close01').addEventListener('click', () => {
+      overlay.hidden = true;
+      closed.hidden = false;
+      setState('manager closed · session remains mounted');
+    });
+    $('#reopen01').addEventListener('click', () => {
+      overlay.hidden = false;
+      closed.hidden = true;
+      setState(selected + ' selected · ' + statusLabel(current().status));
+    });
+
+    function reset() {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      servers = cloneServers();
+      selected = 'github';
+      query = '';
+      tab = 'tools';
+      search.value = '';
+      overlay.hidden = false;
+      closed.hidden = true;
+      setNotice('');
+      setState('github selected · connected');
+      renderAll();
+    }
+
+    $('[data-reset="01"]').addEventListener('click', reset);
+    reset();
+  })();
+
+  /* 02 · full-screen manager --------------------------------------------- */
+  (() => {
+    const root = $('#m02');
+    if (!root) return;
+
+    const rows = $('#rows02');
+    const search = $('#search02');
+    const statusSelect = $('#status02');
+    const count = $('#count02');
+    const total = $('#total02');
+    const drawer = $('#drawer02');
+    const form = $('#form02');
+    const scrim = $('#scrim02');
+    const state = $('#state02');
+    const timers = new Set();
+
+    let servers = cloneServers();
+    let scope = 'all';
+    let statusFilter = 'all';
+    let query = '';
+    let selected = null;
+    let confirmRemove = false;
+    let notice = '';
+    let formMode = 'add';
+    let formTransport = 'stdio';
+
+    const current = () => servers.find((server) => server.id === selected) || null;
+
+    function setState(text) { state.textContent = text; }
+
+    function matches(server) {
+      if (scope !== 'all' && server.scope !== scope) return false;
+      if (statusFilter !== 'all' && server.status !== statusFilter) return false;
+      return matchesSearch(server, query);
+    }
+
+    function updateCounts() {
+      const counts = countStatuses(servers);
+      total.textContent = servers.length + ' servers';
+      const live = $('#live02');
+      const liveB = $('#live02b');
+      if (live) live.textContent = ' · ' + (counts.connected || 0) + ' connected';
+      if (liveB) liveB.textContent = '· ' + (counts['needs-auth'] || 0) + ' needs auth · ' + (counts.failed || 0) + ' failed · ' + (counts.disabled || 0) + ' disabled · ' + (counts.pending || 0) + ' pending · ' + (counts.unconfigured || 0) + ' not configured';
+      count.textContent = rows.querySelectorAll('.m02-row').length + ' shown';
+    }
+
+    function rowHtml(server) {
+      return '<button type="button" class="m02-row' + (server.id === selected ? ' is-selected' : '') + '" data-id="' + server.id + '" aria-label="' + esc(server.name) + ', ' + esc(statusLabel(server.status)) + '">' +
+        '<span class="row-name"><span class="dot ' + server.status + '" aria-hidden="true"></span><span><span class="name">' + esc(server.name) + '</span><span class="row-sub">' + esc(scopeLabel(server.scope)) + ' · ' + esc(server.transport) + ' · ' + server.tools + ' tools</span></span></span>' +
+        '<span class="col-meta">' + esc(scopeLabel(server.scope).toLowerCase()) + '</span>' +
+        '<span class="col-meta">' + esc(server.transport) + '</span>' +
+        '<span class="col-status"><span class="status-pill ' + statusClass(server.status) + '">' + esc(statusLabel(server.status)) + '</span></span>' +
+        '<span class="col-num">' + (server.status === 'unconfigured' ? '—' : server.tools) + '</span>' +
+        '</button>';
+    }
+
+    function renderRows() {
+      const q = query.trim().toLowerCase();
+      const visible = servers.filter((server) => matches(server, q));
+      if (!visible.length) {
+        const label = scope === 'managed'
+          ? 'No managed servers. Enterprise policy rows would appear here.'
+          : q
+            ? 'Nothing matches “' + esc(query.trim()) + '” in this scope.'
+            : 'No servers in this scope.';
+        rows.innerHTML = '<div class="m02-empty"><b>Empty state</b>' + label + '</div>';
+      } else {
+        rows.innerHTML = visible.map(rowHtml).join('');
+      }
+      count.textContent = visible.length + ' shown';
+      updateCounts();
+    }
+
+    function drawerHtml(server) {
+      const editable = ['user', 'project', 'local'].includes(server.scope);
+      return '<div class="drawer-sect">' +
+          '<dl>' +
+            '<div class="kv"><dt>Status</dt><dd><span class="status-pill ' + statusClass(server.status) + '">' + esc(statusLabel(server.status)) + '</span></dd></div>' +
+            '<div class="kv"><dt>Scope</dt><dd>' + esc(scopeLabel(server.scope)) + (editable ? '' : ' · read-only') + '</dd></div>' +
+            '<div class="kv"><dt>Transport</dt><dd>' + esc(server.transport) + '</dd></div>' +
+            '<div class="kv"><dt>Tools</dt><dd>' + (server.status === 'unconfigured' ? '—' : server.tools) + '</dd></div>' +
+            '<div class="kv"><dt>Source</dt><dd>' + esc(server.source) + '</dd></div>' +
+          '</dl>' +
+          (server.error ? '<div class="drawer-notice" style="color:var(--fail)">' + esc(server.error) + '</div>' : '') +
+          '<div class="drawer-actions">' +
+            '<button type="button" class="mini-btn" data-dact="toggle"' + (server.status === 'unconfigured' ? ' disabled' : '') + '>' + (server.status === 'disabled' ? 'enable' : 'disable') + '</button>' +
+            '<button type="button" class="mini-btn" data-dact="reconnect"' + (server.status === 'disabled' || server.status === 'unconfigured' ? ' disabled' : '') + '>reconnect</button>' +
+            (server.status === 'needs-auth' ? '<button type="button" class="mini-btn is-accent" data-dact="auth">authenticate</button>' : '') +
+            '<button type="button" class="mini-btn" data-dact="edit"' + (editable ? '' : ' disabled') + '>edit · preview</button>' +
+            '<button type="button" class="mini-btn is-danger" data-dact="remove"' + (editable ? '' : ' disabled') + '>remove · preview</button>' +
+          '</div>' +
+          '<div class="drawer-notice" id="dnotice02">' + esc(notice) + '</div>' +
+          (confirmRemove ? '<div class="remove-box"><h5>Remove ' + esc(server.name) + '?</h5><p><code>claude mcp remove ' + esc(server.name) + ' -s ' + esc(server.scope) + '</code> would delete OAuth tokens and client registration for remote servers. Project scope edits a committed file. This preview cannot write.</p><button type="button" class="mini-btn is-danger" disabled title="Persistent remove is not enabled in this preview">remove · disabled in preview</button> <button type="button" class="mini-btn" data-dact="keep">keep server</button></div>' : '') +
+        '</div>' +
+        '<div class="drawer-sect"><h4>Configuration · values redacted</h4><pre class="drawer-pre">' + esc(configFor(server)) + '</pre><p class="secret-note">headers/env masked before render. mcp_status leaked Authorization in 2.1.327; never surface it raw.</p></div>' +
+        '<div class="drawer-sect"><h4>Tools · ' + (server.status === 'unconfigured' ? '—' : server.tools) + '</h4>' + toolList(server) + '</div>' +
+        '<div class="drawer-sect"><h4>Source</h4><p class="source-line">' + esc(server.sourcePath) + '<span>' + (editable ? 'editable via CLI write · deferred' : 'read-only source') + '</span></p></div>';
+    }
+
+    function renderDrawer() {
+      const server = current();
+      if (!server) return;
+      $('#d02-name').textContent = server.name;
+      $('#d02-sub').textContent = summaryLine(server, server.transport, server.tools);
+      $('#d02-body').innerHTML = drawerHtml(server);
+    }
+
+    function openDrawer(id) {
+      selected = id;
+      confirmRemove = false;
+      notice = '';
+      drawer.hidden = false;
+      form.hidden = true;
+      scrim.hidden = false;
+      renderRows();
+      renderDrawer();
+      setState(id + ' · ' + statusLabel(current().status) + ' · detail open');
+    }
+
+    function closeOverlays() {
+      drawer.hidden = true;
+      form.hidden = true;
+      scrim.hidden = true;
+      selected = null;
+      confirmRemove = false;
+      renderRows();
+    }
+
+    function setScope(next) {
+      scope = next;
+      $$('.rail-btn', root).forEach((button) => {
+        const on = button.dataset.scope === scope;
+        button.classList.toggle('is-on', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      closeOverlays();
+      setState((scope === 'all' ? 'all scopes' : scopeLabel(scope).toLowerCase() + ' scope') + ' · ' + rows.querySelectorAll('.m02-row').length + ' rows');
+    }
+
+    rows.addEventListener('click', (event) => {
+      const row = event.target.closest('.m02-row');
+      if (!row) return;
+      openDrawer(row.dataset.id);
+    });
+
+    search.addEventListener('input', () => {
+      query = search.value;
+      renderRows();
+      setState(query.trim() ? 'search “' + query.trim() + '” · ' + count.textContent : 'all scopes · ' + servers.length + ' servers');
+    });
+
+    statusSelect.addEventListener('change', () => {
+      statusFilter = statusSelect.value;
+      closeOverlays();
+      renderRows();
+      setState((statusFilter === 'all' ? 'all statuses' : statusFilter) + ' · ' + count.textContent);
+    });
+
+    $$('.rail-btn', root).forEach((button) => {
+      button.addEventListener('click', () => setScope(button.dataset.scope));
+    });
+
+    $('#close02').addEventListener('click', closeOverlays);
+    scrim.addEventListener('click', closeOverlays);
+
+    $('#d02-body').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-dact]');
+      if (!button) return;
+      const server = current();
+      if (!server) return;
+      const action = button.dataset.dact;
+
+      if (action === 'toggle') {
+        if (server.status === 'disabled') {
+          server.status = server.prevStatus || 'connected';
+          notice = 'enabled locally · no request sent';
+        } else if (server.status !== 'unconfigured') {
+          server.prevStatus = server.status;
+          server.status = 'disabled';
+          notice = 'disabled locally · mcp_toggle would flush to disabledMcpServers';
+        }
+        setState(server.name + ' · ' + statusLabel(server.status));
+        renderRows();
+        renderDrawer();
+        return;
+      }
+
+      if (action === 'reconnect') {
+        if (server.status === 'disabled' || server.status === 'unconfigured') return;
+        server.status = 'pending';
+        notice = 'reconnect simulated · no request sent';
+        setState(server.name + ' · reconnecting…');
+        renderRows();
+        renderDrawer();
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          server.status = 'connected';
+          notice = 'connected · simulated in this mock';
+          setState(server.name + ' · connected (simulated)');
+          renderRows();
+          if (selected === server.id) renderDrawer();
+        }, 900);
+        timers.add(timer);
+        return;
+      }
+
+      if (action === 'auth') {
+        notice = 'OAuth would open externally · preview only';
+        renderDrawer();
+        return;
+      }
+
+      if (action === 'edit') {
+        openForm(server);
+        return;
+      }
+
+      if (action === 'remove') {
+        confirmRemove = true;
+        renderDrawer();
+        return;
+      }
+
+      if (action === 'keep') {
+        confirmRemove = false;
+        renderDrawer();
+      }
+    });
+
+    function updateScopeWarning() {
+      $('#f02-scope-warning').hidden = $('#f02-scope').value !== 'project';
+    }
+
+    function updateFormPreview() {
+      const name = $('#f02-name').value.trim() || 'server-name';
+      const transport = formTransport;
+      let config;
+      if (transport === 'stdio') {
+        config = {
+          type: 'stdio',
+          command: $('#f02-command').value.trim() || 'npx',
+          args: ($('#f02-args').value.trim() || '-y server').split(/\s+/),
+          env: { PGPASSWORD: '••••••••' }
+        };
+      } else {
+        config = {
+          type: transport,
+          url: $('#f02-url').value.trim() || 'https://mcp.example.dev/mcp',
+          headers: { Authorization: 'Bearer ••••••••' }
+        };
+      }
+      $('#form02-preview').textContent = JSON.stringify({ [name]: config }, null, 2);
+    }
+
+    function setFormTransport(next) {
+      formTransport = next;
+      $$('[data-ft]', $('#f02-transport')).forEach((button) => {
+        const on = button.dataset.ft === formTransport;
+        button.classList.toggle('is-on', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      $$('[data-fields]', form).forEach((group) => {
+        const expected = formTransport === 'stdio' ? 'stdio' : 'http';
+        group.hidden = group.dataset.fields !== expected;
+      });
+      updateFormPreview();
+    }
+
+    function openForm(server) {
+      formMode = server ? 'edit' : 'add';
+      $('#form02-title').textContent = server ? 'Edit ' + server.name : 'Add server';
+      $('#f02-name').value = server ? server.name : '';
+      $('#f02-command').value = server && server.command ? server.command : 'npx';
+      $('#f02-args').value = server && server.args ? server.args.join(' ') : '-y @modelcontextprotocol/server-postgres postgresql://localhost:5432/orchard';
+      $('#f02-url').value = server && server.url ? server.url : 'https://mcp.example.dev/mcp';
+      $('#f02-scope').value = server && ['user', 'project', 'local'].includes(server.scope) ? server.scope : 'local';
+      setFormTransport(server && server.transport ? server.transport : 'stdio');
+      updateScopeWarning();
+      updateFormPreview();
+      drawer.hidden = true;
+      form.hidden = false;
+      scrim.hidden = false;
+      setState((formMode === 'edit' ? 'edit' : 'add') + ' form · preview only · save disabled');
+    }
+
+    $('#add02').addEventListener('click', () => openForm(null));
+    $('#closeForm02').addEventListener('click', closeOverlays);
+    $('#cancelForm02').addEventListener('click', closeOverlays);
+
+    $$('[data-ft]', $('#f02-transport')).forEach((button) => {
+      button.addEventListener('click', () => setFormTransport(button.dataset.ft));
+    });
+
+    $('#f02-scope').addEventListener('change', updateScopeWarning);
+    ['f02-name', 'f02-command', 'f02-args', 'f02-url'].forEach((id) => {
+      $('#' + id).addEventListener('input', updateFormPreview);
+    });
+
+    function reset() {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      servers = cloneServers();
+      scope = 'all';
+      statusFilter = 'all';
+      query = '';
+      selected = null;
+      confirmRemove = false;
+      notice = '';
+      search.value = '';
+      statusSelect.value = 'all';
+      $('#f02-name').value = '';
+      $$('.rail-btn', root).forEach((button) => {
+        const on = button.dataset.scope === 'all';
+        button.classList.toggle('is-on', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      drawer.hidden = true;
+      form.hidden = true;
+      scrim.hidden = true;
+      renderRows();
+      setState('all scopes · ' + servers.length + ' servers');
+    }
+
+    $('[data-reset="02"]').addEventListener('click', reset);
+    reset();
+  })();
+
+  /* 03 · right-side sheet ------------------------------------------------ */
+  (() => {
+    const root = $('#app03');
+    if (!root) return;
+
+    const sheet = $('#sheet03');
+    const list = $('#list03');
+    const state = $('#state03');
+    const notice = $('#notice03');
+    const timers = new Set();
+
+    let servers = cloneServers();
+    let expanded = new Set();
+    let open = true;
+
+    const setState = (text) => { state.textContent = text; };
+    const setNotice = (text) => { notice.textContent = text || ''; };
+
+    function counts() {
+      const c = countStatuses(servers);
+      return (c.connected || 0) + ' connected · ' + (c['needs-auth'] || 0) + ' needs auth · ' +
+        (c.failed || 0) + ' failed · ' + (c.disabled || 0) + ' disabled · ' + (c.pending || 0) + ' pending · ' +
+        (c.unconfigured || 0) + ' not configured';
+    }
+
+    function updateHeader() {
+      $('#sheetSub03').textContent = servers.length + ' servers · ' + counts();
+      $('#mcpBtn03').textContent = 'MCP · ' + servers.length;
+    }
+
+    function render() {
+      list.innerHTML = servers.map((server) => {
+        const isOpen = expanded.has(server.id);
+        const detail = server.status === 'unconfigured'
+          ? 'No URL configured. Plugin placeholder; no connection attempted.'
+          : server.error
+            ? '<span class="err">' + esc(server.error) + '</span><br>' + esc(server.url || server.command || '')
+            : esc(configFor(server)).replace(/\n/g, '<br>');
+        return '<article class="srv-card" data-id="' + server.id + '">' +
+          '<div class="srv-top"><span class="dot ' + server.status + '" aria-hidden="true"></span><span class="srv-name">' + esc(server.name) + '</span><span class="scope-tag">' + esc(scopeLabel(server.scope)) + '</span><span class="status-pill ' + statusClass(server.status) + '">' + esc(statusLabel(server.status)) + '</span></div>' +
+          '<div class="srv-meta">' + esc(toolsSummary(server)) + '</div>' +
+          '<div class="srv-actions">' +
+            '<button type="button" class="mini-btn" data-sact="toggle"' + (server.status === 'unconfigured' ? ' disabled' : '') + '>' + (server.status === 'disabled' ? 'enable' : 'disable') + '</button>' +
+            '<button type="button" class="mini-btn" data-sact="reconnect"' + (server.status === 'disabled' || server.status === 'unconfigured' ? ' disabled' : '') + '>reconnect</button>' +
+            (server.status === 'needs-auth' ? '<button type="button" class="mini-btn is-accent" data-sact="auth">authenticate</button>' : '') +
+            '<button type="button" class="mini-btn" data-sact="expand" aria-expanded="' + isOpen + '">details</button>' +
+          '</div>' +
+          '<div class="srv-detail" data-detail="' + server.id + '"' + (isOpen ? '' : ' hidden') + '>' + detail + (server.status === 'unconfigured' ? '' : '<br><span class="secret">secrets redacted</span>') + '</div>' +
+          '</article>';
+      }).join('');
+      updateHeader();
+    }
+
+    function find(id) { return servers.find((server) => server.id === id); }
+
+    list.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-sact]');
+      if (!button) return;
+      const card = button.closest('.srv-card');
+      const server = find(card.dataset.id);
+      if (!server) return;
+
+      if (button.dataset.sact === 'expand') {
+        const detail = card.querySelector('.srv-detail');
+        const next = detail.hidden;
+        detail.hidden = !next;
+        button.setAttribute('aria-expanded', String(next));
+        if (next) expanded.add(server.id); else expanded.delete(server.id);
+        return;
+      }
+
+      if (button.dataset.sact === 'toggle') {
+        if (server.status === 'disabled') {
+          server.status = server.prevStatus || 'connected';
+          setNotice('enabled locally · no request sent');
+        } else if (server.status !== 'unconfigured') {
+          server.prevStatus = server.status;
+          server.status = 'disabled';
+          setNotice('disabled locally · mcp_toggle would persist after a short flush');
+        }
+        render();
+        setState('sheet open · ' + counts());
+        return;
+      }
+
+      if (button.dataset.sact === 'reconnect') {
+        if (server.status === 'disabled' || server.status === 'unconfigured') return;
+        server.status = 'pending';
+        setNotice('reconnect simulated · no request sent');
+        setState(server.name + ' · reconnecting…');
+        render();
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          server.status = 'connected';
+          setNotice('connected · simulated in this mock');
+          setState('sheet open · ' + counts());
+          render();
+        }, 900);
+        timers.add(timer);
+        return;
+      }
+
+      if (button.dataset.sact === 'auth') {
+        setNotice('OAuth would open externally · preview only');
+        setState(server.name + ' · auth preview');
+      }
+    });
+
+    function closeSheet() {
+      open = false;
+      sheet.hidden = true;
+      $('#mcpBtn03').setAttribute('aria-expanded', 'false');
+      setState('sheet closed · transcript untouched');
+    }
+
+    function openSheet() {
+      open = true;
+      sheet.hidden = false;
+      $('#mcpBtn03').setAttribute('aria-expanded', 'true');
+      setState('sheet open · ' + counts());
+    }
+
+    $('#close03').addEventListener('click', closeSheet);
+    $('#mcpBtn03').addEventListener('click', () => { if (open) closeSheet(); else openSheet(); });
+
+    function reset() {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      servers = cloneServers();
+      expanded = new Set();
+      open = true;
+      sheet.hidden = false;
+      $('#mcpBtn03').setAttribute('aria-expanded', 'true');
+      setNotice('');
+      render();
+      setState('sheet open · 10 servers · 4 connected');
+    }
+
+    $('[data-reset="03"]').addEventListener('click', reset);
+    reset();
+  })();
+
+  /* 04 · command palette ------------------------------------------------- */
+  (() => {
+    const layer = $('#paletteLayer04');
+    if (!layer) return;
+
+    const list = $('#list04');
+    const search = $('#search04');
+    const state = $('#state04');
+    const note = $('#note04');
+    const count = $('#count04');
+    const failCount = $('#fail04');
+    const timers = new Set();
+
+    let servers = cloneServers();
+    let query = '';
+    let active = 0;
+    let open = true;
+
+    const setState = (text) => { state.textContent = text; };
+    const setNote = (text) => { note.textContent = text; };
+
+    function filtered() {
+      const q = query.trim().toLowerCase();
+      if (!q) return servers;
+      return servers.filter((server) => matchesSearch(server, q));
+    }
+
+    function updateCounts() {
+      const c = countStatuses(servers);
+      count.textContent = String(c.connected || 0);
+      failCount.textContent = String(c['needs-auth'] || 0);
+    }
+
+    function render() {
+      const rows = filtered();
+      if (active >= rows.length) active = Math.max(0, rows.length - 1);
+      if (!rows.length) {
+        list.innerHTML = '<div class="empty-row">No servers match “' + esc(query.trim()) + '”.</div>';
+      } else {
+        list.innerHTML = rows.map((server, index) => {
+          const isActive = index === active;
+          return '<div class="palette-item' + (isActive ? ' is-active' : '') + '" data-id="' + server.id + '">' +
+            '<div class="palette-main">' +
+              '<div class="palette-name"><span class="dot ' + server.status + '" aria-hidden="true"></span><span class="name">' + esc(server.name) + '</span><span class="status-pill ' + statusClass(server.status) + '">' + esc(statusLabel(server.status)) + '</span></div>' +
+              '<div class="palette-sub">' + esc(scopeLabel(server.scope)) + ' · ' + esc(toolsSummary(server)) + '</div>' +
+            '</div>' +
+            '<div class="palette-actions">' +
+              '<button type="button" class="mini-btn" data-pact="toggle"' + (server.status === 'unconfigured' ? ' disabled' : '') + '>' + (server.status === 'disabled' ? 'enable' : 'disable') + '</button>' +
+              '<button type="button" class="mini-btn" data-pact="reconnect"' + (server.status === 'disabled' || server.status === 'unconfigured' ? ' disabled' : '') + '>reconnect</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+      updateCounts();
+    }
+
+    function find(id) { return servers.find((server) => server.id === id); }
+
+    function openPalette() {
+      open = true;
+      layer.hidden = false;
+      $('#closed04').hidden = true;
+      $('#open04').setAttribute('aria-expanded', 'true');
+      setState(query.trim() ? 'palette open · filter “' + query.trim() + '”' : 'palette open · ' + servers.length + ' servers');
+      render();
+      search.focus({ preventScroll: true });
+    }
+
+    function closePalette() {
+      open = false;
+      layer.hidden = true;
+      $('#closed04').hidden = false;
+      $('#open04').setAttribute('aria-expanded', 'false');
+      setState('palette closed · 0 requests');
+    }
+
+    list.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-pact]');
+      if (!button) return;
+      const item = button.closest('.palette-item');
+      const server = find(item.dataset.id);
+      if (!server) return;
+
+      if (button.dataset.pact === 'toggle') {
+        if (server.status === 'disabled') {
+          server.status = server.prevStatus || 'connected';
+          setNote('enabled locally · no request sent');
+        } else if (server.status !== 'unconfigured') {
+          server.prevStatus = server.status;
+          server.status = 'disabled';
+          setNote('disabled locally · mcp_toggle would persist after a flush');
+        }
+        render();
+        setState('palette open · ' + filtered().length + ' rows');
+        return;
+      }
+
+      if (button.dataset.pact === 'reconnect') {
+        if (server.status === 'disabled' || server.status === 'unconfigured') return;
+        server.status = 'pending';
+        setNote('reconnect simulated · no request sent');
+        render();
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          server.status = 'connected';
+          setNote('connected · simulated in this mock');
+          render();
+        }, 900);
+        timers.add(timer);
+      }
+    });
+
+    search.addEventListener('input', () => {
+      query = search.value;
+      active = 0;
+      render();
+      setState(query.trim() ? 'palette open · filter “' + query.trim() + '”' : 'palette open · ' + servers.length + ' servers');
+    });
+
+    search.addEventListener('keydown', (event) => {
+      const rows = filtered();
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        active = rows.length ? (active + 1) % rows.length : 0;
+        render();
+        const selectedRow = list.querySelector('.is-active');
+        if (selectedRow) selectedRow.scrollIntoView({ block: 'nearest' });
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        active = rows.length ? (active - 1 + rows.length) % rows.length : 0;
+        render();
+        const selectedRow = list.querySelector('.is-active');
+        if (selectedRow) selectedRow.scrollIntoView({ block: 'nearest' });
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const row = rows[active];
+        if (!row) return;
+        const button = list.querySelector('.palette-item[data-id="' + row.id + '"] [data-pact="toggle"]');
+        if (button && !button.disabled) button.click();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+        $('#open04').focus({ preventScroll: true });
+      }
+    });
+
+    layer.addEventListener('click', (event) => {
+      if (event.target === layer) closePalette();
+    });
+
+    $('#open04').addEventListener('click', () => { if (open) closePalette(); else openPalette(); });
+    $('#manage04').addEventListener('click', () => {
+      closePalette();
+    });
+
+    function reset() {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      servers = cloneServers();
+      query = '';
+      active = 0;
+      formReset();
+      open = true;
+      layer.hidden = false;
+      $('#closed04').hidden = true;
+      $('#open04').setAttribute('aria-expanded', 'true');
+      search.value = '';
+      setNote('local preview · no request sent');
+      render();
+      setState('palette open · 10 servers');
+    }
+
+    function formReset() {
+      // Reset only palette-owned state; the search value is cleared by reset().
+      list.innerHTML = '';
+    }
+
+    $('[data-reset="04"]').addEventListener('click', reset);
+    reset();
+  })();
+
+  /* 05 · project consent ------------------------------------------------- */
+  (() => {
+    const main = $('#consentMain05');
+    if (!main) return;
+
+    const checks = $$('[data-consent]', main);
+    const count = $('#consentCount05');
+    const footCount = $('#consentFootCount05');
+    const approve = $('#approve05');
+    const selectAll = $('#selectAll05');
+    const result = $('#consentResult05');
+    const resultTitle = $('#result05-title');
+    const resultText = $('#result05-text');
+    const resultList = $('#result05-list');
+    const state = $('#state05');
+
+    const setState = (text) => { state.textContent = text; };
+    const selected = () => checks.filter((check) => check.checked).map((check) => check.dataset.consent);
+
+    function update() {
+      const chosen = selected();
+      const n = chosen.length;
+      count.textContent = n + ' of 3 approved';
+      footCount.textContent = n + ' of 3 approved';
+      approve.disabled = n === 0;
+      approve.textContent = 'start with ' + n + ' approved';
+      selectAll.textContent = n === 3 ? 'clear all' : 'select all';
+      setState('project consent · 3 servers · ' + n + ' approved');
+    }
+
+    checks.forEach((check) => check.addEventListener('change', update));
+
+    selectAll.addEventListener('click', () => {
+      const turnOn = checks.some((check) => !check.checked);
+      checks.forEach((check) => { check.checked = turnOn; });
+      update();
+    });
+
+    function showResult(title, text, list) {
+      main.hidden = true;
+      result.hidden = false;
+      resultTitle.textContent = title;
+      resultText.innerHTML = text;
+      resultList.innerHTML = list.map((item) => '<li>' + esc(item) + '</li>').join('');
+      setState('preview result · nothing started');
+    }
+
+    $('#without05').addEventListener('click', () => {
+      showResult(
+        'Project servers skipped',
+        'A real session would start with <code>--strict-mcp-config</code> in phase 1. That also skips user and local config-file servers; plugin and claude.ai availability changes. Nothing was spawned here.',
+        ['0 project servers approved', 'all config-file servers off (phase 1)', 're-prompt when .mcp.json changes']
+      );
+    });
+
+    approve.addEventListener('click', () => {
+      const chosen = selected();
+      showResult(
+        'Session would start with ' + chosen.length + ' project servers',
+        'A later phase would merge only these approved entries into a temporary <code>--mcp-config</code> and keep <code>--strict-mcp-config</code>. No process started; no config written.',
+        chosen.map((id) => id + ' · approved for this project')
+      );
+    });
+
+    $('#cancel05').addEventListener('click', () => {
+      showResult(
+        'Cancelled',
+        'No session started. The project stays unapproved until you choose again. This is the safe default.',
+        ['0 processes spawned', 'approval not stored', 'sheet reopens on next attempt']
+      );
+    });
+
+    function back() {
+      result.hidden = true;
+      main.hidden = false;
+      update();
+    }
+
+    $('#back05').addEventListener('click', back);
+
+    function reset() {
+      checks.forEach((check) => { check.checked = false; });
+      result.hidden = true;
+      main.hidden = false;
+      update();
+    }
+
+    $('[data-reset="05"]').addEventListener('click', reset);
+    reset();
+  })();
+})();
+</script>
+</body>
+</html>

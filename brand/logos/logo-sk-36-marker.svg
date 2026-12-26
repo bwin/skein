@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: ink sk on paper with a yellow highlighter stroke behind it">
+  <rect width="64" height="64" rx="14.5" fill="#F4EFE6"/>
+  <path d="M7.5 32 L59 28.2 L57 53.2 L5.5 57 Z" fill="#FFD426" stroke="#FFD426" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M23.56 27.22 A6.3 4.73 0 1 0 15.76 34.35 L22.21 36.8 A6.9 5.18 0 1 1 13.66 44.61 M38.2 15.4 V46.6 M50.2 25.4 L38.2 37.27 M43.24 32.29 L50.8 46.6" fill="none" stroke="#17181D" stroke-width="7.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

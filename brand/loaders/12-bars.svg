@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: four rising bars">
+  <style>
+    .p12-b { transform-box: fill-box; transform-origin: 50% 100%; animation: l12-rise 1.2s ease-in-out infinite; animation-duration: calc(1.2s * var(--dur-mult, 1)); }
+    .p12-b2 { animation-delay: calc(-.15s * var(--dur-mult, 1)); }
+    .p12-b3 { animation-delay: calc(-.30s * var(--dur-mult, 1)); }
+    .p12-b4 { animation-delay: calc(-.45s * var(--dur-mult, 1)); }
+    @keyframes l12-rise {
+      0%, 100% { transform: scaleY(.55); }
+      45% { transform: scaleY(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p12-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <rect class="p12-b" x="4.4" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+  <rect class="p12-b p12-b2" x="11" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+  <rect class="p12-b p12-b3" x="17.6" y="8" width="3.4" height="16" rx="1.7" fill="#73b7ff"/>
+  <rect class="p12-b p12-b4" x="24.2" y="8" width="3.4" height="16" rx="1.7" fill="#8c9bac"/>
+</svg>

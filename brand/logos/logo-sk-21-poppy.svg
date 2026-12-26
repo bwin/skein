@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: rounded sk counterchanged across a red and cream tile">
+  <defs><clipPath id="t"><rect width="64" height="64" rx="14.5"/></clipPath><clipPath id="c"><rect x="33.82" width="64" height="64"/></clipPath></defs>
+  <g clip-path="url(#t)">
+    <rect width="64" height="64" fill="#EE432B"/>
+    <g transform="translate(1.42 3.2) scale(0.9)">
+      <path d="M26.17 27.01 A7.2 6 0 1 0 18.97 36.56 L22.76 37.25 A7.8 6.5 0 1 1 14.95 47.6" fill="none" stroke="#FFF3E4" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M43 14.1 V49.9 M54.15 25.3 L44.55 37.6 L54.75 49.9" fill="none" stroke="#FFF3E4" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g clip-path="url(#c)">
+      <rect width="64" height="64" fill="#FFF3E4"/>
+      <g transform="translate(1.42 3.2) scale(0.9)">
+        <path d="M26.17 27.01 A7.2 6 0 1 0 18.97 36.56 L22.76 37.25 A7.8 6.5 0 1 1 14.95 47.6" fill="none" stroke="#EE432B" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M43 14.1 V49.9 M54.15 25.3 L44.55 37.6 L54.75 49.9" fill="none" stroke="#EE432B" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+  </g>
+</svg>

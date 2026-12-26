@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "permissions": {
+      "command": "node",
+      "args": [
+        "scripts/permission-server.mjs"
+      ],
+      "env": {
+        "PERMISSION_DENY_FIRST": "1",
+        "PERMISSION_LOG": "fixtures/permission-denyfirst.log"
+      }
+    }
+  }
+}

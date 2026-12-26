@@ -1,0 +1,2234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein speedrun study: seven ways to group consecutive tool calls into one expandable parent, with failures and permission denials kept visible.">
+<title>Skein — grouping consecutive tool calls</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* belongs at page level. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Page-level aliases. The dark app palette is re-declared on .s-shell. */
+    --bg: var(--chrome-paper);
+    --bg-raised: var(--chrome-paper-raised);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-deep);
+    --line: var(--chrome-rule);
+    --line-strong: var(--chrome-rule-strong);
+    --line-soft: var(--chrome-rule-soft);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+    --queued: var(--chrome-faint);
+    --mono:"Berkeley Mono","Iosevka",ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  * { box-sizing:border-box; scrollbar-color:#c7beae transparent; }
+  html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+  body {
+    margin:0;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color:var(--chrome-ink);
+    font-family:var(--sans);
+    font-size:13px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before {
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size:72px 72px;
+    mask-image:linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background:#cfe0ec; color:#13202a; }
+  ::-webkit-scrollbar { width:9px; height:9px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb {
+    background:#c7beae;
+    border:3px solid transparent;
+    background-clip:padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background:#b3a996;
+    border:3px solid transparent;
+    background-clip:padding-box;
+  }
+  [hidden] { display:none !important; }
+  a { color:var(--chrome-accent); }
+  button, select, textarea { font:inherit; }
+  button { color:inherit; -webkit-tap-highlight-color:transparent; }
+
+  .sr-only {
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+  }
+
+  .page { position:relative; z-index:1; max-width:1280px; margin:0 auto; padding:38px 32px 78px; }
+
+  /* Intro ------------------------------------------------------------------ */
+  .kicker {
+    display:flex; align-items:center; gap:8px;
+    font:500 9px/1 var(--mono); letter-spacing:.17em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  .kicker::before {
+    content:""; flex:none; width:6px; height:6px; border-radius:1px;
+    background:var(--accent); box-shadow:0 0 8px rgba(115,183,255,.48);
+  }
+  .intro-grid {
+    display:grid; grid-template-columns:minmax(0,1fr) 372px;
+    gap:42px; align-items:end; margin-top:10px;
+  }
+  h1 {
+    margin:0; max-width:780px;
+    font-size:34px; line-height:1.06; letter-spacing:-.03em;
+    font-weight:620; color:#f1f7ff;
+  }
+  .lede {
+    margin:12px 0 0; max-width:750px;
+    color:var(--muted); font-size:13.5px; line-height:1.65;
+  }
+  .lede b { color:var(--text-2); font-weight:560; }
+  .links { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .link {
+    display:inline-flex; align-items:center; gap:6px;
+    min-height:24px; padding:0 9px;
+    border:1px solid #24313e; border-radius:2px;
+    background:#0c1117; color:#a9c9e8;
+    font:8.5px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+  }
+  .link:hover { border-color:#3c5369; background:#111a23; color:#d7ebff; }
+  .link:focus-visible { outline:1px solid var(--accent); outline-offset:1px; }
+  .link span { color:var(--faint); }
+
+  .rule-card {
+    border:1px solid var(--line); border-radius:3px;
+    background:linear-gradient(180deg,#0c1117,#0a0f14);
+    padding:11px 12px 10px;
+  }
+  .rule-label {
+    font:8.5px/1 var(--mono); letter-spacing:.14em;
+    text-transform:uppercase; color:var(--accent);
+  }
+  .rule-card p {
+    margin:8px 0 0; color:#a7b8c9; font-size:11.5px; line-height:1.6;
+  }
+  .rule-card b { color:var(--text); font-weight:560; }
+  .rule-foot {
+    margin-top:9px; padding-top:8px; border-top:1px solid #19222b;
+    color:var(--faint); font:8.5px/1.45 var(--mono);
+  }
+
+  .scenario {
+    display:grid; grid-template-columns:108px minmax(0,1fr);
+    gap:12px; align-items:start;
+    margin-top:20px; padding:9px 11px;
+    border:1px solid var(--line); border-radius:3px; background:#0a0f14;
+  }
+  .scenario-label {
+    padding-top:2px; color:#536474;
+    font:8px/1.4 var(--mono); letter-spacing:.13em; text-transform:uppercase;
+  }
+  .scenario-flow {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:6px 12px; margin:0; padding:0; list-style:none;
+  }
+  .scenario-flow li {
+    display:flex; align-items:center; gap:6px; min-height:20px;
+    color:#8798a9; font:9px/1.45 var(--mono);
+  }
+  .scenario-flow .chip {
+    display:inline-flex; align-items:center; height:17px; padding:0 5px;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#0c1218; color:#9fb4c8;
+    font:7.5px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .scenario-flow .break .chip {
+    border-color:#3d3526; background:#18140d; color:var(--run);
+  }
+  .scenario-flow em { color:var(--fail); font-style:normal; }
+  .scenario-flow .sep { color:#33414e; }
+
+  .study-nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  .study-nav a {
+    display:inline-flex; align-items:center; height:21px; padding:0 7px;
+    border:1px solid #1f2a35; border-radius:2px;
+    background:#0a0e13; color:#778b9e;
+    font:7.5px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+  }
+  .study-nav a:hover { border-color:#344555; color:#c2d6e8; }
+  .study-nav a:focus-visible { outline:1px solid var(--accent); outline-offset:1px; }
+
+  /* Study sections --------------------------------------------------------- */
+  .study { margin-top:34px; scroll-margin-top:18px; }
+  .study-head {
+    padding-bottom:10px; margin-bottom:10px;
+    border-bottom:1px solid #151d26;
+  }
+  .study-top { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:4px; }
+  .study-num {
+    display:inline-flex; align-items:center; height:18px; padding:0 6px;
+    border:1px solid #2b4053; border-radius:2px;
+    background:#0d151d; color:var(--accent);
+    font:8px/1 var(--mono); letter-spacing:.11em; text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .study-tag {
+    display:inline-flex; align-items:center; height:18px; padding:0 6px;
+    border:1px solid #24303c; border-radius:2px;
+    background:#0b1015; color:#6f8295;
+    font:7.5px/1 var(--mono); letter-spacing:.09em; text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .study-head h2 {
+    margin:0; font-size:18px; line-height:1.25;
+    letter-spacing:-.01em; font-weight:590; color:#e4eef8;
+  }
+  .study-what {
+    margin:4px 0 0; max-width:840px;
+    color:var(--muted); font-size:12px; line-height:1.55;
+  }
+  .study-note {
+    margin:3px 0 0; color:#5f7182;
+    font:8.5px/1.5 var(--mono); letter-spacing:.015em;
+  }
+  .study-note b { color:#8498ab; font-weight:400; }
+
+  .stage {
+    border:1px solid var(--line); border-radius:3px;
+    background:#06090c; overflow:hidden;
+  }
+  .stage-bar {
+    display:flex; align-items:center; gap:7px;
+    height:26px; padding:0 10px;
+    border-bottom:1px solid #151d26; background:#0a0e13;
+    font:8px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase;
+    color:#4f6072; white-space:nowrap; overflow:hidden;
+  }
+  .stage-bar .dot {
+    flex:none; width:4px; height:4px; border-radius:50%;
+    background:var(--done); box-shadow:0 0 6px rgba(89,201,139,.55);
+  }
+  .stage-bar b { color:#7f93a6; font-weight:400; letter-spacing:.04em; }
+  .stage-right { display:flex; align-items:center; gap:8px; margin-left:auto; min-width:0; }
+  .stage-right span { overflow:hidden; text-overflow:ellipsis; }
+  .stage-body { padding:10px; }
+  .stage-body > .s-shell { margin:0 auto; }
+
+  /* Session shell ---------------------------------------------------------- */
+  .s-shell {
+    position:relative;
+    height:610px; min-width:0;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    border:1px solid #26313d; border-radius:2px;
+    background:var(--bg);
+  }
+  .s-head {
+    flex:none; display:flex; flex-wrap:wrap; align-items:flex-end;
+    justify-content:space-between; gap:8px 14px;
+    padding:9px 13px 8px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#0c1117,#090d12);
+  }
+  .s-head-main { flex:1 1 320px; min-width:0; }
+  .s-kicker {
+    display:flex; flex-wrap:wrap; align-items:center; gap:7px;
+    min-width:0; margin-bottom:3px;
+  }
+  .s-status {
+    display:inline-flex; align-items:center; height:16px; padding:0 5px;
+    border:1px solid #264434; border-radius:2px;
+    background:#0d1a14; color:var(--done);
+    font:7px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .s-provider, .s-id {
+    color:var(--faint); font:7.5px/1.3 var(--mono);
+    letter-spacing:.055em; white-space:nowrap;
+  }
+  .s-id { color:#5c6d7e; }
+  .s-title {
+    margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-size:15px; line-height:1.25; font-weight:560; color:#edf5ff;
+  }
+  .s-sub {
+    display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;
+    min-width:0; margin-top:2px;
+    color:var(--faint); font:8px/1.35 var(--mono); white-space:nowrap;
+  }
+  .s-cwd {
+    min-width:0; max-width:100%; overflow:hidden;
+    text-overflow:ellipsis; color:#71869b;
+  }
+  .s-dot { color:#394554; }
+  .s-stats {
+    flex:0 1 auto; display:flex; flex-wrap:wrap; align-items:center;
+    gap:7px 11px;
+  }
+  .s-stat { display:flex; flex-direction:column; gap:1px; min-width:34px; }
+  .s-stat-label {
+    color:var(--faint); font:6.5px/1 var(--mono);
+    letter-spacing:.12em; text-transform:uppercase;
+  }
+  .s-stat-value {
+    color:#d2e1f0; font:9px/1.2 var(--mono);
+    font-variant-numeric:tabular-nums;
+  }
+  .s-ring { position:relative; flex:none; width:31px; height:31px; display:grid; place-items:center; }
+  .s-ring svg { display:block; }
+  .s-ring span {
+    position:absolute; color:#b9cde0;
+    font:6px/1 var(--mono); font-variant-numeric:tabular-nums;
+  }
+  .s-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    height:20px; padding:0 7px;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#0d141b; color:#9fb1c2;
+    font:7.5px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+    white-space:nowrap; cursor:pointer;
+  }
+  .s-btn:hover:not(:disabled) { border-color:#425568; background:#121b24; color:#d9e8f6; }
+  .s-btn:focus-visible { outline:1px solid var(--accent); outline-offset:1px; }
+  .s-btn:disabled { opacity:.34; cursor:default; }
+  .s-btn.is-danger { border-color:#5b2b2f; background:#1d1113; color:#ff9b9b; }
+  .s-btn.is-primary {
+    min-width:48px; border-color:#a9d4ff; background:#a9d4ff;
+    color:#07121e; font-weight:700;
+  }
+  .s-btn.is-primary:hover:not(:disabled) { border-color:#c4e3ff; background:#c4e3ff; }
+
+  .s-transcript-pane {
+    flex:1 1 auto; min-height:0; min-width:0;
+    display:flex; align-items:stretch;
+    background:var(--bg);
+  }
+  .s-scroll {
+    flex:1 1 auto; min-width:0; min-height:0;
+    overflow-y:auto; overscroll-behavior:contain;
+    outline:none;
+  }
+  .s-scroll:focus-visible { outline:1px solid #3b5d7d; outline-offset:-3px; }
+  .s-transcript { max-width:920px; margin:0 auto; padding:14px 22px 44px; min-width:0; }
+
+  .s-minimap {
+    flex:0 0 58px; width:58px; min-height:0;
+    display:flex; flex-direction:column;
+    padding:8px 6px 7px 2px;
+  }
+  .s-mm-track {
+    position:relative; flex:1 1 auto; min-height:0; width:100%;
+    border:1px solid #24313d; border-radius:2px;
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.022), transparent 22%),
+      #0a0f14;
+    box-shadow:inset 0 0 18px rgba(0,0,0,.34);
+    overflow:hidden; cursor:pointer; touch-action:none;
+    user-select:none; outline:none;
+  }
+  .s-mm-track:hover { border-color:#314150; }
+  .s-mm-track:focus-visible { outline:1px solid #3b5d7d; outline-offset:-2px; }
+  .s-mm-surface { position:absolute; inset:5px 4px; overflow:hidden; pointer-events:none; }
+  .s-mm-page { position:absolute; inset:0; }
+  .s-mm-block { position:absolute; min-height:2px; border-radius:2px; }
+  .s-mm-block.is-user { left:24%; width:76%; background:rgba(115,183,255,.30); }
+  .s-mm-block.is-assistant { left:0; width:92%; background:rgba(229,168,75,.27); }
+  .s-mm-band {
+    position:absolute; left:3px; right:3px; min-height:1.5px;
+    border-radius:1px; background:#8b9bb0;
+    box-shadow:inset 2px 0 0 var(--done);
+  }
+  .s-mm-band.is-file { background:#6fa8ff; }
+  .s-mm-band.is-search { background:#4fc3c8; }
+  .s-mm-band.is-shell { background:var(--run); }
+  .s-mm-band.is-edit { background:var(--async); }
+  .s-mm-band.is-other { background:#8b9bb0; }
+  .s-mm-band.status-failed { box-shadow:inset 2px 0 0 var(--fail); }
+  .s-mm-band.status-denied { box-shadow:inset 2px 0 0 var(--fail); }
+  .s-mm-overlay {
+    position:absolute; left:0; right:0; top:0; height:24px;
+    border:1px solid var(--accent); border-radius:2px;
+    background:rgba(115,183,255,.16);
+    box-shadow:0 0 0 1px rgba(8,11,15,.42), inset 0 0 0 1px rgba(234,244,255,.05);
+    pointer-events:none;
+  }
+
+  /* Composer --------------------------------------------------------------- */
+  .s-composer {
+    flex:none; padding:7px 12px 5px;
+    border-top:1px solid var(--line-strong);
+    background:var(--bg-raised);
+  }
+  .s-attachments { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; min-width:0; }
+  .s-attach-chip {
+    display:inline-flex; align-items:center; gap:5px;
+    height:19px; padding:0 1px 0 6px;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#0c1218; color:#a8bccf;
+    font:7.5px/1 var(--mono); white-space:nowrap;
+  }
+  .s-attach-chip > span { color:#5f7182; }
+  .s-attach-remove {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:16px; height:16px; padding:0;
+    border:0; background:transparent; color:#6e8296;
+    font:10px/1 var(--mono); cursor:pointer;
+  }
+  .s-attach-remove:hover { background:#16202a; color:#d6e6f5; }
+  .s-attach-remove:focus-visible { outline:1px solid var(--accent); outline-offset:-1px; }
+  .s-composer-head { display:flex; align-items:center; gap:7px; min-width:0; }
+  .s-composer-label {
+    color:var(--faint); font:7.5px/1 var(--mono);
+    letter-spacing:.14em; text-transform:uppercase; white-space:nowrap;
+  }
+  .s-composer-state { color:var(--muted); font:7.5px/1 var(--mono); letter-spacing:.05em; white-space:nowrap; }
+  .s-spacer { flex:1 1 auto; min-width:6px; }
+  .s-input {
+    display:block; width:100%; min-height:42px; max-height:130px;
+    margin-top:5px; padding:7px 9px;
+    resize:vertical; border:1px solid var(--line-strong); border-radius:2px;
+    background:#0b1015; color:var(--text);
+    font:10.5px/1.55 var(--mono); outline:none;
+  }
+  .s-input:focus-visible { border-color:var(--accent); }
+  .s-composer-foot {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:6px 8px; margin-top:6px; min-width:0;
+  }
+  .s-hint { color:var(--faint); font:7.5px/1.4 var(--mono); white-space:nowrap; }
+  .s-model { display:inline-flex; align-items:center; gap:4px; min-width:0; }
+  .s-model > span {
+    color:var(--faint); font:6.5px/1 var(--mono);
+    letter-spacing:.09em; text-transform:uppercase;
+  }
+  .s-select {
+    height:20px; max-width:154px; padding:0 3px;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#0b1015; color:#cfe0ef; font:8px/1 var(--mono);
+    outline:none;
+  }
+  .s-select:focus-visible { border-color:var(--accent); }
+  .s-effort { display:inline-flex; align-items:center; gap:5px; height:22px; flex:none; min-width:0; }
+  .s-effort-rail {
+    position:relative; display:inline-grid;
+    grid-template-columns:repeat(6,22px);
+    height:22px; flex:none;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#090d12; overflow:hidden;
+  }
+  .s-effort-rail::before {
+    content:""; position:absolute; inset:0 auto 0 0;
+    width:var(--fill,66.67%);
+    background:linear-gradient(180deg, rgba(115,183,255,.20), rgba(115,183,255,.11));
+    pointer-events:none; transition:width 120ms ease;
+  }
+  .s-effort-step {
+    position:relative; z-index:1; min-width:0; height:100%; padding:0;
+    border:0; border-radius:0; background:transparent;
+    color:#7d8d9e; font:6.5px/1 var(--mono);
+    letter-spacing:.02em; text-align:center; cursor:pointer;
+  }
+  .s-effort-step + .s-effort-step::after {
+    content:""; position:absolute; left:0; top:3px; bottom:3px;
+    width:1px; background:#1b242e; pointer-events:none;
+  }
+  .s-effort-step:hover { background:rgba(255,255,255,.05); color:#c3d6e9; }
+  .s-effort-step.is-selected {
+    background:rgba(115,183,255,.20); color:#f1f8ff;
+    box-shadow:inset 0 -2px 0 var(--accent);
+  }
+  .s-effort-step:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
+  .s-effort-readout {
+    width:53px; min-width:53px; overflow:hidden; text-overflow:ellipsis;
+    color:#d7e6f5; font:7px/1 var(--mono);
+    letter-spacing:.05em; text-transform:uppercase; white-space:nowrap;
+  }
+  .s-composer-notice {
+    min-height:13px; margin-top:3px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:var(--run); font:7.5px/1.5 var(--mono);
+    visibility:hidden;
+  }
+  .s-composer-notice.is-visible { visibility:visible; }
+
+  .s-footer {
+    flex:none; min-height:29px;
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:3px 7px; padding:4px 12px;
+    border-top:1px solid var(--line); background:#070a0d;
+    color:var(--faint); font:7.5px/1.4 var(--mono);
+    overflow:hidden;
+  }
+  .s-footer-spacer { flex:1 1 auto; min-width:6px; }
+  .s-fixture { color:#c3d5e7; }
+  .s-legend { display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-width:0; }
+  .s-legend .lg { display:flex; align-items:center; gap:3px; white-space:nowrap; }
+  .s-legend i { flex:none; width:5px; height:5px; border-radius:1px; background:var(--queued); }
+  .s-legend .is-assistant { background:var(--accent); }
+  .s-legend .is-user { background:#8fb7ff; }
+  .s-legend .is-system { background:var(--run); }
+  .s-legend .is-tool { background:#7fd6c2; }
+  .s-legend .is-stream { background:#4a5665; }
+  .s-legend .is-result { background:var(--done); }
+  .s-legend .n { color:#4f5e6e; }
+
+  /* Group variants --------------------------------------------------------- */
+  .run-group {
+    position:relative; min-width:0;
+    margin:7px 0;
+    border:1px solid #23303c; border-radius:2px;
+    background:#0b1015;
+  }
+  .run-group + .run-group { margin-top:8px; }
+  .group-head {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:4px 8px; width:100%; min-height:38px;
+    padding:6px 9px;
+    border:0; background:transparent; color:inherit;
+    text-align:left; cursor:pointer; font-family:var(--mono);
+  }
+  .group-head:hover { background:#101923; }
+  .group-head:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
+  .run-group:not(.is-collapsed) > .group-head {
+    box-shadow:inset 0 -1px 0 #19222b;
+  }
+  .g-count {
+    flex:none; display:inline-flex; align-items:baseline; gap:3px;
+    color:var(--text); font:15px/1 var(--mono); font-weight:650;
+    font-variant-numeric:tabular-nums;
+  }
+  .g-count small {
+    color:var(--faint); font:6.5px/1 var(--mono);
+    letter-spacing:.10em; text-transform:uppercase; font-weight:400;
+  }
+  .g-title {
+    flex:none; color:#cbd9e6;
+    font:8px/1.2 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+  }
+  .g-types {
+    flex:1 1 170px; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    color:var(--muted); font:8.5px/1.4 var(--mono); white-space:nowrap;
+  }
+  .g-dur {
+    flex:none; color:#65788b; font:8px/1.4 var(--mono);
+    font-variant-numeric:tabular-nums;
+  }
+  .g-peek {
+    flex:none; color:#a56d6d; font:6.5px/1.3 var(--mono);
+    letter-spacing:.06em; text-transform:uppercase; white-space:nowrap;
+  }
+  .pill {
+    flex:none; display:inline-flex; align-items:center;
+    height:15px; padding:0 4px;
+    border:1px solid #2b3744; border-radius:2px;
+    background:#0c1218; color:#8b9dae;
+    font:6.5px/1 var(--mono); letter-spacing:.07em;
+    text-transform:uppercase; white-space:nowrap;
+  }
+  .pill.fail { border-color:#4b282c; background:#1b1113; color:var(--fail); }
+  .pill.deny { border-color:#5b262a; background:#231113; color:#ff9b9b; }
+  .pill.ok { border-color:#264434; background:#0d1a14; color:var(--done); }
+
+  .group-body { padding:2px 0 5px; min-width:0; }
+  .call-row {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:2px 7px; min-width:0; min-height:27px;
+    padding:3px 10px;
+    font:9.5px/1.45 var(--mono);
+  }
+  .call-row + .call-row { border-top:1px solid #131b23; }
+  .call-dot {
+    flex:none; width:5px; height:5px; border-radius:50%;
+    background:var(--done);
+  }
+  .call-dot.is-failed { background:var(--fail); box-shadow:0 0 5px rgba(240,113,113,.55); }
+  .call-dot.is-denied {
+    background:#1b1113;
+    box-shadow:inset 0 0 0 1px var(--fail), 0 0 0 1px rgba(240,113,113,.10);
+  }
+  .call-name { flex:none; min-width:38px; color:#7fd6c2; font-weight:600; }
+  .call-target {
+    flex:1 1 150px; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; color:var(--muted);
+  }
+  .call-time {
+    flex:none; color:#586a7b; font-size:8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .call-detail { flex:none; color:#6a7c8e; font-size:8px; }
+  .call-row.is-denied .call-detail { color:var(--fail); }
+  .call-out {
+    flex:1 0 100%; min-width:0;
+    margin:1px 0 2px 12px; padding-left:7px;
+    border-left:1px solid #3a2428;
+    color:#c58c8c; font-size:8.5px; line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+
+  /* 02 timeline */
+  .timeline-body { padding:5px 0 7px; min-width:0; }
+  .timeline-list { position:relative; margin:0; padding:0; list-style:none; }
+  .timeline-list::before {
+    content:""; position:absolute; left:17.5px; top:9px; bottom:9px;
+    width:2px; background:#324352;
+  }
+  .timeline-item { position:relative; padding-left:31px; min-width:0; }
+  .timeline-dot {
+    position:absolute; left:15px; top:13px;
+    z-index:1; width:7px; height:7px; border-radius:50%;
+    background:var(--done); box-shadow:0 0 0 3px #0b1015;
+  }
+  .timeline-item.is-failed .timeline-dot {
+    background:var(--fail);
+    box-shadow:0 0 0 3px #0b1015, 0 0 7px rgba(240,113,113,.45);
+  }
+  .timeline-item.is-denied .timeline-dot {
+    background:#1b1113;
+    box-shadow:0 0 0 3px #0b1015, inset 0 0 0 1px var(--fail);
+  }
+  .timeline-item .call-row { padding-left:0; }
+  .timeline-item + .timeline-item .call-row { border-top:1px solid #131b23; }
+
+  /* 03 stack */
+  .run-group.is-stack {
+    border-color:#2a3744; border-left:2px solid #3b5d7d;
+    background:#0d1319;
+  }
+  .run-group.is-stack .group-head { background:#101821; }
+  .run-group.is-stack:not(.is-collapsed) > .group-head {
+    box-shadow:inset 0 -1px 0 #22303c;
+  }
+  .run-group.is-stack .group-body {
+    display:flex; flex-direction:column; gap:4px;
+    padding:6px;
+  }
+  .run-group.is-stack .call-row {
+    border:1px solid #1d2833; border-radius:2px; background:#0b1015;
+  }
+  .run-group.is-stack .call-row + .call-row { border-top:1px solid #1d2833; }
+  .pinned-fails {
+    display:none; padding:0 0 5px;
+    border-top:1px solid #2a1a1d; background:#120d0f;
+  }
+  .run-group.is-stack .pinned-fails { padding:0 6px 6px; }
+  .run-group.is-stack .pinned-fails .call-row {
+    border:1px solid #3a2428; background:#120d0f;
+  }
+  .run-group.is-stack .pinned-fails .call-row + .call-row {
+    border-top:1px solid #3a2428;
+  }
+  .run-group.is-collapsed .pinned-fails { display:block; }
+  .pinned-head {
+    display:flex; flex-wrap:wrap; align-items:center; gap:5px 7px;
+    padding:5px 10px 3px;
+    color:#a56d6d; font:6.5px/1.4 var(--mono);
+    letter-spacing:.10em; text-transform:uppercase;
+  }
+  .pinned-head b { color:#d58a8a; font-weight:500; letter-spacing:.04em; }
+  .pinned-head span:last-child { color:#6d5458; letter-spacing:.02em; }
+  .pinned-fails .call-row { background:#120d0f; }
+  .pinned-fails .call-row + .call-row { border-top-color:#241619; }
+
+  /* 07 sticky stack */
+  .v07-group .group-head { align-items:center; }
+  .v07-group .group-head .g-count { align-items:center; }
+  .v07-group .group-head.is-sticky {
+    position:sticky; top:0; z-index:40;
+    background:#101821;
+  }
+  .v07-group .group-head.is-sticky:hover { background:#111a24; }
+  .v07-group .group-head.is-sticky.is-stuck {
+    box-shadow:
+      inset 0 -1px 0 rgba(115,183,255,.18),
+      0 6px 10px -8px rgba(0,0,0,.92);
+  }
+  .v07-group .group-body > .tool-row { margin:0; }
+  .v07-group .pinned-fails .tool-row { margin:4px 0 0; }
+  .v07-group .group-body .tool-head.is-sticky {
+    position:sticky; z-index:30;
+    background:#0c1116;
+  }
+  .v07-group .group-body .tool-head.is-sticky:hover { background:#111a23; }
+  .v07-group .group-body .tool-row.has-error .tool-head.is-sticky {
+    background:#150f10;
+  }
+  .v07-group .group-body .tool-row.has-error .tool-head.is-sticky:hover {
+    background:#1b1315;
+  }
+  .v07-group .group-body .tool-head.is-stuck {
+    box-shadow:
+      0 6px 10px -8px rgba(0,0,0,.92),
+      inset 0 -1px 0 rgba(115,183,255,.12);
+  }
+
+  /* 04 type groups */
+  .type-group + .type-group { border-top:1px solid #19222b; }
+  .type-head {
+    display:flex; align-items:center; gap:7px;
+    padding:5px 10px 3px;
+    color:#687b8e; font:6.5px/1 var(--mono);
+    letter-spacing:.12em; text-transform:uppercase;
+  }
+  .type-line { flex:1 1 auto; min-width:8px; height:1px; background:#18212b; }
+  .type-count { flex:none; color:#4d5d6d; letter-spacing:.04em; }
+
+  /* 05 dense mono */
+  .run-group.is-dense { border-color:#202a35; }
+  .run-group.is-dense .group-head { min-height:32px; }
+  .dense-body { padding:0 0 3px; min-width:0; }
+  .dense-item { min-width:0; }
+  .dense-item + .dense-item { border-top:1px solid #131b23; }
+  .dense-row {
+    display:flex; align-items:center; gap:7px;
+    width:100%; min-height:25px; padding:3px 9px;
+    border:0; background:transparent; color:inherit;
+    font:9px/1.4 var(--mono); text-align:left; cursor:pointer;
+  }
+  .dense-row:hover { background:#101923; }
+  .dense-row:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
+  .dense-state {
+    flex:none; width:38px; color:#4f8b6a;
+    font-size:6.5px; letter-spacing:.08em; text-transform:uppercase;
+  }
+  .dense-state.is-failed, .dense-state.is-denied { color:var(--fail); }
+  .dense-name { flex:none; min-width:38px; color:#7fd6c2; font-weight:600; }
+  .dense-target {
+    flex:1 1 120px; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; color:var(--muted);
+  }
+  .dense-time { flex:none; color:#586a7b; font-size:7.5px; }
+  .dense-row .block-chev { width:8px; height:8px; margin-left:1px; }
+  .dense-detail {
+    padding:5px 9px 7px 54px;
+    border-top:1px solid #131b23; background:#090e13;
+  }
+  .dense-detail pre {
+    margin:0; color:#9fb2c4;
+    font:8.5px/1.55 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+
+  /* 06 nested */
+  .turn-group {
+    margin:7px 0; min-width:0;
+    border:1px solid #2a3744; border-radius:2px;
+    background:#0c1117;
+  }
+  .turn-head {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:4px 9px; width:100%; min-height:40px; padding:7px 10px;
+    border:0; background:transparent; color:inherit;
+    text-align:left; cursor:pointer; font-family:var(--mono);
+  }
+  .turn-head:hover { background:#101923; }
+  .turn-head:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
+  .turn-group:not(.is-collapsed) > .turn-head { box-shadow:inset 0 -1px 0 #1b2530; }
+  .turn-label {
+    flex:none; color:var(--accent);
+    font:7.5px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase;
+  }
+  .turn-meta { flex:none; color:var(--muted); font:8.5px/1.4 var(--mono); }
+  .turn-head .g-dur { margin-left:0; }
+  .turn-body { padding:0 10px 8px; min-width:0; }
+  .turn-body > .text-entry { margin-top:13px; }
+  .turn-body .run-group { margin:7px 0; }
+  .turn-body .tool-row { margin:7px 0; }
+
+  .s-turn-footer {
+    display:flex; flex-wrap:wrap; align-items:center;
+    gap:2px 7px; margin-top:8px; padding-top:7px;
+    border-top:1px solid #1b2530;
+    color:#5b6d7e; font:7.5px/1.5 var(--mono);
+  }
+  .s-turn-footer .s-spacer { flex:1 1 auto; }
+  .s-turn-footer b { color:#71869a; font-weight:400; }
+
+  /* Recommendation --------------------------------------------------------- */
+  .rec {
+    margin-top:42px; padding:18px 20px 17px;
+    border:1px solid #2b4053; border-radius:3px;
+    background:linear-gradient(180deg,#0d141b,#0a0f14);
+  }
+  .rec h2 {
+    margin:7px 0 0; font-size:20px; line-height:1.25;
+    letter-spacing:-.015em; font-weight:600; color:#eaf3fc;
+  }
+  .rec p {
+    max-width:920px; margin:8px 0 0;
+    color:#a7b8c9; font-size:12.5px; line-height:1.65;
+  }
+  .rec b { color:var(--text); font-weight:560; }
+  .rec-picks {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px; margin-top:12px;
+  }
+  .pick {
+    min-width:0; padding:8px 9px;
+    border:1px solid #1f2c38; border-radius:2px; background:#0a0f14;
+  }
+  .pick-k {
+    color:var(--faint); font:6.5px/1 var(--mono);
+    letter-spacing:.12em; text-transform:uppercase;
+  }
+  .pick-v { margin-top:4px; color:#cfdeeb; font:9px/1.45 var(--mono); }
+  .pick-v b { color:var(--accent); font-weight:500; }
+
+  /* Responsive ------------------------------------------------------------- */
+  @media (max-width:1000px) {
+    .intro-grid { grid-template-columns:minmax(0,1fr) 330px; gap:28px; }
+    h1 { font-size:31px; }
+  }
+  @media (max-width:820px) {
+    .page { padding:30px 22px 64px; }
+    .intro-grid { grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+    .rule-card { max-width:640px; }
+    h1 { font-size:29px; }
+  }
+  @media (max-width:760px) {
+    .s-shell { height:660px; }
+    .s-transcript { padding:12px 16px 40px; }
+    .s-head { padding:8px 11px 7px; }
+    .s-stats { gap:6px 9px; }
+    .s-stat { min-width:31px; }
+    .s-minimap { flex-basis:50px; width:50px; padding-right:4px; }
+  }
+  @media (max-width:620px) {
+    .page { padding:24px 14px 54px; }
+    h1 { font-size:26px; }
+    .lede { font-size:12.5px; }
+    .scenario { grid-template-columns:minmax(0,1fr); gap:6px; }
+    .stage-body { padding:6px; }
+    .s-shell { height:720px; }
+    .s-head-stats { flex:1 1 100%; }
+    .s-stats { justify-content:flex-start; }
+    .s-title { font-size:14px; }
+    .s-transcript { padding:10px 12px 34px; }
+    .s-minimap { flex:0 0 42px; width:42px; padding:6px 3px 5px 0; }
+    .s-composer { padding:6px 9px 4px; }
+    .s-composer-head { flex-wrap:wrap; }
+    .s-composer-head .s-spacer { display:none; }
+    .s-composer-head .s-btn { margin-left:0; }
+    .s-composer-foot { gap:5px 6px; }
+    .s-select { max-width:126px; }
+    .s-effort-rail { grid-template-columns:repeat(6,19px); }
+    .s-effort-readout { width:46px; min-width:46px; }
+    .s-footer { padding:4px 9px; }
+    .s-legend { gap:3px 6px; }
+    .rec-picks { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width:480px) {
+    .page { padding:20px 11px 46px; }
+    h1 { font-size:23px; }
+    .rule-card { padding:10px; }
+    .study-top { gap:6px; }
+    .stage-bar { padding:0 7px; gap:5px; }
+    .stage-right span:last-child { display:none; }
+    .s-shell { height:750px; }
+    .s-head { padding:7px 9px 6px; }
+    .s-kicker { gap:5px; }
+    .s-stat-label { font-size:6px; }
+    .s-ring { width:28px; height:28px; }
+    .s-ring svg { width:28px; height:28px; }
+    .s-transcript { padding:8px 10px 30px; }
+    .s-minimap { flex:0 0 38px; width:38px; }
+    .s-input { min-height:38px; font-size:10px; }
+    .s-hint { display:none; }
+    .s-model > span { display:none; }
+    .s-select { max-width:116px; }
+    .s-effort-rail { grid-template-columns:repeat(6,17px); }
+    .s-effort-readout { width:42px; min-width:42px; font-size:6.5px; }
+    .group-head { gap:3px 6px; padding:6px 8px; }
+    .g-types { flex-basis:100%; order:5; white-space:normal; overflow:visible; }
+    .g-count { font-size:14px; }
+    .call-target { flex-basis:120px; }
+    .dense-detail { padding-left:12px; }
+    .turn-body { padding:0 7px 7px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html { scroll-behavior:auto; }
+    .s-effort-rail::before { transition:none; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — intro, sticky nav, study heads, stage bar, rec.
+     ========================================================================== */
+  .kicker { color:var(--chrome-amber); }
+  .kicker::before {
+    background:var(--chrome-accent);
+    box-shadow:0 0 0 3px rgba(42, 98, 143, .10);
+  }
+  h1 { color:var(--chrome-ink); }
+  .lede { color:var(--chrome-muted); }
+  .lede b { color:var(--chrome-ink-soft); }
+
+  .link {
+    border-color:var(--chrome-rule);
+    background:var(--chrome-paper-raised);
+    color:var(--chrome-accent);
+  }
+  .link:hover {
+    border-color:var(--chrome-rule-strong);
+    background:var(--chrome-paper-deep);
+    color:var(--chrome-ink);
+  }
+  .link:focus-visible { outline-color:var(--chrome-accent); }
+  .link span { color:var(--chrome-faint); }
+
+  .rule-card {
+    border-color:var(--chrome-rule);
+    background:linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow:0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .rule-label { color:var(--chrome-accent); }
+  .rule-card p { color:var(--chrome-muted); }
+  .rule-card b { color:var(--chrome-ink); }
+  .rule-foot { border-top-color:var(--chrome-rule-soft); color:var(--chrome-faint); }
+
+  .scenario {
+    border-color:var(--chrome-rule);
+    background:var(--chrome-paper-soft);
+  }
+  .scenario-label { color:var(--chrome-faint); }
+  .scenario-flow li { color:var(--chrome-muted); }
+  .scenario-flow .chip {
+    border-color:var(--chrome-rule-strong);
+    background:var(--chrome-paper-raised);
+    color:var(--chrome-ink-soft);
+  }
+  .scenario-flow .break .chip {
+    border-color:#d8c39d;
+    background:#f3ead8;
+    color:var(--chrome-amber);
+  }
+  .scenario-flow em { color:var(--chrome-fail); }
+  .scenario-flow .sep { color:var(--chrome-rule-strong); }
+
+  /* Sticky study nav — paper bar, wrapping items, direct child of .page. */
+  .study-nav {
+    position:sticky; top:0; z-index:30;
+    display:flex; flex-wrap:wrap;
+    gap:0;
+    margin:0;
+    border-top:1px solid var(--chrome-rule);
+    border-bottom:1px solid var(--chrome-rule);
+    background:var(--chrome-paper);
+    box-shadow:0 8px 20px rgba(61, 51, 33, .07);
+  }
+  .study-nav a {
+    flex:1 1 112px;
+    display:flex; align-items:center; justify-content:flex-start;
+    height:auto; min-width:0; padding:11px 12px;
+    border:0; border-right:1px solid var(--chrome-rule-soft); border-radius:0;
+    background:transparent; color:var(--chrome-faint);
+    font:8px/1.2 var(--mono); letter-spacing:.06em; text-transform:uppercase;
+    text-decoration:none; white-space:nowrap;
+    transition:color .12s ease, background .12s ease;
+  }
+  .study-nav a:last-child { border-right:0; }
+  .study-nav a:hover, .study-nav a:focus-visible {
+    border-color:var(--chrome-rule-soft);
+    background:var(--chrome-paper-raised);
+    color:var(--chrome-ink);
+  }
+  .study-nav a:focus-visible { outline:1px solid var(--chrome-accent); outline-offset:-1px; }
+
+  .study { margin-top:34px; scroll-margin-top:52px; }
+  .study-head { border-bottom-color:var(--chrome-rule); }
+  .study-num {
+    border-color:#a9c3d6;
+    background:var(--chrome-accent-soft);
+    color:var(--chrome-accent);
+  }
+  .study-tag {
+    border-color:var(--chrome-rule);
+    background:var(--chrome-paper-raised);
+    color:var(--chrome-faint);
+  }
+  .study-head h2 { color:var(--chrome-ink); }
+  .study-what { color:var(--chrome-muted); }
+  .study-note { color:var(--chrome-faint); }
+  .study-note b { color:var(--chrome-ink-soft); }
+
+  .stage {
+    border-color:var(--chrome-rule);
+    background:var(--chrome-paper-soft);
+    box-shadow:0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-bar {
+    border-bottom-color:var(--chrome-rule);
+    background:var(--chrome-paper-raised);
+    color:var(--chrome-faint);
+  }
+  .stage-bar .dot { background:var(--chrome-amber); box-shadow:0 0 0 3px rgba(138, 90, 16, .12); }
+  .stage-bar b { color:var(--chrome-ink-soft); }
+  .stage-body {
+    background-color:var(--chrome-paper-soft);
+    background-image:radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size:18px 18px;
+    background-position:6px 6px;
+  }
+
+  .rec {
+    border-color:var(--chrome-rule);
+    background:linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow:0 18px 42px rgba(61, 51, 33, .08);
+    scroll-margin-top:52px;
+  }
+  .rec .kicker { color:var(--chrome-amber); }
+  .rec h2 { color:var(--chrome-ink); }
+  .rec p { color:var(--chrome-muted); }
+  .rec b { color:var(--chrome-ink-soft); }
+  .rec code { background:#e7e0d3; color:#3a342b; }
+  .pick {
+    border-color:var(--chrome-rule-soft);
+    background:var(--chrome-paper-soft);
+  }
+  .pick-k { color:var(--chrome-faint); }
+  .pick-v { color:var(--chrome-ink-soft); }
+  .pick-v b { color:var(--chrome-accent); }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten. App tokens live only on .s-shell.
+     ========================================================================== */
+  .s-shell {
+    --app-bg:#080b0f; --app-panel:#0c1117; --app-line:#1d2833;
+    --app-text:#e8eef6; --app-text-2:#c4d1df; --app-muted:#8c9bac;
+    --app-accent:#73b7ff; --app-run:#e5a84b; --app-done:#59c98b;
+    --app-fail:#f07171; --app-async:#b39cff; --app-faint:#627182;
+    --app-panel-2:#101721; --app-line-soft:#141d27; --app-line-strong:#2d3a48;
+    --bg:var(--app-bg); --bg-raised:#0b0f14; --panel:var(--app-panel); --panel-2:var(--app-panel-2);
+    --line:var(--app-line); --line-soft:var(--app-line-soft); --line-strong:var(--app-line-strong);
+    --text:var(--app-text); --text-2:var(--app-text-2); --muted:var(--app-muted); --faint:var(--app-faint);
+    --accent:var(--app-accent); --run:var(--app-run); --done:var(--app-done); --fail:var(--app-fail);
+    --async:var(--app-async); --queued:#8394a8;
+    color-scheme:dark;
+    color:var(--text);
+    background:var(--bg);
+    scrollbar-color:#2b3745 transparent;
+  }
+  .s-shell ::selection { background:#274763; color:var(--text); }
+  .s-shell * { scrollbar-color:#2b3745 transparent; }
+  .s-shell code { background:#18212b; color:#d4e4f4; }
+  .s-shell ::-webkit-scrollbar-thumb {
+    background:#2a3542;
+    border:3px solid transparent;
+    background-clip:padding-box;
+  }
+  .s-shell ::-webkit-scrollbar-thumb:hover {
+    background:#3a4858;
+    border:3px solid transparent;
+    background-clip:padding-box;
+  }
+
+  @media (max-width:1080px) {
+    .study { scroll-margin-top:78px; }
+    .rec { scroll-margin-top:78px; }
+  }
+  @media (max-width:820px) {
+    .study { scroll-margin-top:76px; }
+    .rec { scroll-margin-top:76px; }
+  }
+  @media (max-width:620px) {
+    .study-nav a { flex-basis:118px; padding:9px 10px; font-size:7px; }
+    .study { scroll-margin-top:100px; }
+    .rec { scroll-margin-top:100px; }
+  }
+  @media (max-width:480px) {
+    .study-nav a { flex-basis:104px; padding:8px 9px; font-size:6.5px; }
+    .study { scroll-margin-top:90px; }
+    .rec { scroll-margin-top:90px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="intro">
+    <div class="kicker">SPEEDRUN · 2026-12-03</div>
+    <div class="intro-grid">
+      <div>
+        <h1>Group consecutive tool calls</h1>
+        <p class="lede">
+          Seven ways to fold a run of tool calls into <b>one expandable parent</b> without
+          hiding a failure or a permission denial. Every mock is a full session at 1×,
+          built from the production row markup, and works locally.
+        </p>
+        <div class="links">
+          <a class="link" href="proto-speedrun-2026-12-03.html">Speedrun captures <span>↗</span></a>
+          <a class="link" href="index.html">Prototype index <span>↗</span></a>
+        </div>
+      </div>
+      <aside class="rule-card" aria-label="Grouping rule">
+        <div class="rule-label">grouping rule</div>
+        <p>
+          Group every run of <b>2+ consecutive tool calls</b> inside a turn. Break on
+          assistant text, a user message or a turn boundary. A single call stays as it is
+          today.
+        </p>
+        <div class="rule-foot">failures + denials stay in the parent header</div>
+      </aside>
+    </div>
+
+    <div class="scenario" aria-label="Shared transcript scenario">
+      <div class="scenario-label">shared scenario</div>
+      <ol class="scenario-flow">
+        <li><span class="chip">7 calls</span><span>Read ×3 · Grep ×1 · Bash ×3 <em>1 failed · 1 permission_denied</em></span></li>
+        <li class="break"><span class="chip">break</span><span>assistant text</span></li>
+        <li><span class="chip">2 calls</span><span>Edit ×1 · Bash ×1</span></li>
+        <li class="break"><span class="chip">break</span><span>assistant text</span></li>
+        <li><span class="chip">1 call</span><span>Read ×1 · stays individual</span></li>
+        <li class="break"><span class="chip">break</span><span>turn boundary</span></li>
+      </ol>
+    </div>
+
+  </header>
+
+  <!-- STICKY STUDY NAV — direct child of .page so it stays over the studies. -->
+  <nav class="study-nav" aria-label="Studies on this page">
+    <a href="#current">current</a>
+    <a href="#v01">01 accordion</a>
+    <a href="#v02">02 timeline</a>
+    <a href="#v03">03 card stack</a>
+    <a href="#v04">04 type groups</a>
+    <a href="#v05">05 dense mono</a>
+    <a href="#v06">06 nested</a>
+    <a href="#v07">07 sticky stack</a>
+    <a href="#rec">recommendation</a>
+  </nav>
+
+  <section class="study" id="current" aria-labelledby="current-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">CURRENT PRODUCTION · static recreation</span>
+        <span class="study-tag">static recreation</span>
+      </div>
+      <h2 id="current-title">Individual rows</h2>
+      <p class="study-what">
+        The existing renderer: one disclosure per tool call, no parent container. The
+        failure and the permission denial are visible only as row state and a badge.
+      </p>
+      <p class="study-note"><b>try:</b> expand a result row. <b>note:</b> the same 7-call run, 2-call run and single call used by every variant.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="current"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v01" aria-labelledby="v01-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">01</span><span class="study-tag">accordion</span>
+      </div>
+      <h2 id="v01-title">Single accordion parent</h2>
+      <p class="study-what">
+        Tests whether one summary header can carry count, tool mix, failures and duration
+        without hiding state.
+      </p>
+      <p class="study-note"><b>inside:</b> both 2+ runs become parents. <b>break:</b> assistant text between them. The single call below is untouched.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v01"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v02" aria-labelledby="v02-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">02</span><span class="study-tag">timeline</span>
+      </div>
+      <h2 id="v02-title">Timeline group</h2>
+      <p class="study-what">
+        Tests whether a left rail and one dot per call make a long run scannable while the
+        parent header still carries failures.
+      </p>
+      <p class="study-note"><b>inside:</b> seven dots for seven calls, in order. <b>break:</b> assistant text, then a second two-call parent.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v02"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v03" aria-labelledby="v03-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">03</span><span class="study-tag">card stack</span>
+      </div>
+      <h2 id="v03-title">Card stack, failures pinned</h2>
+      <p class="study-what">
+        Tests whether a collapsed parent card can stay honest by pinning the failed and
+        denied rows under its header.
+      </p>
+      <p class="study-note"><b>inside:</b> compact rows in one parent card. <b>collapse it:</b> two pinned rows remain visible; expanding hides the pins and shows the full order.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v03"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v04" aria-labelledby="v04-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">04</span><span class="study-tag">type groups</span>
+      </div>
+      <h2 id="v04-title">Type-grouped run</h2>
+      <p class="study-what">
+        Tests whether reads, searches, shell and edits read better as labelled subgroups
+        inside one parent when a run mixes tool types.
+      </p>
+      <p class="study-note"><b>inside:</b> reads, search and shell subgroups. The failure and denial stay in the shell subgroup and in the parent summary.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v04"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v05" aria-labelledby="v05-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">05</span><span class="study-tag">dense mono</span>
+      </div>
+      <h2 id="v05-title">Dense one-line list</h2>
+      <p class="study-what">
+        Tests how dense a grouped run can get before result details stop feeling
+        accessible. Each row expands its own real output.
+      </p>
+      <p class="study-note"><b>inside:</b> one-line rows, minimal chrome. <b>try:</b> open a row detail, then collapse the parent header.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v05"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v06" aria-labelledby="v06-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">06</span><span class="study-tag">nested</span>
+      </div>
+      <h2 id="v06-title">Nested turn and run groups</h2>
+      <p class="study-what">
+        Tests an outer turn container with inner tool groups for long runs. Two disclosure
+        layers, but the single call still uses the production row.
+      </p>
+      <p class="study-note"><b>inside:</b> turn 1 contains run 1 (7), run 2 (2, collapsed) and one single call. <b>try:</b> collapse the outer group, then the inner one.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v06"></div></div>
+    </div>
+  </section>
+
+  <section class="study" id="v07" aria-labelledby="v07-title">
+    <header class="study-head">
+      <div class="study-top">
+        <span class="study-num">07</span><span class="study-tag">sticky stack</span>
+      </div>
+      <h2 id="v07-title">Sticky production stack</h2>
+      <p class="study-what">
+        Tests whether the 03 card stack can keep its parent summary and each active
+        production row header pinned while a long expanded run is read.
+      </p>
+      <p class="study-note"><b>inside:</b> every inner call is the exact production row, including both pinned failures. Rows start expanded so each header has travel; <b>scroll:</b> the parent sticks at the scroller top and the current row header stacks below it.</p>
+    </header>
+    <div class="stage">
+      <div class="stage-bar">
+        <span class="dot" aria-hidden="true"></span>
+        <span>session mock</span><b>f0e1d201</b>
+        <span class="stage-right"><span>1× · local</span><span>scroll inside</span><span>no network</span></span>
+      </div>
+      <div class="stage-body"><div data-shell-mount="v07"></div></div>
+    </div>
+  </section>
+
+  <section class="rec" id="rec" aria-labelledby="rec-title">
+    <div class="kicker">recommendation</div>
+    <h2 id="rec-title">Ship 01, keep 03 for very long groups</h2>
+    <p>
+      Pick <b>01</b> as the default parent. Its summary already carries what a reader needs
+      before expanding: seven calls, the tool mix, one failed, one denied and the duration.
+      The rows inside keep production’s shape, and the whole header is one real button with
+      <code>aria-expanded</code> and <code>aria-controls</code>. Use <b>03</b>’s pinned
+      failures only when a group can collapse very long; it is the strongest failure
+      safeguard. <b>02</b> is the best scan-speed alternative, <b>04</b> is useful when the
+      tool mix is the story, <b>05</b> is the density ceiling, and <b>06</b> should stay
+      opt-in for long multi-run turns because it adds a second disclosure layer.
+    </p>
+    <p>
+      When a long expanded run is read result-by-result, use <b>07</b>: it keeps the 03
+      card stack and pinned failures, but pins the parent summary and the active production
+      row header while you read.
+    </p>
+    <div class="rec-picks">
+      <div class="pick">
+        <div class="pick-k">default</div>
+        <div class="pick-v"><b>01</b> · one accordion parent</div>
+      </div>
+      <div class="pick">
+        <div class="pick-k">if groups get long</div>
+        <div class="pick-v"><b>03</b> · pin failures when closed</div>
+      </div>
+      <div class="pick">
+        <div class="pick-k">unchanged</div>
+        <div class="pick-v"><b>single call</b> · stays a production row</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  (() => {
+    const RUN_A = [
+      {
+        id: 'a1', name: 'Read', mm: 'file', status: 'completed',
+        target: 'app/src/components/Transcript.tsx', time: '34ms', detail: '877 lines',
+        result: "import { Fragment, memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'\n\nexport const Transcript = memo(function Transcript({ model, onFocus, footers }) {\n  const entries = model.entries\n  return <EntryList entries={entries} model={model} footers={footers} />\n})",
+      },
+      {
+        id: 'a2', name: 'Read', mm: 'file', status: 'completed',
+        target: 'app/src/components/SessionView.tsx', time: '41ms', detail: '1,221 lines',
+        result: "const messages = countByType(loaded).messages\n\n<div className=\"session-transcript-pane\">\n  <main className=\"transcript-scroll\" aria-label=\"Session transcript\">\n    <Transcript model={model} footers={turnFooters} />\n  </main>\n  <SessionMinimap scrollerRef={scrollRef} />\n</div>",
+      },
+      {
+        id: 'a3', name: 'Grep', mm: 'search', status: 'completed',
+        target: '/tool-row|block-chev/  app/src/styles.css', time: '9ms', detail: '23 matches',
+        result: "src/styles.css:542:  .tool-row {\nsrc/styles.css:554:  .tool-head {\nsrc/styles.css:607:  .block-chev {\nsrc/styles.css:655:  .deny-badge {\nsrc/styles.css:667:  .result-state {\n\n23 matches in 1 file",
+      },
+      {
+        id: 'a4', name: 'Bash', mm: 'shell', status: 'failed',
+        target: 'npm run check:bundle', time: '2.1s', detail: 'exit 1',
+        out: 'bundle budget check · worker 21.40 kB / 20.00 kB · +1.40 kB over budget',
+        result: "> skein@0.4.2 check:bundle\n\nbundle budget check\n  html       0.62 kB /   2.00 kB   ok\n  css       38.41 kB /  60.00 kB   ok\n  js       284.19 kB / 320.00 kB   ok\n  worker    21.40 kB /  20.00 kB   FAIL  +1.40 kB\n\nerror: bundle budget exceeded (worker)\nexit code 1",
+      },
+      {
+        id: 'a5', name: 'Bash', mm: 'shell', status: 'denied',
+        target: 'rm -rf .cache/build', time: '—', detail: 'policy',
+        out: 'Permission denied by policy: destructive shell command requires approval.',
+        result: "Permission denied by policy.\n\nTool: Bash\nCommand: rm -rf .cache/build\nReason: destructive shell command requires approval.\nEvent: permission_denied\nNo files were changed.",
+      },
+      {
+        id: 'a6', name: 'Bash', mm: 'shell', status: 'completed',
+        target: 'git diff --stat', time: '1.2s', detail: '4 files',
+        result: " src/components/Transcript.tsx | 42 +++++++++++++++++++++++++++++++++++++-----\n src/styles.css              | 28 ++++++++++++++++++++++-----\n src/model.ts                | 18 ++++++++++++----\n src/components/SessionView.tsx | 20 ++++++++++++------\n 4 files changed, 96 insertions(+), 12 deletions(-)",
+      },
+      {
+        id: 'a7', name: 'Read', mm: 'file', status: 'completed',
+        target: 'brand/block-expand.html', time: '28ms', detail: '1,471 lines',
+        result: "Current vs fully expanded\n\nOne page-wide switch sets how expanded capped bodies size. Current keeps the existing cap and scrolls inside each block; Fully expanded removes the cap so the transcript column scrolls instead.\n\nCollapsing is a separate state: a collapsed block shows its header only.",
+      },
+    ];
+
+    const RUN_B = [
+      {
+        id: 'b1', name: 'Edit', mm: 'edit', status: 'completed',
+        target: 'app/src/components/Transcript.tsx', time: '18ms', detail: '+42 −0',
+        result: "File updated.\n\n+ export interface ToolGroupBoundary {\n+   first: number\n+   last: number\n+   entries: ToolEntry[]\n+ }\n\nadded group boundary detection at entry-list level",
+      },
+      {
+        id: 'b2', name: 'Bash', mm: 'shell', status: 'completed',
+        target: 'npm run check:bundle', time: '1.7s', detail: 'worker ok',
+        result: "> skein@0.4.2 check:bundle\n\nbundle budget check\n  worker    19.80 kB /  20.00 kB   ok\n  total    553.20 kB / 560.00 kB   ok\n\nall budgets pass",
+      },
+    ];
+
+    const SINGLE = {
+      id: 's1', name: 'Read', mm: 'file', status: 'completed',
+      target: 'brand/tool-call-groups.html', time: '22ms', detail: '1,880 lines',
+      result: "Skein — grouping consecutive tool calls\n\nSPEEDRUN · 2026-12-03\n\nseven variants · one production baseline\ngroup every run of 2+ consecutive tool calls\nfailures and denials stay visible",
+    };
+
+    const COPY = {
+      prompt: 'Run the build checks after this change. Report every failure and denial, then clear the old cache.',
+      intro: 'I’ll read the changed files first, then run the build checks.',
+      afterA: 'The budget check failed and the cleanup command was denied. I’ll leave the cache alone and trim the worker instead.',
+      afterB: 'Both checks pass now.',
+      afterSingle: 'The report matches the last build. Ready to hand back.',
+      next: 'Now write the note for the harvest log.',
+    };
+
+    const TYPE_LABEL = {
+      file: 'read', search: 'grep', shell: 'shell', edit: 'edit', other: 'tool',
+    };
+
+    const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+    const esc = (value) => String(value == null ? '' : value).replace(/[&<>"]/g, (ch) => ESC[ch]);
+
+    function statusWord(status) {
+      if (status === 'failed') return 'error';
+      if (status === 'denied') return 'denied';
+      return 'ok';
+    }
+
+    function pill(kind, text) {
+      return `<span class="pill ${kind}">${esc(text)}</span>`;
+    }
+
+    function typeSummary(rows) {
+      const counts = new Map();
+      for (const row of rows) counts.set(row.mm, (counts.get(row.mm) || 0) + 1);
+      return [...counts.entries()]
+        .map(([type, count]) => `${TYPE_LABEL[type] || 'tool'} ×${count}`)
+        .join(' · ');
+    }
+
+    function textEntry(role, text) {
+      const body = `<div class="text-body">${esc(text)}</div>`;
+      return `<article class="text-entry text-${role}" data-mm="${role}">
+  <div class="text-role-line">
+    <span class="text-role">${role}</span>
+    <span class="text-rule"></span>
+  </div>
+  ${role === 'user' ? `<div class="text-user-block">${body}</div>` : body}
+</article>`;
+    }
+
+    function productionRow(row, prefix, options = {}) {
+      const id = `${prefix}-row-${row.id}`;
+      const failed = row.status === 'failed';
+      const denied = row.status === 'denied';
+      const open = options.open === true;
+      const lines = row.result ? row.result.split('\n').length : 0;
+      return `<div class="tool-row${failed ? ' has-error' : ''}" data-mm-band="${row.mm}" data-mm-status="${row.status}">
+  <button type="button" class="tool-head block-head" data-row-toggle aria-expanded="${open}" aria-controls="${id}">
+    <span class="tool-kind">tool</span>
+    <span class="tool-name">${esc(row.name)}</span>
+    <span class="tool-summary" title="${esc(row.target)}">${esc(row.target)}</span>
+    ${denied ? `<span class="deny-badge" title="${esc(row.out || row.result)}">denied</span>` : ''}
+    ${denied ? '' : `<span class="result-state${failed ? ' is-error' : ''}">${failed ? 'error' : 'ok'}</span>`}
+    <span class="block-chev" aria-hidden="true"></span>
+  </button>
+  <div class="tool-result" id="${id}"${open ? '' : ' hidden'}>
+    <div class="tool-result-head">
+      <span class="result-word">result</span>
+      <span class="result-count">${lines} line${lines === 1 ? '' : 's'}</span>
+    </div>
+    <div class="tool-result-body">${esc(row.result)}</div>
+  </div>
+</div>`;
+    }
+
+    function callRow(row, options = {}) {
+      const withDot = options.dot !== false;
+      const failed = row.status === 'failed';
+      const denied = row.status === 'denied';
+      return `<div class="call-row is-${row.status}">
+  ${withDot ? `<span class="call-dot is-${row.status}" aria-hidden="true"></span>` : ''}
+  <span class="sr-only">${statusWord(row.status)}</span>
+  <span class="call-name">${esc(row.name)}</span>
+  <span class="call-target" title="${esc(row.target)}">${esc(row.target)}</span>
+  ${denied ? `<span class="deny-badge" title="${esc(row.out || row.result)}">denied</span>` : ''}
+  <span class="call-time">${esc(row.time)}</span>
+  <span class="call-detail">${esc(row.detail)}</span>
+  ${failed || denied ? `<span class="call-out">${esc(row.out || row.result)}</span>` : ''}
+</div>`;
+    }
+
+    function timelineRows(rows) {
+      return `<div class="timeline-body"><ol class="timeline-list">${rows.map((row) => `<li class="timeline-item is-${row.status}">
+  <span class="timeline-dot" aria-hidden="true"></span>
+  ${callRow(row, { dot: false })}
+</li>`).join('')}</ol></div>`;
+    }
+
+    function typeRows(rows) {
+      const order = [
+        ['file', 'reads'],
+        ['search', 'search'],
+        ['shell', 'shell'],
+        ['edit', 'edits'],
+      ];
+      return order.map(([type, label]) => {
+        const items = rows.filter((row) => row.mm === type);
+        if (!items.length) return '';
+        return `<div class="type-group">
+  <div class="type-head">
+    <span>${label}</span><span class="type-line"></span><span class="type-count">${items.length}</span>
+  </div>
+  ${items.map((row) => callRow(row)).join('')}
+</div>`;
+      }).join('');
+    }
+
+    function denseRows(rows, prefix, key) {
+      return `<div class="dense-body">${rows.map((row) => {
+        const id = `${prefix}-dense-${key}-${row.id}`;
+        return `<div class="dense-item">
+  <button type="button" class="dense-row" data-row-toggle aria-expanded="false" aria-controls="${id}">
+    <span class="dense-state is-${row.status}">${statusWord(row.status)}</span>
+    <span class="dense-name">${esc(row.name)}</span>
+    <span class="dense-target" title="${esc(row.target)}">${esc(row.target)}</span>
+    <span class="dense-time">${esc(row.time)}</span>
+    <span class="block-chev" aria-hidden="true"></span>
+  </button>
+  <div class="dense-detail" id="${id}" hidden><pre>${esc(row.result)}</pre></div>
+</div>`;
+      }).join('')}</div>`;
+    }
+
+    function pinnedFailures(rows, renderRow) {
+      const pinned = rows.filter((row) => row.status === 'failed' || row.status === 'denied');
+      if (!pinned.length) return '';
+      const render = renderRow || ((row) => callRow(row));
+      return `<div class="pinned-fails" aria-label="Pinned failures">
+  <div class="pinned-head"><b>pinned</b><span>failures stay visible while collapsed</span></div>
+  ${pinned.map((row) => render(row)).join('')}
+</div>`;
+    }
+
+    function groupHTML(prefix, key, rows, options) {
+      const open = options.open !== false;
+      const id = `${prefix}-${key}`;
+      const failed = rows.filter((row) => row.status === 'failed').length;
+      const denied = rows.filter((row) => row.status === 'denied').length;
+      const mmStatus = failed || denied ? 'failed' : 'completed';
+      const mmAttrs = options.mm === false
+        ? ''
+        : ` data-mm-band="${rows[0] ? rows[0].mm : 'other'}" data-mm-status="${mmStatus}"`;
+      const extraClass = options.className ? ` ${options.className}` : '';
+      const pinnedRender = options.pinnedRender
+        ? (row) => options.pinnedRender(row, prefix, key)
+        : undefined;
+      const body = options.render
+        ? options.render(rows, prefix, key)
+        : rows.map((row) => callRow(row)).join('');
+      return `<section class="run-group is-${options.variant}${extraClass}${open ? '' : ' is-collapsed'}"
+  data-group data-collapsed="${open ? 'false' : 'true'}"${mmAttrs}>
+  <button type="button" class="group-head" data-group-toggle aria-expanded="${open}" aria-controls="${id}">
+    <span class="g-count">${rows.length}<small>calls</small></span>
+    ${options.title ? `<span class="g-title">${esc(options.title)}</span>` : ''}
+    <span class="g-types">${typeSummary(rows)}</span>
+    ${failed ? pill('fail', `${failed} failed`) : ''}
+    ${denied ? pill('deny', `${denied} denied`) : ''}
+    <span class="g-dur">${esc(options.duration)}</span>
+    ${options.extra || ''}
+    <span class="block-chev" aria-hidden="true"></span>
+  </button>
+  ${options.pinned ? pinnedFailures(rows, pinnedRender) : ''}
+  <div class="group-body" id="${id}"${open ? '' : ' hidden'}>${body}</div>
+</section>`;
+    }
+
+    function turnFooter() {
+      return `<footer class="s-turn-footer">
+  <span><b>turn 1</b> · claude · opus-5.5 · high</span>
+  <span class="s-spacer"></span>
+  <span>5.2s · 42 tok/s · 14:02 · $0.42</span>
+</footer>`;
+    }
+
+    function singleRow(prefix) {
+      return productionRow(SINGLE, prefix);
+    }
+
+    function transcriptFor(prefix) {
+      const user = textEntry('user', COPY.prompt);
+      const intro = textEntry('assistant', COPY.intro);
+      const afterA = textEntry('assistant', COPY.afterA);
+      const afterB = textEntry('assistant', COPY.afterB);
+      const afterSingle = textEntry('assistant', COPY.afterSingle);
+      const next = textEntry('user', COPY.next);
+
+      if (prefix === 'current') {
+        return user + intro
+          + RUN_A.map((row) => productionRow(row, prefix)).join('')
+          + afterA
+          + RUN_B.map((row) => productionRow(row, prefix)).join('')
+          + afterB
+          + productionRow(SINGLE, prefix)
+          + afterSingle
+          + turnFooter()
+          + next;
+      }
+
+      if (prefix === 'v06') {
+        const innerA = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'flat', title: 'run 1', open: true, duration: '3.4s',
+        });
+        const innerB = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'flat', title: 'run 2', open: false, duration: '1.8s',
+        });
+        return user + `<section class="turn-group" data-group data-collapsed="false" data-mm-band="other" data-mm-status="failed">
+  <button type="button" class="turn-head" data-group-toggle aria-expanded="true" aria-controls="${prefix}-turn1">
+    <span class="turn-label">turn 1</span>
+    <span class="turn-meta">10 calls · 3 runs · 5.2s</span>
+    ${pill('fail', '1 failed')}${pill('deny', '1 denied')}
+    <span class="s-spacer"></span>
+    <span class="block-chev" aria-hidden="true"></span>
+  </button>
+  <div class="turn-body" id="${prefix}-turn1">
+    ${intro}
+    ${innerA}
+    ${afterA}
+    ${innerB}
+    ${afterB}
+    ${singleRow(prefix)}
+    ${afterSingle}
+  </div>
+</section>`
+          + turnFooter()
+          + next;
+      }
+
+      if (prefix === 'v07') {
+        const renderBody = (rows, p, k) => rows
+          .map((row) => productionRow(row, `${p}-body-${k}`, { open: true }))
+          .join('');
+        const renderPin = (row, p, k) => productionRow(row, `${p}-pin-${k}`);
+        const a = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'stack',
+          className: 'v07-group',
+          title: 'sticky stack',
+          open: true,
+          duration: '3.4s',
+          pinned: true,
+          pinnedRender: renderPin,
+          extra: '<span class="g-peek">fails pinned</span>',
+          render: renderBody,
+          mm: false,
+        });
+        const b = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'stack',
+          className: 'v07-group',
+          title: 'sticky stack',
+          open: true,
+          duration: '1.8s',
+          pinned: true,
+          pinnedRender: renderPin,
+          render: renderBody,
+          mm: false,
+        });
+        return user + intro + a + afterA + b + afterB + singleRow(prefix)
+          + afterSingle + turnFooter() + next;
+      }
+
+      const groupA = groupHTML(prefix, 'gA', RUN_A, {
+        variant: 'accordion',
+        title: 'tool run',
+        open: true,
+        duration: '3.4s',
+      });
+      const groupB = groupHTML(prefix, 'gB', RUN_B, {
+        variant: 'accordion',
+        title: 'tool run',
+        open: true,
+        duration: '1.8s',
+      });
+
+      let a = groupA;
+      let b = groupB;
+
+      if (prefix === 'v02') {
+        a = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'timeline', title: 'timeline', open: true, duration: '3.4s',
+          render: timelineRows,
+        });
+        b = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'timeline', title: 'timeline', open: true, duration: '1.8s',
+          render: timelineRows,
+        });
+      } else if (prefix === 'v03') {
+        a = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'stack', title: 'stack', open: true, duration: '3.4s', pinned: true,
+          extra: '<span class="g-peek">fails pinned</span>',
+        });
+        b = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'stack', title: 'stack', open: true, duration: '1.8s', pinned: true,
+        });
+      } else if (prefix === 'v04') {
+        a = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'type', title: 'mixed run', open: true, duration: '3.4s',
+          render: typeRows,
+        });
+        b = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'type', title: 'mixed run', open: true, duration: '1.8s',
+          render: typeRows,
+        });
+      } else if (prefix === 'v05') {
+        a = groupHTML(prefix, 'gA', RUN_A, {
+          variant: 'dense', title: '', open: true, duration: '3.4s',
+          render: denseRows,
+        });
+        b = groupHTML(prefix, 'gB', RUN_B, {
+          variant: 'dense', title: '', open: true, duration: '1.8s',
+          render: denseRows,
+        });
+      }
+
+      return user + intro + a + afterA + b + afterB + singleRow(prefix) + afterSingle + turnFooter() + next;
+    }
+
+    function shellHTML(prefix, body) {
+      return `<div class="s-shell" data-shell="${prefix}">
+  <header class="s-head">
+    <div class="s-head-main">
+      <div class="s-kicker">
+        <span class="s-status">active</span>
+        <span class="s-provider">provider · claude</span>
+        <span class="s-id">f0e1d201</span>
+      </div>
+      <h3 class="s-title" title="Group consecutive tool calls">Group consecutive tool calls</h3>
+      <div class="s-sub">
+        <span class="s-cwd" title="C:\\work\\orchard">C:\\work\\orchard</span>
+        <span class="s-dot">·</span><span class="js-model">opus-5.5</span>
+        <span class="s-dot">·</span><span class="js-effort">high</span>
+      </div>
+    </div>
+    <div class="s-stats">
+      <div class="s-stat"><span class="s-stat-label">cost</span><span class="s-stat-value">$0.42</span></div>
+      <div class="s-stat"><span class="s-stat-label">messages</span><span class="s-stat-value">9</span></div>
+      <div class="s-stat"><span class="s-stat-label">agents</span><span class="s-stat-value">0</span></div>
+      <div class="s-stat"><span class="s-stat-label">turns</span><span class="s-stat-value">2</span></div>
+      <div class="s-ring" title="Context 48%">
+        <svg width="31" height="31" viewBox="0 0 31 31" aria-hidden="true">
+          <circle cx="15.5" cy="15.5" r="11.5" fill="none" stroke="#24303c" stroke-width="3"></circle>
+          <circle cx="15.5" cy="15.5" r="11.5" fill="none" stroke="#73b7ff" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="34.7 72.3" transform="rotate(-90 15.5 15.5)"></circle>
+        </svg>
+        <span>48%</span>
+      </div>
+      <button type="button" class="s-btn" data-mock-note="crew" title="Crew pane is outside this grouping study">crew</button>
+      <button type="button" class="s-btn is-danger" disabled title="Nothing is running">stop</button>
+    </div>
+  </header>
+
+  <div class="s-transcript-pane">
+    <div class="s-scroll" id="${prefix}-scroller" tabindex="0" aria-label="Session transcript">
+      <div class="s-transcript">${body}</div>
+    </div>
+    <div class="s-minimap" aria-label="Transcript minimap">
+      <div class="s-mm-track" tabindex="0" role="scrollbar" aria-controls="${prefix}-scroller"
+           aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+           aria-label="Transcript position">
+        <div class="s-mm-surface"><div class="s-mm-page"></div></div>
+        <div class="s-mm-overlay"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="s-composer" aria-label="Prompt">
+    <div class="s-composer-head">
+      <span class="s-composer-label">prompt</span>
+      <span class="s-composer-state">ready for a prompt</span>
+      <span class="s-spacer"></span>
+      <button type="button" class="s-btn" disabled title="Nothing is running">stop turn</button>
+      <button type="button" class="s-btn is-danger" disabled title="Nothing is queued">stop all</button>
+    </div>
+    <div class="s-attachments" aria-label="Attachments">
+      <span class="s-attach-chip">grouping-notes.md <span>4.2 kB</span>
+        <button type="button" class="s-attach-remove" data-attach-remove aria-label="Remove grouping-notes.md">×</button>
+      </span>
+    </div>
+    <textarea class="s-input" rows="2" spellcheck="false" aria-label="Prompt">Check the grouping at 480px.</textarea>
+    <div class="s-composer-foot">
+      <span class="s-hint">enter sends · shift+enter newline</span>
+      <span class="s-spacer"></span>
+      <button type="button" class="s-btn" data-mock-note="attach" title="Local notice only — no picker or upload">attach</button>
+      <label class="s-model">
+        <span>model</span>
+        <select class="s-select js-model-select" aria-label="Model">
+          <option value="opus" data-short="opus-5.5" selected>opus-5.5 — claude-opus-5-5</option>
+          <option value="sonnet" data-short="sonnet-5.5">sonnet-5.5 — claude-sonnet-5-5</option>
+          <option value="fable" data-short="fable-5.2">fable-5.2 — claude-fable-5-2</option>
+          <option value="haiku" data-short="haiku-4.5">haiku-4.5 — claude-haiku-4-5</option>
+        </select>
+      </label>
+      <div class="s-effort" style="--fill:66.67%">
+        <div class="s-effort-rail" role="radiogroup" aria-label="Effort">
+          <button type="button" class="s-effort-step" role="radio" aria-checked="false" data-full="CLI default" data-short="cli">cli</button>
+          <button type="button" class="s-effort-step" role="radio" aria-checked="false" data-full="Low" data-short="low">low</button>
+          <button type="button" class="s-effort-step" role="radio" aria-checked="false" data-full="Medium" data-short="med">med</button>
+          <button type="button" class="s-effort-step is-selected" role="radio" aria-checked="true" data-full="High" data-short="high">high</button>
+          <button type="button" class="s-effort-step" role="radio" aria-checked="false" data-full="Xhigh" data-short="xhigh">xhigh</button>
+          <button type="button" class="s-effort-step" role="radio" aria-checked="false" data-full="Max" data-short="max">max</button>
+        </div>
+        <span class="s-effort-readout">High</span>
+      </div>
+      <button type="button" class="s-btn is-primary" data-mock-note="send" title="Mock only — nothing is sent">send</button>
+    </div>
+    <div class="s-composer-notice" aria-live="polite"></div>
+  </section>
+
+  <footer class="s-footer">
+    <span class="s-fixture">f0e1d201</span><span class="s-dot">·</span>
+    <span>112 / 118 events</span><span class="s-dot">·</span>
+    <span>2 turns · $0.42 · active</span>
+    <span class="s-footer-spacer"></span>
+    <div class="s-legend" aria-label="Event type legend">
+      <span class="lg"><i class="is-assistant"></i>assistant <span class="n">14</span></span>
+      <span class="lg"><i class="is-user"></i>user <span class="n">2</span></span>
+      <span class="lg"><i class="is-system"></i>system <span class="n">3</span></span>
+      <span class="lg"><i class="is-tool"></i>tool_progress <span class="n">38</span></span>
+      <span class="lg"><i class="is-stream"></i>stream <span class="n">59</span></span>
+      <span class="lg"><i class="is-result"></i>result <span class="n">2</span></span>
+    </div>
+  </footer>
+</div>`;
+    }
+
+    function updateMinimap(shell) {
+      const scroller = shell.querySelector('.s-scroll');
+      const track = shell.querySelector('.s-mm-track');
+      const overlay = shell.querySelector('.s-mm-overlay');
+      if (!scroller || !track || !overlay) return;
+      const trackHeight = track.clientHeight;
+      const scrollHeight = scroller.scrollHeight;
+      const viewport = scroller.clientHeight;
+      if (!trackHeight || !scrollHeight) return;
+      const max = Math.max(0, scrollHeight - viewport);
+      const ratio = max > 0 ? scroller.scrollTop / max : 0;
+      const thumb = Math.min(trackHeight, Math.max(18, Math.round(trackHeight * viewport / scrollHeight)));
+      overlay.style.height = `${thumb}px`;
+      overlay.style.top = `${Math.round(ratio * Math.max(0, trackHeight - thumb))}px`;
+      track.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+    }
+
+    function layoutMinimap(shell) {
+      const scroller = shell.querySelector('.s-scroll');
+      const surface = shell.querySelector('.s-mm-surface');
+      const page = shell.querySelector('.s-mm-page');
+      if (!scroller || !surface || !page) return;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const scrollHeight = scroller.scrollHeight;
+      const surfaceHeight = surface.clientHeight;
+      if (!scrollHeight || !surfaceHeight) return;
+      let html = '';
+      scroller.querySelectorAll('[data-mm], [data-mm-band]').forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.height < 1) return;
+        const top = ((rect.top - scrollerRect.top + scroller.scrollTop) / scrollHeight) * surfaceHeight;
+        const height = Math.max(2, (rect.height / scrollHeight) * surfaceHeight);
+        if (el.dataset.mm) {
+          const kind = el.dataset.mm;
+          html += `<span class="s-mm-block is-${kind}" style="top:${top.toFixed(1)}px;height:${height.toFixed(1)}px"></span>`;
+        } else {
+          const kind = el.dataset.mmBand || 'other';
+          const status = el.dataset.mmStatus || 'completed';
+          html += `<span class="s-mm-band is-${kind} status-${status}" style="top:${top.toFixed(1)}px;height:${height.toFixed(1)}px"></span>`;
+        }
+      });
+      page.innerHTML = html;
+      updateMinimap(shell);
+    }
+
+    function scheduleMinimap(shell) {
+      if (!shell) return;
+      window.requestAnimationFrame(() => {
+        layoutMinimap(shell);
+        updateMinimap(shell);
+      });
+    }
+
+    function v07GroupHead(group) {
+      return group ? group.querySelector(':scope > .group-head') : null;
+    }
+
+    function v07GroupOpen(group) {
+      return group ? group.getAttribute('data-collapsed') !== 'true' : false;
+    }
+
+    function clearV07Header(header) {
+      if (!header) return;
+      header.classList.remove('is-sticky', 'is-stuck');
+      header.style.top = '';
+      header.style.zIndex = '';
+    }
+
+    function clearV07Sticky(group) {
+      if (!group) return;
+      clearV07Header(v07GroupHead(group));
+      group.querySelectorAll('.group-body .tool-head').forEach(clearV07Header);
+    }
+
+    function updateV07Stuck(shell) {
+      const scroller = shell ? shell.querySelector('.s-scroll') : null;
+      if (!scroller) return;
+      const base = scroller.getBoundingClientRect().top;
+      shell.querySelectorAll('.v07-group').forEach((group) => {
+        const head = v07GroupHead(group);
+        if (head && head.classList.contains('is-sticky')) {
+          const top = parseFloat(head.style.top) || 0;
+          const delta = head.getBoundingClientRect().top - base - top;
+          head.classList.toggle('is-stuck', Math.abs(delta) <= 0.75);
+        }
+        group.querySelectorAll('.group-body .tool-head.is-sticky').forEach((inner) => {
+          const top = parseFloat(inner.style.top) || 0;
+          const delta = inner.getBoundingClientRect().top - base - top;
+          inner.classList.toggle('is-stuck', Math.abs(delta) <= 0.75);
+        });
+      });
+    }
+
+    function updateV07Sticky(shell) {
+      if (!shell) return;
+      shell.querySelectorAll('.v07-group').forEach((group) => {
+        if (!v07GroupOpen(group)) {
+          clearV07Sticky(group);
+          return;
+        }
+        const head = v07GroupHead(group);
+        if (head) {
+          head.classList.add('is-sticky');
+          head.style.top = '0px';
+          head.style.zIndex = '40';
+        }
+        const groupHeight = head ? head.getBoundingClientRect().height : 0;
+        group.querySelectorAll('.group-body .tool-head').forEach((inner) => {
+          inner.classList.add('is-sticky');
+          inner.style.top = `${groupHeight}px`;
+          inner.style.zIndex = '30';
+        });
+      });
+      updateV07Stuck(shell);
+    }
+
+    function scrollV07By(scroller, delta) {
+      if (!scroller) return;
+      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      scroller.scrollTop = Math.min(max, Math.max(0, scroller.scrollTop + delta));
+    }
+
+    function anchorV07Group(group) {
+      const shell = group.closest('.s-shell');
+      const scroller = shell ? shell.querySelector('.s-scroll') : null;
+      const head = v07GroupHead(group);
+      if (!scroller || !head) return;
+      const delta = head.getBoundingClientRect().top
+        - scroller.getBoundingClientRect().top;
+      scrollV07By(scroller, delta);
+    }
+
+    function anchorV07Row(group, header) {
+      const shell = group.closest('.s-shell');
+      const scroller = shell ? shell.querySelector('.s-scroll') : null;
+      const head = v07GroupHead(group);
+      if (!scroller || !head || !header) return;
+      const groupHeight = head.getBoundingClientRect().height;
+      const delta = header.getBoundingClientRect().top
+        - (scroller.getBoundingClientRect().top + groupHeight);
+      scrollV07By(scroller, delta);
+    }
+
+    function setGroupOpen(button, open) {
+      const shell = button.closest('.s-shell');
+      const scroller = shell ? shell.querySelector('.s-scroll') : null;
+      const v07Group = button.closest('.v07-group');
+      let v07Anchor = false;
+
+      if (v07Group && !open && scroller) {
+        v07Anchor = v07Group.getBoundingClientRect().top
+          < scroller.getBoundingClientRect().top - 0.5;
+        if (v07Anchor) clearV07Sticky(v07Group);
+      }
+
+      button.setAttribute('aria-expanded', String(open));
+      const body = document.getElementById(button.getAttribute('aria-controls'));
+      if (body) body.hidden = !open;
+      const group = button.closest('[data-group]');
+      if (group) {
+        group.classList.toggle('is-collapsed', !open);
+        group.dataset.collapsed = String(!open);
+      }
+
+      if (v07Group) {
+        if (v07Anchor) {
+          window.requestAnimationFrame(() => {
+            if (v07GroupOpen(v07Group)) return;
+            anchorV07Group(v07Group);
+            updateV07Sticky(shell);
+            scheduleMinimap(shell);
+          });
+        } else {
+          window.requestAnimationFrame(() => updateV07Sticky(shell));
+        }
+      }
+      scheduleMinimap(shell);
+    }
+
+    function setRowOpen(button, open) {
+      const shell = button.closest('.s-shell');
+      const scroller = shell ? shell.querySelector('.s-scroll') : null;
+      const v07Group = button.closest('.v07-group');
+      const insideV07Body = !!button.closest('.group-body');
+      let v07Anchor = false;
+
+      if (v07Group && insideV07Body && !open && scroller && v07GroupOpen(v07Group)) {
+        const head = v07GroupHead(v07Group);
+        const groupHeight = head ? head.getBoundingClientRect().height : 0;
+        const anchorTop = scroller.getBoundingClientRect().top + groupHeight;
+        if (button.getBoundingClientRect().top <= anchorTop + 0.5) {
+          clearV07Header(button);
+          v07Anchor = true;
+        }
+      }
+
+      button.setAttribute('aria-expanded', String(open));
+      const body = document.getElementById(button.getAttribute('aria-controls'));
+      if (body) body.hidden = !open;
+
+      if (v07Group) {
+        if (v07Anchor) {
+          window.requestAnimationFrame(() => {
+            if (button.getAttribute('aria-expanded') === 'true') return;
+            if (!v07GroupOpen(v07Group)) return;
+            anchorV07Row(v07Group, button);
+            updateV07Sticky(shell);
+            scheduleMinimap(shell);
+          });
+        } else {
+          window.requestAnimationFrame(() => updateV07Sticky(shell));
+        }
+      }
+      scheduleMinimap(shell);
+    }
+
+    function showNotice(shell, text) {
+      if (!shell) return;
+      const notice = shell.querySelector('.s-composer-notice');
+      if (!notice) return;
+      notice.textContent = text;
+      notice.classList.add('is-visible');
+    }
+
+    function chooseEffort(button) {
+      const railWrap = button.closest('.s-effort');
+      if (!railWrap) return;
+      const steps = Array.from(railWrap.querySelectorAll('.s-effort-step'));
+      const index = steps.indexOf(button);
+      steps.forEach((step) => {
+        const selected = step === button;
+        step.classList.toggle('is-selected', selected);
+        step.setAttribute('aria-checked', String(selected));
+      });
+      railWrap.style.setProperty('--fill', `${((index + 1) / steps.length) * 100}%`);
+      const readout = railWrap.querySelector('.s-effort-readout');
+      if (readout) readout.textContent = button.dataset.full || button.textContent.trim();
+      const shell = button.closest('.s-shell');
+      if (shell) {
+        const label = shell.querySelector('.js-effort');
+        if (label) label.textContent = button.dataset.short || '';
+        showNotice(shell, `Effort set to ${button.dataset.full || button.textContent.trim()} locally.`);
+      }
+    }
+
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const groupButton = target.closest('[data-group-toggle]');
+      if (groupButton) {
+        setGroupOpen(groupButton, groupButton.getAttribute('aria-expanded') !== 'true');
+        return;
+      }
+
+      const rowButton = target.closest('[data-row-toggle]');
+      if (rowButton) {
+        setRowOpen(rowButton, rowButton.getAttribute('aria-expanded') !== 'true');
+        return;
+      }
+
+      const effortButton = target.closest('.s-effort-step');
+      if (effortButton) {
+        chooseEffort(effortButton);
+        return;
+      }
+
+      const removeAttachment = target.closest('[data-attach-remove]');
+      if (removeAttachment) {
+        const strip = removeAttachment.closest('.s-attachments');
+        const shell = removeAttachment.closest('.s-shell');
+        if (strip) strip.hidden = true;
+        showNotice(shell, 'Attachment removed locally; nothing was uploaded.');
+        return;
+      }
+
+      const noteButton = target.closest('[data-mock-note]');
+      if (noteButton) {
+        const shell = noteButton.closest('.s-shell');
+        const note = noteButton.dataset.mockNote;
+        const message = note === 'send'
+          ? 'Mock only — nothing was sent and no model was called.'
+          : note === 'attach'
+            ? 'Attach is local-only here; no picker or upload is started.'
+            : 'Crew pane is outside this grouping study.';
+        showNotice(shell, message);
+      }
+    });
+
+    document.addEventListener('change', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLSelectElement) || !target.classList.contains('js-model-select')) return;
+      const option = target.options[target.selectedIndex];
+      const shell = target.closest('.s-shell');
+      if (!shell || !option) return;
+      const short = option.dataset.short || option.textContent || '';
+      const label = shell.querySelector('.js-model');
+      if (label) label.textContent = short;
+      showNotice(shell, `Model set to ${short} locally; no CLI call.`);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const step = target.closest('.s-effort-step');
+      if (step) {
+        const steps = Array.from(step.closest('.s-effort').querySelectorAll('.s-effort-step'));
+        const index = steps.indexOf(step);
+        let next = index;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + steps.length) % steps.length;
+        else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % steps.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = steps.length - 1;
+        else return;
+        event.preventDefault();
+        steps[next].focus();
+        chooseEffort(steps[next]);
+        return;
+      }
+
+      const track = target.closest('.s-mm-track');
+      if (track) {
+        const shell = track.closest('.s-shell');
+        const scroller = shell ? shell.querySelector('.s-scroll') : null;
+        if (!scroller) return;
+        const page = Math.max(24, scroller.clientHeight * 0.82);
+        if (event.key === 'ArrowDown') scroller.scrollTop += 36;
+        else if (event.key === 'ArrowUp') scroller.scrollTop -= 36;
+        else if (event.key === 'PageDown') scroller.scrollTop += page;
+        else if (event.key === 'PageUp') scroller.scrollTop -= page;
+        else if (event.key === 'Home') scroller.scrollTop = 0;
+        else if (event.key === 'End') scroller.scrollTop = scroller.scrollHeight;
+        else return;
+        event.preventDefault();
+        updateMinimap(shell);
+      }
+    });
+
+    document.querySelectorAll('[data-shell-mount]').forEach((mount) => {
+      const prefix = mount.dataset.shellMount;
+      mount.innerHTML = shellHTML(prefix, transcriptFor(prefix));
+    });
+
+    document.querySelectorAll('.s-shell').forEach((shell) => {
+      const scroller = shell.querySelector('.s-scroll');
+      const track = shell.querySelector('.s-mm-track');
+      if (scroller) {
+        scroller.addEventListener('scroll', () => {
+          updateMinimap(shell);
+          updateV07Stuck(shell);
+        }, { passive: true });
+        scroller.scrollTop = 0;
+      }
+      if (track && scroller) {
+        track.addEventListener('click', (event) => {
+          const rect = track.getBoundingClientRect();
+          if (!rect.height) return;
+          const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+          scroller.scrollTop = ratio * Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          updateMinimap(shell);
+        });
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(() => {
+          layoutMinimap(shell);
+          updateV07Sticky(shell);
+        });
+        const transcript = shell.querySelector('.s-transcript');
+        if (transcript) observer.observe(transcript);
+      }
+      scheduleMinimap(shell);
+      window.requestAnimationFrame(() => updateV07Sticky(shell));
+    });
+
+    let resizeFrame = 0;
+    window.addEventListener('resize', () => {
+      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = window.requestAnimationFrame(() => {
+        document.querySelectorAll('.s-shell').forEach((shell) => {
+          layoutMinimap(shell);
+          updateV07Sticky(shell);
+        });
+      });
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        document.querySelectorAll('.s-shell').forEach((shell) => updateV07Sticky(shell));
+      }).catch(() => {});
+    }
+  })();
+</script>
+</body>
+</html>

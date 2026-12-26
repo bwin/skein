@@ -1,0 +1,115 @@
+/* Status dot and pill. Colours come from the --status-* tokens. */
+.ui-status-dot,
+.ui-status-pill {
+  --status-c: var(--status-idle);
+}
+
+.ui-status-dot--idle,
+.ui-status-pill--idle {
+  --status-c: var(--status-idle);
+}
+
+.ui-status-dot--working,
+.ui-status-pill--working {
+  --status-c: var(--status-working);
+}
+
+.ui-status-dot--active,
+.ui-status-pill--active {
+  --status-c: var(--status-active);
+}
+
+.ui-status-dot--stopped,
+.ui-status-pill--stopped {
+  --status-c: var(--status-stopped);
+}
+
+.ui-status-dot--error,
+.ui-status-pill--error {
+  --status-c: var(--status-error);
+}
+
+.ui-status-dot--queued,
+.ui-status-pill--queued {
+  --status-c: var(--status-queued);
+}
+
+.ui-status-dot--launched,
+.ui-status-pill--launched {
+  --status-c: var(--status-launched);
+}
+
+.ui-status-dot {
+  --status-halo: color-mix(in srgb, var(--status-c) 30%, transparent);
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--status-c);
+  border-radius: var(--r-round);
+  background: var(--status-c);
+  vertical-align: middle;
+}
+
+.ui-status-dot--small {
+  width: 5px;
+  height: 5px;
+}
+
+.ui-status-dot--hollow {
+  background: transparent;
+}
+
+.ui-status-dot--dim {
+  opacity: 0.75;
+}
+
+.ui-status-dot--halo {
+  box-shadow: 0 0 0 2px var(--status-halo);
+}
+
+.ui-status-dot--diamond {
+  border-radius: var(--r-1);
+  transform: rotate(45deg) scale(0.9);
+}
+
+.ui-status-dot--pulse {
+  animation: ui-status-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ui-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 var(--status-halo);
+  }
+
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-status-dot--pulse {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--status-halo);
+  }
+}
+
+.ui-status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid color-mix(in srgb, var(--status-c) 30%, var(--bg));
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--status-c) 9%, var(--bg));
+  color: var(--status-c);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}

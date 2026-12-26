@@ -1,0 +1,2616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A live minimap brand study combining assistant text ticks, a dotted bulk-tool-call container and a 1px edge gap on the real 83px rail with turn numbers.">
+<title>Skein — live combined minimap</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     Study shell — dark session desk. The product palette is shared by the
+     transcript and the rail so a band and its source row can be compared 1:1.
+     ========================================================================== */
+  :root {
+    color-scheme: dark;
+    --bg: #070b0f;
+    --bg-raised: #0a0e13;
+    --panel: #0b1016;
+    --panel-2: #0f141a;
+    --line: #1a232d;
+    --line-soft: #151d25;
+    --line-strong: #2a3744;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --dim: #4e5d6d;
+    --accent: #73b7ff;
+    --amber: #e5a84b;
+    --done: #74c08a;
+    --fail: #e06c75;
+    --run: #73b7ff;
+    --async: #d9a441;
+    --thinking: #c68aa4;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background:
+      radial-gradient(900px 520px at 18% -10%, rgba(115, 183, 255, .045), transparent 62%),
+      radial-gradient(820px 480px at 100% 2%, rgba(229, 168, 75, .028), transparent 58%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(234, 244, 255, .014) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(234, 244, 255, .014) 1px, transparent 1px);
+    background-size: 96px 96px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .45) 40%, transparent 82%);
+  }
+  ::selection { background: #274763; color: #e8eef6; }
+  button, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: not-allowed; }
+  :where(button, textarea):focus-visible {
+    outline: 1px solid rgba(115, 183, 255, .8);
+    outline-offset: 2px;
+  }
+  code { font-family: var(--mono); }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 28px 36px;
+  }
+  .inner {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  /* Study head -------------------------------------------------------------- */
+  .study-head {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    flex-wrap: wrap;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--faint);
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .kicker::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(115, 183, 255, .42);
+  }
+  .proto-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
+    color: var(--faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  h1 {
+    margin: 11px 0 0;
+    max-width: 840px;
+    color: #f0f6fe;
+    font: 620 clamp(27px, 3vw, 36px)/1.05 var(--sans);
+    letter-spacing: -.03em;
+  }
+  .lede {
+    max-width: 850px;
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .lede b { color: var(--text-2); font-weight: 560; }
+  .facts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .04em;
+    color: var(--faint);
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 18px;
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
+    white-space: nowrap;
+  }
+  .facts .fact-key {
+    color: var(--dim);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .facts b { color: var(--text-2); font-weight: 400; }
+
+  /* Treatment controls ------------------------------------------------------ */
+  .controls {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+  }
+  .controls-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .controls-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .controls-title::before {
+    content: "";
+    width: 3px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--faint);
+  }
+  .controls-note {
+    color: var(--dim);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .03em;
+    text-align: right;
+  }
+  .controls-body {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+  .toggle-grid {
+    flex: 1 1 600px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .toggle {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid #1c2732;
+    border-radius: 2px;
+    background: #090e13;
+    color: var(--text-2);
+    text-align: left;
+    transition: border-color .12s ease, background-color .12s ease;
+  }
+  .toggle:hover { border-color: #2c3d4e; }
+  .toggle[aria-pressed="true"] {
+    border-color: #2b455d;
+    background: #0b141c;
+  }
+  .toggle:focus-visible { outline-offset: 1px; }
+  .t-badge {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    border: 1px solid #25323f;
+    border-radius: 2px;
+    background: #0c1218;
+    color: var(--faint);
+    font: 600 7.5px/1 var(--mono);
+    letter-spacing: .02em;
+  }
+  .toggle[aria-pressed="true"] .t-badge {
+    border-color: #34516b;
+    background: #101c26;
+    color: #cfe5fa;
+  }
+  .t-copy { flex: 1 1 auto; min-width: 0; }
+  .t-name {
+    display: block;
+    color: #b7c4d2;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toggle[aria-pressed="true"] .t-name { color: #e8f2fd; }
+  .t-sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--faint);
+    font: 7px/1.2 var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-state {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--dim);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .toggle[aria-pressed="true"] .t-state { color: #9fc8ea; }
+  .t-state-text {
+    display: inline-block;
+    min-width: 14px;
+    text-align: right;
+  }
+  .t-switch {
+    flex: none;
+    position: relative;
+    width: 26px;
+    height: 13px;
+    padding: 2px;
+    border: 1px solid #25323f;
+    border-radius: 7px;
+    background: #080c11;
+    transition: background-color .12s ease, border-color .12s ease;
+  }
+  .t-knob {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4e5d6d;
+    transform: translateX(0);
+    transition: transform .12s ease, background-color .12s ease;
+  }
+  .toggle[aria-pressed="true"] .t-switch {
+    border-color: #3c658b;
+    background: rgba(115, 183, 255, .18);
+  }
+  .toggle[aria-pressed="true"] .t-knob {
+    transform: translateX(13px);
+    background: #cfe5fa;
+  }
+
+  .preset {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-width: 212px;
+    padding-left: 10px;
+    border-left: 1px solid var(--line-soft);
+  }
+  .preset-label {
+    color: var(--faint);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .preset-group {
+    display: flex;
+    gap: 1px;
+    padding: 1px;
+    border: 1px solid #25323f;
+    border-radius: 2px;
+    background: #080c11;
+  }
+  .preset-group button {
+    appearance: none;
+    flex: 1 1 0;
+    border: 0;
+    border-radius: 1px;
+    padding: 5px 8px;
+    background: transparent;
+    color: var(--muted);
+    font: 8.5px/1.2 var(--mono);
+    white-space: nowrap;
+  }
+  .preset-group button:hover {
+    background: #111922;
+    color: var(--text);
+  }
+  .preset-readout {
+    color: var(--faint);
+    font: 8px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Stage ------------------------------------------------------------------- */
+  .stage { margin-top: 14px; }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    min-height: 24px;
+    margin-bottom: 7px;
+  }
+  .stage-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .stage-title {
+    flex: none;
+    color: var(--text-2);
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .stage-divider {
+    flex: none;
+    width: 1px;
+    height: 10px;
+    background: #25313d;
+  }
+  .stage-state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--faint);
+    font: 8px/1 var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-state::before {
+    content: "";
+    flex: none;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(115, 183, 255, .45);
+  }
+  .stage-right {
+    color: var(--dim);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .02em;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* App shell --------------------------------------------------------------- */
+  .app {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: clamp(480px, calc(100vh - 395px), 560px);
+    border: 1px solid #1d2732;
+    border-radius: 3px;
+    background: #0a0e13;
+    box-shadow:
+      0 22px 52px rgba(0, 0, 0, .34),
+      inset 0 1px 0 rgba(234, 244, 255, .02);
+    overflow: hidden;
+  }
+  .app-head {
+    flex: none;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 12px;
+    border-bottom: 1px solid #18212b;
+    background: linear-gradient(180deg, #0d131a, #0b1016);
+  }
+  .app-head-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .app-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    color: #7fce9a;
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .app-status i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--done);
+    box-shadow: 0 0 6px rgba(116, 192, 138, .5);
+  }
+  .app-id {
+    flex: none;
+    color: var(--dim);
+    font: 8px/1 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .app-title {
+    margin: 0;
+    min-width: 0;
+    color: #dbe6f2;
+    font-size: 11.5px;
+    line-height: 1.2;
+    font-weight: 550;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-head-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    color: var(--faint);
+    font: 8px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .app-head-meta .app-model { color: #a9b8c8; }
+  .app-sep { color: #33414f; }
+
+  .session {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* Transcript -------------------------------------------------------------- */
+  .transcript-scroll {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 18px 24px 44px;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3745 transparent;
+    outline: none;
+  }
+  .transcript-scroll::-webkit-scrollbar { width: 6px; }
+  .transcript-scroll::-webkit-scrollbar-track { background: transparent; }
+  .transcript-scroll::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: #2a3745;
+  }
+  .transcript-scroll::-webkit-scrollbar-thumb:hover { background: #35465a; }
+  .transcript-scroll:focus-visible {
+    outline: 1px solid rgba(115, 183, 255, .42);
+    outline-offset: -1px;
+  }
+  .transcript {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .t-turn { min-width: 0; }
+  .t-msg {
+    min-width: 0;
+    padding: 10px 12px 11px;
+    border-radius: 4px;
+  }
+  .t-turn .t-msg + .t-msg { margin-top: 6px; }
+  .t-msg.is-user {
+    width: 78%;
+    margin-left: auto;
+    background: rgba(115, 183, 255, .075);
+    box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .12);
+  }
+  .t-msg.is-assistant {
+    width: 94%;
+    margin-right: auto;
+    background: rgba(229, 168, 75, .055);
+    box-shadow: inset 0 0 0 1px rgba(229, 168, 75, .10);
+  }
+  .t-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 10px;
+    color: #5d6f82;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .t-role { color: #8fa5b8; letter-spacing: .1em; }
+  .t-msg.is-user .t-role { color: var(--accent); }
+  .t-msg.is-assistant .t-role { color: var(--amber); }
+  .t-time {
+    margin-left: auto;
+    color: #455666;
+    font-size: 7px;
+    letter-spacing: .04em;
+  }
+  .t-text {
+    margin: 7px 0 0;
+    color: #b1bfcd;
+    font-size: 12.5px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .t-msg.is-user .t-text { color: #b7c9dc; }
+  .t-text + .t-text { margin-top: 7px; }
+  .t-text code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #0c131a;
+    color: #c9d7e5;
+    font: 10.5px var(--mono);
+  }
+  .t-text strong { color: #e2ebf5; font-weight: 600; }
+
+  .t-tools {
+    margin: 9px 0 3px;
+    border-radius: 3px;
+    background: rgba(6, 10, 14, .34);
+    box-shadow: inset 0 0 0 1px rgba(198, 214, 232, .035);
+    overflow: hidden;
+  }
+  .t-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 22px;
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(198, 214, 232, .05);
+    color: #5d6f82;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .05em;
+  }
+  .t-group-name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .t-group-name::before {
+    content: "";
+    flex: none;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #3d4f62;
+  }
+  .t-group-meta {
+    flex: none;
+    white-space: nowrap;
+  }
+  .t-group-meta .is-run { color: var(--run); }
+  .t-group-meta .is-fail { color: var(--fail); }
+  .t-calls {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+  }
+  .t-call {
+    display: grid;
+    grid-template-columns: 2px 40px 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding: 0 7px;
+    border-radius: 2px;
+    background: rgba(7, 11, 16, .72);
+    box-shadow: inset 0 0 0 1px rgba(198, 214, 232, .025);
+    color: #7f91a4;
+    font: 8px/1 var(--mono);
+  }
+  .t-edge {
+    display: block;
+    width: 2px;
+    height: 12px;
+    border-radius: 1px;
+    background: var(--edge, var(--done));
+  }
+  .t-call[data-mm-status="completed"] { --edge: var(--done); }
+  .t-call[data-mm-status="running"] { --edge: var(--run); }
+  .t-call[data-mm-status="failed"] { --edge: var(--fail); }
+  .t-call[data-mm-band="file"] { --tone: #8fc7ff; }
+  .t-call[data-mm-band="shell"] { --tone: #f0be6a; }
+  .t-call[data-mm-band="search"] { --tone: #79dfe3; }
+  .t-type {
+    color: var(--tone, #8b9bb0);
+    letter-spacing: .02em;
+  }
+  .t-status { color: var(--edge, var(--done)); }
+  .t-cmd {
+    min-width: 0;
+    color: #7f91a4;
+    font: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .t-thinking {
+    margin: 8px 0 3px;
+    padding: 7px 9px 8px 10px;
+    border-radius: 3px;
+    background: rgba(198, 138, 164, .065);
+    box-shadow: inset 0 0 0 1px rgba(198, 138, 164, .10);
+  }
+  .t-think-k {
+    display: block;
+    color: var(--thinking);
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .t-think-text {
+    margin: 5px 0 0;
+    color: #9fadbb;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .t-attachment {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    margin: 8px 0 2px;
+    padding: 6px;
+    border-radius: 3px;
+    background: rgba(157, 211, 255, .055);
+    box-shadow: inset 0 0 0 1px rgba(157, 211, 255, .11);
+  }
+  .t-att-thumb {
+    position: relative;
+    flex: none;
+    width: 72px;
+    height: 44px;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #0d151d, #080d12);
+    overflow: hidden;
+  }
+  .t-att-thumb::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: 34px;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(229, 168, 75, .26) 0 2px,
+      transparent 2px 8px
+    );
+  }
+  .t-att-thumb::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    bottom: 5px;
+    width: 14px;
+    border-left: 1px solid #24313d;
+    background: linear-gradient(180deg, rgba(115, 183, 255, .16), rgba(115, 183, 255, .04));
+    box-shadow: inset -2px 0 0 rgba(115, 183, 255, .35);
+  }
+  .t-att-copy { min-width: 0; }
+  .t-att-copy b {
+    display: block;
+    color: #b9d9f2;
+    font: 8.5px/1.2 var(--mono);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-att-copy small {
+    display: block;
+    margin-top: 3px;
+    color: #6d8298;
+    font: 7.5px/1.3 var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .t-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 7px;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(198, 214, 232, .055);
+    color: var(--dim);
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .02em;
+  }
+  .t-foot b { color: #8fa5b8; font-weight: 500; }
+  .t-foot .sep { color: #2f3d4b; }
+
+  /* Composer + session footer ----------------------------------------------- */
+  .composer {
+    flex: none;
+    padding: 8px 12px;
+    border-top: 1px solid #18212b;
+    background: linear-gradient(180deg, #0a0f15, #090d12);
+  }
+  .composer-box {
+    border: 1px solid #1d2833;
+    border-radius: 3px;
+    background: #0a0f14;
+    padding: 6px 8px 5px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .composer-box:focus-within {
+    border-color: rgba(115, 183, 255, .4);
+    box-shadow: 0 0 0 1px rgba(115, 183, 255, .06);
+  }
+  .composer-input {
+    display: block;
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: #d6e2ef;
+    font: 12px/1.45 var(--sans);
+  }
+  .composer-input::placeholder { color: #5d6f82; }
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .composer-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid #1e2935;
+    border-radius: 2px;
+    background: #0c1218;
+    color: #7f91a4;
+    font: 7px/1 var(--mono);
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  button.chip { appearance: none; }
+  button.chip:hover { border-color: #2b3a48; color: #c4d1df; }
+  button.chip:disabled { opacity: .55; }
+  .chip.is-model { color: #9fb4c8; }
+  .composer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+  .composer-hint {
+    color: #455666;
+    font: 7px/1.2 var(--mono);
+    white-space: nowrap;
+  }
+  .composer-send {
+    appearance: none;
+    height: 20px;
+    padding: 0 10px;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: #131b24;
+    color: #627182;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .composer-send:disabled { opacity: .6; }
+  .session-foot {
+    flex: none;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border-top: 1px solid #141c24;
+    background: #090d12;
+    color: var(--dim);
+    font: 7.5px/1 var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .session-foot b { color: #8fa5b8; font-weight: 500; }
+  .session-foot .sep { color: #2f3d4b; }
+  .session-foot .foot-right {
+    margin-left: auto;
+    color: #455666;
+  }
+
+  /* ==========================================================================
+     The live rail. Widths are the production widths at every breakpoint:
+     root 83 = 68 base + 15 turn lane; track 56; band surface 46.
+     ========================================================================== */
+  .session-minimap {
+    --mm-pad-top: 8px;
+    --mm-turn-index-w: 15px;
+    --mm-turn-index-pad: 4px;
+    --mm-user-fill: rgba(115, 183, 255, .28);
+    --mm-assistant-fill: rgba(229, 168, 75, .26);
+    --mm-assistant-quiet: rgba(229, 168, 75, .085);
+    --mm-shell: rgba(229, 168, 75, .86);
+    --mm-file: rgba(111, 168, 255, .86);
+    --mm-search: rgba(79, 195, 200, .86);
+    --mm-agent: rgba(179, 156, 255, .86);
+    --mm-web: rgba(111, 206, 147, .86);
+    --mm-other: rgba(139, 155, 176, .86);
+    --mm-thinking: rgba(198, 138, 164, .86);
+    --mm-image: rgba(157, 211, 255, .86);
+    --mm-document: rgba(111, 170, 230, .84);
+    --mm-attach-edge: #d6ecff;
+    --mm-run: #73b7ff;
+    --mm-done: #74c08a;
+    --mm-fail: #e06c75;
+    --mm-queue: #627182;
+    --mm-async: #d9a441;
+    position: relative;
+    flex: 0 0 83px;
+    width: 83px;
+    min-width: 83px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 8px 7px 19px;
+    background: #090e13;
+    box-shadow: inset 1px 0 0 #141c24;
+    pointer-events: auto;
+    user-select: none;
+  }
+  .session-minimap-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    pointer-events: auto;
+    outline: none;
+  }
+  .session-minimap-track.is-dragging { cursor: grabbing; }
+  .session-minimap-surface {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    bottom: 5px;
+    left: 4px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .session-minimap-page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    will-change: transform;
+  }
+  .mm-message {
+    position: absolute;
+    min-height: 2px;
+    border-radius: 3px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .mm-message.is-user {
+    right: 0;
+    width: 76%;
+    background: var(--mm-user-fill);
+  }
+  .mm-message.is-assistant {
+    left: 0;
+    width: 92%;
+    background: var(--mm-assistant-fill);
+  }
+  .mm-message.is-assistant.is-quiet {
+    background: var(--mm-assistant-quiet);
+  }
+  .mm-tick {
+    position: absolute;
+    z-index: 1;
+    height: 1px;
+    border-radius: 1px;
+    background: rgba(214, 229, 244, .27);
+    pointer-events: none;
+  }
+  .mm-band {
+    --mm-fill: var(--mm-other);
+    --mm-edge: transparent;
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    z-index: 2;
+    min-height: .5px;
+    border-radius: 2px;
+    background-color: var(--mm-fill);
+    box-shadow: inset 2px 0 0 var(--mm-edge);
+    pointer-events: none;
+  }
+  .mm-band.is-file { --mm-fill: var(--mm-file); --mm-edge: var(--mm-done); }
+  .mm-band.is-shell { --mm-fill: var(--mm-shell); --mm-edge: var(--mm-done); }
+  .mm-band.is-search { --mm-fill: var(--mm-search); --mm-edge: var(--mm-done); }
+  .mm-band.is-agent { --mm-fill: var(--mm-agent); --mm-edge: var(--mm-done); }
+  .mm-band.is-web { --mm-fill: var(--mm-web); --mm-edge: var(--mm-done); }
+  .mm-band.is-other { --mm-fill: var(--mm-other); --mm-edge: var(--mm-done); }
+  .mm-band.is-thinking {
+    --mm-fill: var(--mm-thinking);
+    --mm-edge: transparent;
+  }
+  .mm-band.is-image {
+    --mm-fill: var(--mm-image);
+    --mm-edge: var(--mm-attach-edge);
+  }
+  .mm-band.is-document {
+    --mm-fill: var(--mm-document);
+    --mm-edge: var(--mm-attach-edge);
+  }
+  .mm-band.status-completed { --mm-edge: var(--mm-done); }
+  .mm-band.status-running { --mm-edge: var(--mm-run); }
+  .mm-band.status-failed { --mm-edge: var(--mm-fail); }
+  .mm-band.status-queued { --mm-edge: var(--mm-queue); }
+  .mm-band.status-async { --mm-edge: var(--mm-async); }
+
+  /* Container bands: production 3px inset plus the 4px dotted gutter. */
+  .session-minimap-page[data-container="on"] .mm-band.is-container {
+    left: 7px;
+    right: 7px;
+  }
+
+  /* Edge gap: 2px edge, 1px real track, then the fill. The band box is fixed. */
+  .mm-band.has-edge { background-color: var(--mm-fill); }
+  .session-minimap-page[data-gap="on"] .mm-band.has-edge {
+    background-color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      transparent 0 3px,
+      var(--mm-fill) 3px 100%
+    );
+  }
+
+  /* The wrap is scoped to container bands only; absolute, so no reflow. */
+  .mm-container-outline {
+    position: absolute;
+    z-index: 3;
+    left: 2px;
+    right: 2px;
+    border: 1px dotted rgba(226, 238, 250, .88);
+    border-radius: 3px;
+    box-shadow: 0 0 6px rgba(183, 212, 240, .06);
+    pointer-events: none;
+  }
+
+  /* Viewport slice, exactly like the live map. */
+  .session-minimap-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    min-height: 20px;
+    border: 1px solid rgba(115, 183, 255, .72);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .13);
+    box-shadow:
+      0 0 0 1px rgba(8, 11, 15, .42),
+      inset 0 0 0 1px rgba(234, 244, 255, .045);
+    pointer-events: none;
+  }
+  .session-minimap-window {
+    position: absolute;
+    right: 0;
+    z-index: 6;
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(115, 183, 255, .5);
+    box-shadow: 0 0 0 1px rgba(8, 11, 15, .35);
+    pointer-events: none;
+  }
+
+  /* Turn numbers: reserved lane, hidden until the rail is hovered. */
+  .session-minimap-turn-index {
+    position: absolute;
+    top: calc(var(--mm-pad-top) + 6px);
+    bottom: 13px;
+    left: 0;
+    width: calc(var(--mm-turn-index-w) + var(--mm-turn-index-pad) - 2px);
+    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .1s ease, visibility .1s;
+  }
+  .session-minimap-turn-page {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+  .session-minimap-turn-label {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    color: #718398;
+    font: 500 8px/1 var(--mono);
+    letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .session-minimap-turn-label::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 2px;
+    height: 1px;
+    margin-top: -.5px;
+    background: currentColor;
+    pointer-events: none;
+  }
+  .session-minimap[data-minimap-turns="hover"]:hover .session-minimap-turn-index {
+    opacity: 1;
+    visibility: visible;
+  }
+  .session-minimap[data-minimap-turns="hover"]:focus-within .session-minimap-turn-index {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Stage foot -------------------------------------------------------------- */
+  .stage-foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .metrics {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 11px;
+    min-width: 0;
+    color: var(--faint);
+    font: 8px/1.35 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+  .metric b { color: #a9b8c8; font-weight: 500; }
+  .check { display: inline-flex; align-items: center; gap: 5px; color: #83a892; }
+  .check::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--done);
+  }
+  .check.is-review { color: #b98f4d; }
+  .check.is-review::before { background: var(--amber); }
+  .stage-note {
+    margin: 0;
+    max-width: 470px;
+    color: var(--dim);
+    font: 8px/1.5 var(--mono);
+    text-align: right;
+  }
+  .stage-note b { color: #8fa5b8; font-weight: 500; }
+
+  /* Key --------------------------------------------------------------------- */
+  .map-key {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 9px;
+    padding: 7px 9px;
+    border: 1px solid var(--line-soft);
+    background: rgba(10, 15, 20, .52);
+    color: var(--faint);
+    font: 7.5px/1.3 var(--mono);
+  }
+  .key-title {
+    flex: none;
+    color: var(--dim);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .key-group {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .key-sep { width: 1px; height: 11px; background: #25313d; }
+  .key-swatch {
+    flex: none;
+    width: 14px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--c);
+    box-shadow: inset 2px 0 0 var(--e, transparent);
+  }
+  .key-swatch.is-user { --c: rgba(115, 183, 255, .28); width: 17px; }
+  .key-swatch.is-assistant { --c: rgba(229, 168, 75, .26); width: 17px; }
+  .key-swatch.is-file { --c: rgba(111, 168, 255, .86); --e: #74c08a; }
+  .key-swatch.is-shell { --c: rgba(229, 168, 75, .86); --e: #74c08a; }
+  .key-swatch.is-search { --c: rgba(79, 195, 200, .86); --e: #e06c75; }
+  .key-swatch.is-thinking { --c: rgba(198, 138, 164, .86); }
+  .key-swatch.is-image { --c: rgba(157, 211, 255, .86); --e: #d6ecff; }
+  .key-edge { flex: none; width: 2px; height: 9px; border-radius: 1px; background: var(--e); }
+  .key-edge.is-done { --e: var(--done); }
+  .key-edge.is-run { --e: var(--run); }
+  .key-edge.is-fail { --e: var(--fail); }
+  .key-tick { flex: none; width: 13px; height: 1px; background: rgba(214, 229, 244, .55); }
+  .key-dotted {
+    flex: none;
+    width: 13px;
+    height: 9px;
+    border: 1px dotted rgba(226, 238, 250, .88);
+    border-radius: 3px;
+  }
+
+  /* Notes + footer ---------------------------------------------------------- */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .note {
+    min-width: 0;
+    padding: 11px 13px 12px;
+    border: 1px solid var(--line);
+    background: rgba(10, 15, 20, .55);
+  }
+  .note-k {
+    color: var(--dim);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .note h2 {
+    margin: 6px 0 0;
+    color: #dbe6f2;
+    font-size: 11.5px;
+    line-height: 1.3;
+    font-weight: 550;
+  }
+  .note p {
+    margin: 5px 0 0;
+    color: #8496a8;
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .note b { color: #c5d4e3; font-weight: 500; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .04em;
+  }
+  .page-foot b { color: #8fa5b8; font-weight: 400; }
+  .page-foot .foot-check { color: #83a892; }
+
+  .noscript {
+    margin: 12px 0 0;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font: 10px/1.5 var(--mono);
+  }
+
+  /* Responsive -------------------------------------------------------------- */
+  @media (max-width: 960px) {
+    .page { padding: 22px 20px 34px; }
+    .notes { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 840px) {
+    .preset {
+      flex-basis: 100%;
+      min-width: 0;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0 0;
+      border-left: 0;
+      border-top: 1px solid var(--line-soft);
+    }
+    .preset-group { flex: 0 0 auto; min-width: 190px; }
+    .preset-readout { text-align: right; }
+    .stage-note { text-align: left; max-width: 100%; }
+  }
+  @media (max-width: 760px) {
+    .controls-body { gap: 8px; }
+    .toggle-grid { grid-template-columns: 1fr; gap: 5px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 18px 14px 30px; }
+    h1 { font-size: 27px; }
+    .transcript-scroll { padding: 15px 16px 38px; }
+    .t-msg.is-user { width: 88%; }
+    .t-msg.is-assistant { width: 100%; }
+    .app-id { display: none; }
+    .session-foot .foot-extra { display: none; }
+    .stage-right { display: none; }
+    .composer-hint { display: none; }
+    .t-call { grid-template-columns: 2px 38px 32px minmax(0, 1fr); gap: 7px; }
+  }
+  @media (max-width: 500px) {
+    .page { padding: 14px 10px 26px; }
+    h1 { font-size: 24px; }
+    .lede { font-size: 11.5px; }
+    .facts { font-size: 7.5px; }
+    .controls-head { align-items: flex-start; }
+    .controls-note { max-width: 150px; }
+    .preset-group { min-width: 0; }
+    .transcript-scroll { padding: 12px 12px 34px; }
+    .t-msg { padding: 9px 10px 10px; }
+    .t-msg.is-user { width: 92%; }
+    .t-text { font-size: 12px; }
+    .t-call { grid-template-columns: 2px 32px 29px minmax(0, 1fr); gap: 6px; padding: 0 6px; }
+    .t-att-thumb { width: 58px; height: 38px; }
+    .t-att-thumb::before { width: 26px; }
+    .session-foot { padding: 0 10px; }
+    .session-foot .foot-right { display: none; }
+    .stage-state { white-space: normal; line-height: 1.3; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  body.map-dragging { user-select: none; }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="inner">
+    <header class="study-head">
+      <div class="topline">
+        <span class="kicker">Skein / transcript minimap · live combined study</span>
+        <span class="proto-tag">prototype only</span>
+      </div>
+      <h1>One live rail, three readings.</h1>
+      <p class="lede">
+        The assistant text becomes <b>one 1px tick per rendered line</b>, the four-call
+        tool group gets a <b>dotted wrap with a 4px gutter</b>, and every status edge
+        gets <b>one pixel of real track</b> before its fill. The rail is the live
+        83px map — 68px base plus the 15px turn lane — with a 56px track and a 46px
+        band surface. The transcript is the same 720px column at every toggle.
+      </p>
+      <ul class="facts">
+        <li><span class="fact-key">rail</span> <b>83 = 68 + 15</b></li>
+        <li><span class="fact-key">track</span> <b>56</b></li>
+        <li><span class="fact-key">surface</span> <b>46</b></li>
+        <li><span class="fact-key">turns</span> <b>1…5 on hover</b></li>
+        <li><span class="fact-key">features</span> <b id="factFeatures">all on</b></li>
+        <li><span class="fact-key">network</span> <b>none</b></li>
+      </ul>
+    </header>
+
+    <section class="controls" aria-labelledby="treatmentsTitle">
+      <div class="controls-head">
+        <h2 class="controls-title" id="treatmentsTitle">Treatments</h2>
+        <span class="controls-note">live · map only · transcript stays put</span>
+      </div>
+      <div class="controls-body">
+        <div class="toggle-grid" role="group" aria-label="Minimap treatments">
+          <button
+            type="button"
+            class="toggle"
+            data-feature="ticks"
+            aria-pressed="true"
+            aria-controls="liveMap"
+            aria-label="Assistant text ticks"
+          >
+            <span class="t-badge" aria-hidden="true">03</span>
+            <span class="t-copy">
+              <span class="t-name">Text ticks</span>
+              <span class="t-sub">1px per rendered line</span>
+            </span>
+            <span class="t-state">
+              <span class="t-switch" aria-hidden="true"><i class="t-knob"></i></span>
+              <span class="t-state-text" data-state>on</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="toggle"
+            data-feature="container"
+            aria-pressed="true"
+            aria-controls="liveMap"
+            aria-label="Dotted tool-call container"
+          >
+            <span class="t-badge" aria-hidden="true">A</span>
+            <span class="t-copy">
+              <span class="t-name">Container dotted</span>
+              <span class="t-sub">4-call wrap · 7px inset</span>
+            </span>
+            <span class="t-state">
+              <span class="t-switch" aria-hidden="true"><i class="t-knob"></i></span>
+              <span class="t-state-text" data-state>on</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="toggle"
+            data-feature="gap"
+            aria-pressed="true"
+            aria-controls="liveMap"
+            aria-label="One pixel edge gap"
+          >
+            <span class="t-badge" aria-hidden="true">B</span>
+            <span class="t-copy">
+              <span class="t-name">Edge gap</span>
+              <span class="t-sub">2px edge · 1px track · fill</span>
+            </span>
+            <span class="t-state">
+              <span class="t-switch" aria-hidden="true"><i class="t-knob"></i></span>
+              <span class="t-state-text" data-state>on</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="preset">
+          <span class="preset-label">Preset</span>
+          <div class="preset-group" role="group" aria-label="Feature presets">
+            <button type="button" data-preset="combined">Combined</button>
+            <button type="button" data-preset="baseline">Baseline</button>
+          </div>
+          <output class="preset-readout" id="featureReadout" aria-live="polite">combined · 3 / 3 on</output>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Live combined minimap example">
+      <div class="stage-head">
+        <div class="stage-left">
+          <span class="stage-title">example session</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-state" id="stageState">5 turns · 7 bands · 3 / 3 on</span>
+        </div>
+        <span class="stage-right">hover the rail for turns · click / drag / wheel to scroll</span>
+      </div>
+
+      <section class="app" aria-label="Example session with a live transcript minimap">
+        <header class="app-head">
+          <div class="app-head-main">
+            <span class="app-status"><i aria-hidden="true"></i>live</span>
+            <span class="app-id">5eed 7a2c</span>
+            <h2 class="app-title">Minimap — combined treatments</h2>
+          </div>
+          <div class="app-head-meta">
+            <span class="app-model">sonnet-4.6</span>
+            <span class="app-sep" aria-hidden="true">·</span>
+            <span>5 turns</span>
+            <span class="app-sep app-cost" aria-hidden="true">·</span>
+            <span class="app-cost">$0.42</span>
+          </div>
+        </header>
+
+        <div class="session">
+          <div
+            class="transcript-scroll"
+            id="transcriptScroll"
+            tabindex="0"
+            aria-label="Example session transcript"
+          >
+            <div class="transcript" id="transcriptInner">
+
+              <article class="t-turn">
+                <div class="t-msg is-user" data-mm-role="user">
+                  <div class="t-meta">
+                    <span class="t-role">you</span>
+                    <span class="t-time">09:12</span>
+                  </div>
+                  <p class="t-text">
+                    Three trees at the end of the north rows have dropped their leaves.
+                    They were watered last night, so the water is not getting there.
+                    Look through the readings since May, and leave the south rows out of
+                    it: they share the tank and have nothing to spare.
+                  </p>
+                </div>
+
+                <div class="t-msg is-assistant" data-mm-role="assistant">
+                  <div class="t-meta">
+                    <span class="t-role">skein</span>
+                    <span class="t-time">09:14</span>
+                  </div>
+                  <p class="t-text" data-mm-text>
+                    I compared 2,400 readings since the first of May. The tank stayed at 83
+                    percent, so the dry trees were not a supply problem: the plan was
+                    reading the <code>pump gauge</code> while the pressure at the far end
+                    had already been reduced by the long pipe.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    The two gauges agree in the morning and drift apart as soon as the
+                    second valve opens. In the evening the far one was at its limit,
+                    which is why the last few trees stayed dry even though the pump still
+                    ran.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    The fix keeps one pressure for the pump and the far end. The plan
+                    works out a single <code>start time</code>, the north and the south
+                    valve both follow it, and the hand switch adds the lost minutes back
+                    before closing the line.
+                  </p>
+
+                  <div class="t-tools is-single" role="group" aria-label="Tool call">
+                    <div class="t-calls">
+                      <div class="t-call" data-mm-band="shell" data-mm-status="completed">
+                        <span class="t-edge" aria-hidden="true"></span>
+                        <span class="t-type">bash</span>
+                        <span class="t-status">done</span>
+                        <code class="t-cmd">npm run test -- watering-plan</code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="t-text" data-mm-text>
+                    I left the south rows untouched. The tank is at 83 percent, the pump
+                    at 56, the night run at 46 minutes, and the hose still belongs to the
+                    young trees only. The small valve by the fence and the 3 mm filter
+                    are unchanged.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    One caveat: the start time is derived from the measured pressure, so
+                    a blocked filter can slow the flow and shift the end of the run. I
+                    read the gauge again after <code>filter.clean</code> instead of
+                    trusting the first number.
+                  </p>
+
+                  <div class="t-foot">
+                    <span><b>1 call</b></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>41s</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>8.2k tokens</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="t-turn">
+                <div class="t-msg is-user" data-mm-role="user">
+                  <div class="t-meta">
+                    <span class="t-role">you</span>
+                    <span class="t-time">09:16</span>
+                  </div>
+                  <p class="t-text">
+                    That worked, the soil was damp this morning. Next is the spring
+                    page: pruning, fresh ribbons for the four grafts in row 4, and a
+                    narrow path beside them. The rows stand 4 m apart.
+                  </p>
+                </div>
+
+                <div class="t-msg is-assistant" data-mm-role="assistant">
+                  <div class="t-meta">
+                    <span class="t-role">skein</span>
+                    <span class="t-time">09:17</span>
+                  </div>
+                  <p class="t-text" data-mm-text>
+                    I will add the jobs to the spring page only. The watering plan keeps
+                    its own page, and each job takes its rows from the same measured
+                    planting list.
+                  </p>
+
+                  <div class="t-tools" role="group" aria-label="Tool calls, 4 calls">
+                    <div class="t-group-head">
+                      <span class="t-group-name">4 calls</span>
+                      <span class="t-group-meta">
+                        <span class="is-run">1 running</span>
+                        <span aria-hidden="true"> · </span>
+                        <span class="is-fail">1 failed</span>
+                      </span>
+                    </div>
+                    <div class="t-calls">
+                      <div class="t-call" data-mm-band="file" data-mm-status="completed" data-mm-container="true">
+                        <span class="t-edge" aria-hidden="true"></span>
+                        <span class="t-type">read</span>
+                        <span class="t-status">done</span>
+                        <code class="t-cmd">notes/planting-list.md</code>
+                      </div>
+                      <div class="t-call" data-mm-band="file" data-mm-status="completed" data-mm-container="true">
+                        <span class="t-edge" aria-hidden="true"></span>
+                        <span class="t-type">edit</span>
+                        <span class="t-status">done</span>
+                        <code class="t-cmd">notes/spring-jobs.md · +64 −11</code>
+                      </div>
+                      <div class="t-call" data-mm-band="shell" data-mm-status="running" data-mm-container="true">
+                        <span class="t-edge" aria-hidden="true"></span>
+                        <span class="t-type">bash</span>
+                        <span class="t-status">running</span>
+                        <code class="t-cmd">npm run test -- spring-jobs</code>
+                      </div>
+                      <div class="t-call" data-mm-band="search" data-mm-status="failed" data-mm-container="true">
+                        <span class="t-edge" aria-hidden="true"></span>
+                        <span class="t-type">grep</span>
+                        <span class="t-status">failed</span>
+                        <code class="t-cmd">rg -n "graft-ribbon" notes</code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="t-text" data-mm-text>
+                    The new ribbons go on the four grafted trees in row 4 only. The
+                    single graft from the previous year keeps its old ribbon, so the
+                    difference is visible without a second list.
+                  </p>
+
+                  <div class="t-foot">
+                    <span><b>4 calls</b></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>1 failed</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>1m 12s</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>18.4k tokens</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="t-turn">
+                <div class="t-msg is-user" data-mm-role="user">
+                  <div class="t-meta">
+                    <span class="t-role">you</span>
+                    <span class="t-time">09:19</span>
+                  </div>
+                  <p class="t-text">
+                    Tom could not find the narrow path today. He sent this photo from
+                    the lower gate: the stake is at tree 5, and the first ribbon hangs
+                    on tree 7.
+                  </p>
+
+                  <div class="t-attachment" data-mm-band="image">
+                    <span class="t-att-thumb" role="img" aria-label="Attached photo preview, lower gate and row 4"></span>
+                    <span class="t-att-copy">
+                      <b>lower-gate-row-4.png</b>
+                      <small>1440 × 900 · 182 KB</small>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="t-msg is-assistant" data-mm-role="assistant">
+                  <div class="t-meta">
+                    <span class="t-role">skein</span>
+                    <span class="t-time">09:21</span>
+                  </div>
+
+                  <div class="t-thinking" data-mm-band="thinking">
+                    <span class="t-think-k">thinking · 8s</span>
+                    <p class="t-think-text">
+                      The stake was set from the old row, so the new trees moved the path
+                      along with the row.
+                    </p>
+                  </div>
+
+                  <p class="t-text" data-mm-text>
+                    Both observations are correct. The four grafted trees took two places
+                    each, so the start of the row moved from tree 3 to tree 7 while the
+                    stake stayed at tree 5. I set the stake from the first tree's own
+                    number now: 3 + 2 for plain rows, 7 + 2 for grafted rows.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    The trees and the 2 m posts do not move. Only the narrow path beside
+                    them changes, and only when the row has grafts.
+                  </p>
+
+                  <div class="t-foot">
+                    <span><b>1 thought</b></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>22s</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>3.1k tokens</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="t-turn">
+                <div class="t-msg is-user" data-mm-role="user">
+                  <div class="t-meta">
+                    <span class="t-role">you</span>
+                    <span class="t-time">09:23</span>
+                  </div>
+                  <p class="t-text">
+                    The new helper starts on Monday and will sample the pears. Write
+                    down for him how a tray is tested and why it has to stay in the
+                    shade.
+                  </p>
+                </div>
+
+                <div class="t-msg is-assistant" data-mm-role="assistant">
+                  <div class="t-meta">
+                    <span class="t-role">skein</span>
+                    <span class="t-time">09:25</span>
+                  </div>
+                  <p class="t-text" data-mm-text>
+                    Each tray of pears is sampled with a cut through the middle.
+                    <code>starch-chart.pdf</code> gives one number per half; halves with
+                    the same number are counted once, so a fruit cut badly or picked with
+                    a broken stem still gives one result.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    The day of picking is the tray's own number, not a date guessed from
+                    last year. An early row stays early, and a row with a few late trees
+                    keeps its real mixed result.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    The trays are always kept in the shade under the shed roof and
+                    covered by a cloth. They stand below the shelf, so a full crate
+                    always goes first. The store never uses this corner, which is why a
+                    tray there cannot warm up a crate.
+                  </p>
+                  <p class="t-text" data-mm-text>
+                    At 46 trays a day the work is one short hour. The samples are about
+                    two and a half minutes apart at this pace, so a long row is done as a
+                    walk rather than a full stop. Apple trays stay closed on purpose: the
+                    skin is a cover, not a sample to cut.
+                  </p>
+
+                  <div class="t-foot">
+                    <span><b>no tools</b></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>48s</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>7.6k tokens</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="t-turn">
+                <div class="t-msg is-user" data-mm-role="user">
+                  <div class="t-meta">
+                    <span class="t-role">you</span>
+                    <span class="t-time">09:27</span>
+                  </div>
+                  <p class="t-text">
+                    Frost is forecast for tonight. Which trees in row 4 get a cover? I'm
+                    on my way to the shed to fetch the cloth.
+                  </p>
+                </div>
+
+                <div class="t-msg is-assistant" data-mm-role="assistant">
+                  <div class="t-meta">
+                    <span class="t-role">skein</span>
+                    <span class="t-time">09:27</span>
+                  </div>
+                  <p class="t-text" data-mm-text>
+                    It is planned for the four grafted trees only. The cover starts
+                    before the first graft and stops behind the fourth; the old trees,
+                    the narrow path and last year's single graft are outside it. Take the
+                    cover off in the morning and the four trees stand in the sun like the
+                    3 others with no cloth.
+                  </p>
+
+                  <div class="t-foot">
+                    <span><b>no tools</b></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>19s</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>2.4k tokens</span>
+                  </div>
+                </div>
+              </article>
+
+            </div>
+          </div>
+
+          <aside
+            class="session-minimap"
+            id="liveMap"
+            data-minimap-turns="hover"
+            aria-label="Transcript minimap. Hover for turn numbers; click, drag or wheel to scroll."
+          >
+            <div class="session-minimap-turn-index" aria-hidden="true">
+              <div class="session-minimap-turn-page" id="turnPage"></div>
+            </div>
+            <div class="session-minimap-track" id="mapTrack" role="presentation">
+              <div class="session-minimap-surface" id="mapSurface">
+                <div class="session-minimap-page" id="mapPage" aria-hidden="true"></div>
+                <div class="session-minimap-window" id="mapWindow" aria-hidden="true" hidden></div>
+                <div class="session-minimap-overlay" id="mapOverlay" aria-hidden="true"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <textarea
+              class="composer-input"
+              rows="1"
+              aria-label="Message draft (mock, not sent)"
+              placeholder="Message Skein…  (mock — drafts stay on this page)"
+            ></textarea>
+            <div class="composer-bar">
+              <div class="composer-tools">
+                <button type="button" class="chip" disabled aria-label="Attach files, disabled in this study">+ attach</button>
+                <span class="chip is-model">sonnet-4.6</span>
+                <span class="chip is-effort">effort high</span>
+              </div>
+              <div class="composer-actions">
+                <span class="composer-hint">draft only</span>
+                <button type="submit" class="composer-send" disabled aria-label="Send disabled in this study">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="session-foot">
+          <span><b>5</b> turns</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span><b>7</b> bands</span>
+          <span class="sep foot-extra" aria-hidden="true">·</span>
+          <span class="foot-extra">1 failed · 1 running</span>
+          <span class="foot-right">local study · no network</span>
+        </footer>
+      </section>
+
+      <div class="stage-foot">
+        <div class="metrics" aria-label="Live rail measurements">
+          <span class="metric"><b id="mRail">83 × —</b> rail</span>
+          <span class="metric"><b id="mTrack">56 × —</b> track</span>
+          <span class="metric"><b id="mSurface">46 × —</b> surface</span>
+          <span class="metric"><b id="mBands">7</b> bands</span>
+          <span class="metric"><b id="mTicks">—</b> ticks</span>
+          <span class="metric"><b id="mScroll">0%</b> scrolled</span>
+          <span class="metric"><b id="mView">—</b> view</span>
+          <span class="metric check" id="checkState">checking</span>
+        </div>
+        <p class="stage-note" id="stageNote">measuring the live rail…</p>
+      </div>
+
+      <section class="map-key" aria-label="Minimap key">
+        <span class="key-title">fills</span>
+        <span class="key-group">
+          <span class="key-item"><i class="key-swatch is-user" aria-hidden="true"></i>user</span>
+          <span class="key-item"><i class="key-swatch is-assistant" aria-hidden="true"></i>assistant</span>
+          <span class="key-item"><i class="key-swatch is-file" aria-hidden="true"></i>file</span>
+          <span class="key-item"><i class="key-swatch is-shell" aria-hidden="true"></i>shell</span>
+          <span class="key-item"><i class="key-swatch is-search" aria-hidden="true"></i>search</span>
+          <span class="key-item"><i class="key-swatch is-thinking" aria-hidden="true"></i>thinking</span>
+          <span class="key-item"><i class="key-swatch is-image" aria-hidden="true"></i>image</span>
+        </span>
+        <span class="key-sep" aria-hidden="true"></span>
+        <span class="key-title">edges</span>
+        <span class="key-group">
+          <span class="key-item"><i class="key-edge is-done" aria-hidden="true"></i>done</span>
+          <span class="key-item"><i class="key-edge is-run" aria-hidden="true"></i>running</span>
+          <span class="key-item"><i class="key-edge is-fail" aria-hidden="true"></i>failed</span>
+        </span>
+        <span class="key-sep" aria-hidden="true"></span>
+        <span class="key-title">marks</span>
+        <span class="key-group">
+          <span class="key-item"><i class="key-tick" aria-hidden="true"></i>text tick</span>
+          <span class="key-item"><i class="key-dotted" aria-hidden="true"></i>container</span>
+        </span>
+      </section>
+    </section>
+
+    <noscript>
+      <p class="noscript">The transcript is present without JavaScript. Enable it to render the live rail, the turn numbers and the three treatment toggles.</p>
+    </noscript>
+
+    <section class="notes" aria-label="How the combined treatments work">
+      <article class="note">
+        <span class="note-k">03 · text ticks</span>
+        <h2>One tick per rendered line.</h2>
+        <p>
+          Each assistant paragraph is measured with a <b>Range</b>; same-top
+          rectangles merge into one line. The tick width follows that line's real
+          fill, and the tick is clipped to its assistant half-turn. User blocks stay
+          solid. Ticks off restores the production solid assistant fill.
+        </p>
+      </article>
+      <article class="note">
+        <span class="note-k">A · dotted container</span>
+        <h2>Seven pixels, four bands only.</h2>
+        <p>
+          The four calls in the bulk group use <b>3px production inset + 4px gutter
+          per side</b> and a 1px dotted rounded wrap. The standalone Bash stays at
+          3px. Turning the treatment off removes the extra inset and the wrap; no
+          call changes its measured top or height.
+        </p>
+      </article>
+      <article class="note">
+        <span class="note-k">B · edge gap</span>
+        <h2>One pixel of actual track.</h2>
+        <p>
+          The 2px status edge stays, then <b>1px of track</b>, then the fill. The
+          band box is not narrowed: the leading 3px of the band are transparent and
+          a 1px mask hole in the half-turn reveals the track beneath. Thinking and
+          text bands have no edge, so they stay flush.
+        </p>
+      </article>
+    </section>
+
+    <footer class="page-foot">
+      <span>Skein / live combined minimap · <b>prototype only</b> · no production change · no commit</span>
+      <span class="foot-check" id="footCheck">local only · no network</span>
+    </footer>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------------
+     Geometry constants. These mirror the production minimap.
+     ------------------------------------------------------------------------ */
+  const TARGET_SCALE = 0.045;
+  const MAP_PAD_Y = 5;
+  const RAIL_WIDTH = 83;
+  const TRACK_WIDTH = 56;
+  const SURFACE_WIDTH = 46;
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const round2 = (value) => Math.round(value * 100) / 100;
+
+  const scroller = document.getElementById('transcriptScroll');
+  const inner = document.getElementById('transcriptInner');
+  const root = document.getElementById('liveMap');
+  const track = document.getElementById('mapTrack');
+  const surface = document.getElementById('mapSurface');
+  const page = document.getElementById('mapPage');
+  const turnPage = document.getElementById('turnPage');
+  const overlay = document.getElementById('mapOverlay');
+  const windowRail = document.getElementById('mapWindow');
+
+  const featureReadout = document.getElementById('featureReadout');
+  const factFeatures = document.getElementById('factFeatures');
+  const stageState = document.getElementById('stageState');
+  const stageNote = document.getElementById('stageNote');
+  const checkState = document.getElementById('checkState');
+  const footCheck = document.getElementById('footCheck');
+  const mRail = document.getElementById('mRail');
+  const mTrack = document.getElementById('mTrack');
+  const mSurface = document.getElementById('mSurface');
+  const mBands = document.getElementById('mBands');
+  const mTicks = document.getElementById('mTicks');
+  const mScroll = document.getElementById('mScroll');
+  const mView = document.getElementById('mView');
+
+  const toggles = Array.from(document.querySelectorAll('[data-feature]'));
+  const presets = Array.from(document.querySelectorAll('[data-preset]'));
+
+  const state = { ticks: true, container: true, gap: true };
+  let metrics = null;
+  let geo = null;
+  let totals = { ticks: 0, bands: 0, edge: 0, container: 0 };
+  let windowTop = 0;
+  let drag = null;
+  let measureFrame = 0;
+  let syncFrame = 0;
+
+  function setText(node, value) {
+    if (!node) return;
+    const text = String(value);
+    if (node.textContent !== text) node.textContent = text;
+  }
+
+  /* ------------------------------------------------------------------------
+     Measure the real transcript once per layout change. The rail never
+     measures itself: every block, band and line comes from this pass.
+     ------------------------------------------------------------------------ */
+  function measure() {
+    const scrollerRect = scroller.getBoundingClientRect();
+    const origin = scrollerRect.top - scroller.scrollTop;
+    const content = scroller.scrollHeight;
+    const viewport = scroller.clientHeight;
+    const trackHeight = track.clientHeight;
+    let turn = 0;
+
+    const nodes = Array.from(inner.querySelectorAll('[data-mm-role]'));
+    const messages = nodes.map((el) => {
+      const rect = el.getBoundingClientRect();
+      const role = el.dataset.mmRole === 'user' ? 'user' : 'assistant';
+      if (role === 'user') turn += 1;
+
+      const bands = Array.from(el.querySelectorAll('[data-mm-band]')).map((bandEl) => {
+        const bandRect = bandEl.getBoundingClientRect();
+        return {
+          tone: bandEl.dataset.mmBand || 'other',
+          status: bandEl.dataset.mmStatus || null,
+          container: bandEl.dataset.mmContainer === 'true',
+          top: bandRect.top - origin,
+          height: bandRect.height,
+          left: bandRect.left - rect.left,
+        };
+      });
+
+      const lines = [];
+      if (role === 'assistant') {
+        el.querySelectorAll('[data-mm-text]').forEach((textEl) => {
+          const textRect = textEl.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(textEl);
+          const rects = Array.from(range.getClientRects())
+            .filter((lineRect) => lineRect.width > 0.5 && lineRect.height > 0.5)
+            .sort((a, b) => (a.top - b.top) || (a.left - b.left));
+
+          const merged = [];
+          for (const lineRect of rects) {
+            const previous = merged[merged.length - 1];
+            // Inline code and bold spans can produce several rects on one line
+            // with slightly different tops. Merge by vertical overlap, not by
+            // an exact top match, so one rendered line gets one tick.
+            if (
+              previous &&
+              lineRect.top < previous.bottom - 1 &&
+              lineRect.bottom > previous.top + 1
+            ) {
+              previous.left = Math.min(previous.left, lineRect.left);
+              previous.right = Math.max(previous.right, lineRect.right);
+              previous.bottom = Math.max(previous.bottom, lineRect.bottom);
+              previous.height = Math.max(previous.height, lineRect.height);
+            } else {
+              merged.push({
+                top: lineRect.top,
+                bottom: lineRect.bottom,
+                left: lineRect.left,
+                right: lineRect.right,
+                height: lineRect.height,
+              });
+            }
+          }
+
+          for (const line of merged) {
+            const lineLeft = clamp(line.left - textRect.left, 0, textRect.width);
+            const lineRight = clamp(line.right - textRect.left, 0, textRect.width);
+            const lineWidth = Math.max(1, lineRight - lineLeft);
+            lines.push({
+              top: line.top - rect.top,
+              leftFraction: clamp(lineLeft / Math.max(1, textRect.width), 0, 1),
+              widthFraction: clamp(lineWidth / Math.max(1, textRect.width), 0.02, 1),
+            });
+          }
+        });
+      }
+
+      return {
+        role,
+        turn,
+        top: rect.top - origin,
+        height: rect.height,
+        width: rect.width,
+        bands,
+        lines,
+      };
+    });
+
+    metrics = {
+      content,
+      viewport,
+      track: trackHeight,
+      messages,
+      turnTotal: turn,
+    };
+
+    totals = { ticks: 0, bands: 0, edge: 0, container: 0 };
+    for (const message of messages) {
+      totals.ticks += message.lines.length;
+      totals.bands += message.bands.length;
+      for (const band of message.bands) {
+        if (band.tone !== 'thinking' && band.tone !== 'text') totals.edge += 1;
+        if (band.container) totals.container += 1;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Fit geometry, same rule as the live minimap: fit the measured content if
+     it fits the target scale, otherwise window the map at the target scale.
+     ------------------------------------------------------------------------ */
+  function computeGeometry() {
+    const content = metrics.content;
+    const viewport = metrics.viewport;
+    const usableHeight = Math.max(0, metrics.track - MAP_PAD_Y * 2);
+    const scaledHeight = content * TARGET_SCALE;
+    const windowed = scaledHeight > usableHeight + 0.5;
+    const scale = content > 0 && usableHeight > 0
+      ? (windowed ? TARGET_SCALE : usableHeight / content)
+      : 0;
+
+    const mapHeight = content * scale;
+    const windowHeight = Math.min(usableHeight, mapHeight);
+    const maxScroll = Math.max(0, content - viewport);
+    const maxWindowTop = Math.max(0, mapHeight - windowHeight);
+    const maxOverlay = Math.max(1, windowHeight - 2);
+    const overlayHeight = windowHeight > 0
+      ? Math.round(clamp(viewport * scale, Math.min(20, maxOverlay), maxOverlay))
+      : 0;
+
+    geo = {
+      scale,
+      mapHeight,
+      usableHeight,
+      windowHeight,
+      maxScroll,
+      maxWindowTop,
+      overlayHeight,
+      overlayVisible: overlayHeight > 0 && metrics.track > MAP_PAD_Y * 2 + 2,
+      maxOverlayTop: Math.max(0, windowHeight - overlayHeight),
+      windowed,
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     The gap is the track, not a painted stripe. Each half-turn gets one 1px
+     mask hole per edge band, at band-left + 2px (after the 2px status edge).
+     ------------------------------------------------------------------------ */
+  function applyGapMask(block, holes, width, height) {
+    const w = Math.max(1, round2(width));
+    const h = Math.max(1, round2(height));
+    let path = 'M0 0H' + w + 'V' + h + 'H0Z';
+
+    for (const hole of holes) {
+      const x = clamp(round2(hole.x), 0, Math.max(0, w - 1));
+      const y = clamp(round2(hole.top), 0, Math.max(0, h - 0.5));
+      const holeHeight = Math.max(0.5, Math.min(round2(hole.height), h - y));
+      path += 'M' + x + ' ' + y + 'h1v' + holeHeight + 'h-1Z';
+    }
+
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
+      '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" shape-rendering="crispEdges">' +
+      '<path fill="#fff" fill-rule="evenodd" d="' + path + '"/></svg>';
+    const url = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+
+    block.style.maskImage = url;
+    block.style.webkitMaskImage = url;
+    block.style.maskSize = '100% 100%';
+    block.style.webkitMaskSize = '100% 100%';
+    block.style.maskRepeat = 'no-repeat';
+    block.style.webkitMaskRepeat = 'no-repeat';
+    block.style.maskPosition = '0 0';
+    block.style.webkitMaskPosition = '0 0';
+  }
+
+  /* ------------------------------------------------------------------------
+     Render the rail from the measured model. State changes rebuild only this
+     layer; the transcript is never touched.
+     ------------------------------------------------------------------------ */
+  function renderMap() {
+    if (!metrics || !geo) return;
+
+    const scale = geo.scale;
+    const surfaceWidth = surface.getBoundingClientRect().width;
+
+    page.replaceChildren();
+    turnPage.replaceChildren();
+    page.dataset.container = state.container ? 'on' : 'off';
+    page.dataset.gap = state.gap ? 'on' : 'off';
+    page.style.height = geo.mapHeight + 'px';
+
+    for (const message of metrics.messages) {
+      const block = document.createElement('div');
+      block.className = 'mm-message is-' + message.role;
+      if (message.role === 'assistant' && state.ticks) block.classList.add('is-quiet');
+      block.style.top = (message.top * scale) + 'px';
+      block.style.height = Math.max(2, message.height * scale) + 'px';
+
+      const blockWidth = surfaceWidth * (message.role === 'user' ? 0.76 : 0.92);
+      const blockHeight = Math.max(2, message.height * scale);
+      const holes = [];
+      const containerBands = [];
+
+      if (message.role === 'assistant' && state.ticks) {
+        // The text column is inset to the same 3px as a plain band, then each
+        // line's fraction of its paragraph width becomes its tick width.
+        const tickInset = 3;
+        const tickWidth = Math.max(1, blockWidth - tickInset * 2);
+        for (const line of message.lines) {
+          const left = tickInset + line.leftFraction * tickWidth;
+          const width = clamp(
+            line.widthFraction * tickWidth,
+            1,
+            Math.max(1, blockWidth - left)
+          );
+          const tick = document.createElement('div');
+          tick.className = 'mm-tick';
+          tick.style.top = clamp(line.top * scale, 0, Math.max(0, blockHeight - 1)) + 'px';
+          tick.style.left = left + 'px';
+          tick.style.width = width + 'px';
+          block.appendChild(tick);
+        }
+      }
+
+      for (const band of message.bands) {
+        const inset = state.container && band.container ? 7 : 3;
+        const hasEdge = band.tone !== 'thinking' && band.tone !== 'text';
+        const top = Math.max(0, (band.top - message.top) * scale);
+        const height = Math.max(1, band.height * scale);
+
+        const bandEl = document.createElement('div');
+        bandEl.className =
+          'mm-band is-' + band.tone +
+          (band.status ? ' status-' + band.status : '') +
+          (band.container ? ' is-container' : '') +
+          (hasEdge ? ' has-edge' : '');
+        bandEl.dataset.tone = band.tone;
+        bandEl.dataset.status = band.status || 'none';
+        bandEl.dataset.container = band.container ? 'true' : 'false';
+        bandEl.style.top = top + 'px';
+        bandEl.style.height = height + 'px';
+        block.appendChild(bandEl);
+
+        if (band.container && state.container) {
+          containerBands.push({ top, height, left: 7 });
+        }
+        if (state.gap && hasEdge) {
+          holes.push({ x: inset + 2, top, height });
+        }
+      }
+
+      if (message.role === 'assistant' && state.container && containerBands.length) {
+        const first = Math.min(...containerBands.map((band) => band.top));
+        const last = Math.max(...containerBands.map((band) => band.top + band.height));
+        const outline = document.createElement('div');
+        outline.className = 'mm-container-outline';
+        outline.style.top = (first - 2) + 'px';
+        outline.style.height = Math.max(2, last - first + 4) + 'px';
+        block.appendChild(outline);
+      }
+
+      page.appendChild(block);
+      if (state.gap && holes.length) {
+        applyGapMask(block, holes, blockWidth, blockHeight);
+      }
+    }
+
+    for (const message of metrics.messages) {
+      if (message.role !== 'user') continue;
+      const label = document.createElement('span');
+      label.className = 'session-minimap-turn-label';
+      label.textContent = String(message.turn);
+      label.dataset.turn = String(message.turn);
+      const center = clamp(
+        message.top * scale,
+        5,
+        Math.max(5, geo.usableHeight - 5)
+      );
+      label.style.top = center + 'px';
+      turnPage.appendChild(label);
+    }
+
+    root.dataset.minimapMode = geo.windowed ? 'window' : 'full';
+    root.dataset.minimapContent = String(Math.round(metrics.content));
+    root.dataset.minimapViewport = String(Math.round(metrics.viewport));
+    root.dataset.minimapTrack = String(Math.round(metrics.track));
+    root.dataset.minimapUsable = String(Math.round(geo.usableHeight));
+    root.dataset.minimapWindow = String(Math.round(geo.windowHeight));
+    root.dataset.minimapOverlay = String(Math.round(geo.overlayHeight));
+    root.dataset.minimapMap = String(Math.round(geo.mapHeight));
+    root.dataset.minimapScale = geo.scale.toFixed(4);
+    root.dataset.minimapMessages = String(metrics.messages.length);
+    root.dataset.minimapBands = String(totals.bands);
+    root.dataset.minimapTurns = 'hover';
+    root.dataset.minimapTurnLabels = String(metrics.turnTotal);
+    root.dataset.minimapTurnTotal = String(metrics.turnTotal);
+
+    const active = [state.ticks, state.container, state.gap].filter(Boolean).length;
+    root.setAttribute(
+      'aria-label',
+      'Transcript minimap. ' + metrics.turnTotal + ' turns, ' + totals.bands +
+        ' bands, ' + active + ' of 3 treatments on. Hover for turn numbers; ' +
+        'click, drag or wheel to scroll.'
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+     The only scroll path. It moves the page transform, the turn page, the
+     viewport overlay and the 2px window rail; it never re-renders a block.
+     ------------------------------------------------------------------------ */
+  function syncViewport(value) {
+    if (!geo) return;
+
+    const scrollTop = clamp(value, 0, geo.maxScroll);
+    const progress = geo.maxScroll > 0 ? clamp(scrollTop / geo.maxScroll, 0, 1) : 0;
+    windowTop = geo.maxWindowTop * progress;
+
+    page.style.transform = 'translateY(' + (-windowTop) + 'px)';
+    turnPage.style.transform = 'translateY(' + (-windowTop) + 'px)';
+
+    if (overlay && geo.overlayVisible) {
+      overlay.hidden = false;
+      const top = Math.round(
+        clamp(scrollTop * geo.scale - windowTop, 0, geo.maxOverlayTop)
+      );
+      overlay.style.top = top + 'px';
+      overlay.style.height = Math.round(geo.overlayHeight) + 'px';
+    } else if (overlay) {
+      overlay.hidden = true;
+    }
+
+    if (windowRail) {
+      windowRail.hidden = !geo.windowed;
+      if (geo.windowed && geo.mapHeight > 0) {
+        windowRail.style.top = ((windowTop / geo.mapHeight) * 100) + '%';
+        windowRail.style.height = ((geo.windowHeight / geo.mapHeight) * 100) + '%';
+      }
+    }
+
+    const percent = Math.round(progress * 100);
+    const viewPercent = geo.windowHeight > 0
+      ? Math.round((geo.overlayHeight / geo.windowHeight) * 100)
+      : 100;
+    setText(mScroll, percent + '%');
+    setText(mView, viewPercent + '%');
+  }
+
+  function scheduleSync() {
+    if (syncFrame) return;
+    syncFrame = requestAnimationFrame(() => {
+      syncFrame = 0;
+      syncViewport(scroller.scrollTop);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Chrome and the local check.
+     ------------------------------------------------------------------------ */
+  function updateChrome() {
+    if (!metrics || !geo) return;
+
+    const railRect = root.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    const surfaceRect = surface.getBoundingClientRect();
+    const rail = Math.round(railRect.width);
+    const trackWidth = Math.round(trackRect.width);
+    const surfaceWidth = Math.round(surfaceRect.width);
+
+    setText(mRail, rail + ' × ' + Math.round(railRect.height));
+    setText(mTrack, trackWidth + ' × ' + Math.round(trackRect.height));
+    setText(mSurface, surfaceWidth + ' × ' + Math.round(surfaceRect.height));
+    setText(mBands, totals.bands);
+    setText(mTicks, state.ticks ? totals.ticks : '0 / ' + totals.ticks);
+
+    const on = [state.ticks, state.container, state.gap].filter(Boolean).length;
+    let preset = 'custom';
+    if (on === 3) preset = 'combined';
+    if (on === 0) preset = 'baseline';
+    setText(featureReadout, preset + ' · ' + on + ' / 3 on');
+    setText(factFeatures, on === 3 ? 'all on' : on + ' / 3 on');
+    setText(stageState, metrics.turnTotal + ' turns · ' + totals.bands + ' bands · ' + on + ' / 3 on');
+    setText(
+      stageNote,
+      (state.ticks ? 'ticks ' + totals.ticks + ' on' : 'ticks off') +
+        ' · ' +
+        (state.container ? 'container ' + totals.container + ' dotted' : 'container off') +
+        ' · ' +
+        (state.gap ? 'gap ' + totals.edge + ' / ' + totals.bands + ' edges' : 'gap off') +
+        ' · ' + (geo.windowed ? 'map window' : 'map full')
+    );
+
+    checkLocal(rail, trackWidth, surfaceWidth);
+  }
+
+  function checkLocal(rail, trackWidth, surfaceWidth) {
+    const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+    const duplicateIds = ids.length - new Set(ids).size;
+    const titles = document.querySelectorAll('[title]').length;
+    const unnamedButtons = Array.from(document.querySelectorAll('button')).filter((button) => {
+      const name = button.getAttribute('aria-label') || button.textContent.trim();
+      return !name;
+    }).length;
+    const overflow = Math.max(
+      0,
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+
+    const pass =
+      rail === RAIL_WIDTH &&
+      trackWidth === TRACK_WIDTH &&
+      surfaceWidth === SURFACE_WIDTH &&
+      duplicateIds === 0 &&
+      titles === 0 &&
+      unnamedButtons === 0 &&
+      overflow === 0;
+
+    setText(checkState, pass ? 'pass' : 'review');
+    checkState.classList.toggle('is-review', !pass);
+    setText(
+      footCheck,
+      pass
+        ? 'local check pass · 83 / 56 / 46 · 0 duplicate IDs · 0 native titles · 0 overflow'
+        : 'local check review · ' + rail + ' / ' + trackWidth + ' / ' + surfaceWidth
+    );
+    document.body.dataset.localCheck = pass ? 'pass' : 'review';
+  }
+
+  /* ------------------------------------------------------------------------
+     Rebuild: measure, fit, paint, sync. Also the only path used by a resize.
+     ------------------------------------------------------------------------ */
+  function rebuild() {
+    measure();
+    computeGeometry();
+    renderMap();
+    syncViewport(scroller.scrollTop);
+    updateChrome();
+  }
+
+  function scheduleRebuild() {
+    if (measureFrame) return;
+    measureFrame = requestAnimationFrame(() => {
+      measureFrame = 0;
+      rebuild();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Toggles. All three rebuild the rail from the same measured model; the
+     transcript is not read, written or reflowed.
+     ------------------------------------------------------------------------ */
+  function syncToggleUI() {
+    for (const button of toggles) {
+      const key = button.dataset.feature;
+      const pressed = Boolean(state[key]);
+      button.setAttribute('aria-pressed', String(pressed));
+      const stateNode = button.querySelector('[data-state]');
+      if (stateNode) stateNode.textContent = pressed ? 'on' : 'off';
+    }
+  }
+
+  function applyFeatures(next) {
+    state.ticks = Boolean(next.ticks);
+    state.container = Boolean(next.container);
+    state.gap = Boolean(next.gap);
+    syncToggleUI();
+    renderMap();
+    syncViewport(scroller.scrollTop);
+    updateChrome();
+  }
+
+  for (const button of toggles) {
+    button.addEventListener('click', () => {
+      const key = button.dataset.feature;
+      state[key] = !state[key];
+      syncToggleUI();
+      renderMap();
+      syncViewport(scroller.scrollTop);
+      updateChrome();
+    });
+  }
+
+  for (const button of presets) {
+    button.addEventListener('click', () => {
+      const combined = button.dataset.preset === 'combined';
+      applyFeatures({ ticks: combined, container: combined, gap: combined });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Scroll sync and map input. Same math as the live rail.
+     ------------------------------------------------------------------------ */
+  scroller.addEventListener('scroll', scheduleSync, { passive: true });
+
+  function onPointerDown(event) {
+    if (event.button !== 0 || !geo || geo.scale <= 0) return;
+    const surfaceRect = surface.getBoundingClientRect();
+    if (surfaceRect.height <= 0) return;
+
+    const overlayRect =
+      geo.overlayVisible && overlay && !overlay.hidden
+        ? overlay.getBoundingClientRect()
+        : null;
+    const overOverlay =
+      overlayRect !== null &&
+      event.clientX >= overlayRect.left &&
+      event.clientX <= overlayRect.right &&
+      event.clientY >= overlayRect.top &&
+      event.clientY <= overlayRect.bottom;
+
+    let startScroll = scroller.scrollTop;
+    if (!overOverlay) {
+      const y = clamp(event.clientY - surfaceRect.top, 0, surfaceRect.height);
+      const contentY = (y + windowTop) / geo.scale;
+      startScroll = clamp(
+        contentY - scroller.clientHeight / 2,
+        0,
+        geo.maxScroll
+      );
+      scroller.scrollTop = startScroll;
+      syncViewport(startScroll);
+    }
+
+    const trackRect = track.getBoundingClientRect();
+    drag = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startScroll,
+      maxScroll: geo.maxScroll,
+      travel: Math.max(1, geo.windowHeight - geo.overlayHeight),
+      left: trackRect.left,
+      right: trackRect.right,
+      top: trackRect.top,
+      bottom: trackRect.bottom,
+    };
+    track.setPointerCapture(event.pointerId);
+    track.classList.add('is-dragging');
+    document.body.classList.add('map-dragging');
+    event.preventDefault();
+  }
+
+  function onPointerMove(event) {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const delta = ((event.clientY - drag.startY) / drag.travel) * drag.maxScroll;
+    scroller.scrollTop = drag.startScroll + delta;
+    scheduleSync();
+  }
+
+  function endDrag(event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    if (track.hasPointerCapture(event.pointerId)) {
+      track.releasePointerCapture(event.pointerId);
+    }
+    drag = null;
+    track.classList.remove('is-dragging');
+    document.body.classList.remove('map-dragging');
+  }
+
+  track.addEventListener('pointerdown', onPointerDown);
+  track.addEventListener('pointermove', onPointerMove);
+  track.addEventListener('pointerup', endDrag);
+  track.addEventListener('pointercancel', endDrag);
+  track.addEventListener('lostpointercapture', endDrag);
+
+  track.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2
+        ? scroller.clientHeight
+        : 1;
+    scroller.scrollTop += event.deltaY * unit;
+    scheduleSync();
+  }, { passive: false });
+
+  /* ------------------------------------------------------------------------
+     Resize and type changes re-measure the transcript; toggles do not.
+     ------------------------------------------------------------------------ */
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(scheduleRebuild);
+    observer.observe(scroller);
+    observer.observe(track);
+    observer.observe(inner);
+  } else {
+    window.addEventListener('resize', scheduleRebuild);
+  }
+
+  window.addEventListener('resize', scheduleRebuild);
+  window.addEventListener('load', scheduleRebuild, { once: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleRebuild).catch(() => {});
+  }
+
+  /* Initial paint. */
+  syncToggleUI();
+  requestAnimationFrame(rebuild);
+})();
+</script>
+</body>
+</html>

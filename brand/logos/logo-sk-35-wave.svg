@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: white SK on a tile whose two teal fields meet along the S">
+  <defs><clipPath id="tile"><rect width="64" height="64" rx="14.5"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#0C3A3E"/>
+    <path d="M0 0 H27.47 V18.07 A7.9 7.9 0 1 0 17.35 29.61 L25.52 33.86 A8.5 8.5 0 1 1 14.64 46.28 V64 H0 Z" fill="#17BFA6"/>
+  </g>
+  <path d="M27.47 18.07 A7.9 7.9 0 1 0 17.35 29.61 L25.52 33.86 A8.5 8.5 0 1 1 14.64 46.28" fill="none" stroke="#FFFFFF" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40.7 15.2 V49.4 M52.7 15.2 L40.7 34.35 M45.74 26.31 L53.3 49.4" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

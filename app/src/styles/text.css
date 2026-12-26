@@ -1,0 +1,316 @@
+/* Text ------------------------------------------------------------------- */
+
+.text-entry {
+  margin: 20px 0 var(--sp-14);
+}
+
+.text-entry:first-child {
+  margin-top: var(--sp-2);
+}
+
+.text-role-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-6);
+}
+
+/* A half-turn that starts with a tool, thought, task card or tool group gets
+   the same label above that first artifact. The standalone row reproduces the
+   text entry's outer rhythm (20px above, 6px below) and the next sibling drops
+   its own top margin so the gap under the label is not doubled. */
+.text-role-line.is-standalone {
+  margin: 20px 0 var(--sp-6);
+}
+
+.entry-list > .text-role-line.is-standalone:first-child {
+  margin-top: var(--sp-2);
+}
+
+.entry-list > .text-role-line.is-standalone + * {
+  margin-top: 0;
+}
+
+.text-role-line.is-standalone .text-role {
+  color: #7fbcf0;
+}
+
+.text-role {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.text-assistant .text-role {
+  color: #7fbcf0;
+}
+
+.text-user .text-role {
+  color: #8fb7ff;
+}
+
+.text-user .text-role-line {
+  flex-direction: row-reverse;
+}
+
+.text-rule {
+  flex: 1;
+  height: 1px;
+  background: #18202a;
+}
+
+.queue-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid #2b3540;
+  border-radius: var(--r-2);
+  background: #0c1116;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.queue-badge.is-queued {
+  border-color: #22384a;
+  background: #0b151d;
+  color: var(--accent);
+}
+
+.queue-badge.is-sending {
+  border-color: #3d3526;
+  background: #18140d;
+  color: var(--run);
+}
+
+.queue-badge.is-failed {
+  border-color: #4b282c;
+  background: #1b1113;
+  color: var(--fail);
+}
+
+.queue-badge.is-paused {
+  border-style: dashed;
+  border-color: #3a4652;
+  background: #0e141a;
+  color: #b6c3d0;
+}
+
+.text-body {
+  font-size: var(--fs-14);
+  line-height: 1.66;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.text-user .text-body {
+  color: #d3dfed;
+}
+
+/* User messages: 05 compact label gutter, mirrored right ------------------ */
+
+/* The message surface stays full width. The content column keeps the prose
+   and attachments, the right gutter holds the role and queue badge, and the
+   2px quote rule lives on the content wrapper so it spans both. */
+
+.text-user .text-user-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  column-gap: var(--sp-12);
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.text-user .text-user-body {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding-right: var(--sp-12);
+  border-right: 2px solid #315b8c;
+}
+
+.text-user .text-user-body .text-body {
+  text-align: left;
+}
+
+.text-user .text-user-body .text-body.is-clamped {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decorative clamp marker. It is absolutely positioned inside the content
+   column, so mounting it never changes the measured box, line count, toggle
+   position or the body's right rule. The short fade lets the ellipsis sit over
+   the last visible line without a hard collision; the full text stays mounted
+   underneath and the EXPAND button remains the accessible control. */
+
+.text-user .text-user-body .text-clamp-ellipsis {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 46px;
+  height: 23px;
+  padding: 0 var(--sp-1) var(--sp-1) 18px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--clamp-surface, var(--bg)) 48%,
+    var(--clamp-surface, var(--bg)) 100%
+  );
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  line-height: 1;
+  text-align: right;
+  pointer-events: none;
+}
+
+/* A 3-line box is 3 line-heights tall. Remove inter-block margins only while
+   clamped so three paragraphs/lists actually fit inside it instead of two
+   lines plus paragraph gaps. The expanded body restores its normal spacing. */
+
+.text-user .text-user-body .text-body.is-clamped .markdown > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.text-user .text-user-body .text-body.is-clamped .markdown li {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.text-user .text-user-body .transcript-attachments {
+  justify-content: flex-start;
+}
+
+/* Bash prompt: a quiet kicker over the runnable command. The ❯ rail and the
+   kicker are display only; the command is raw text and wraps inside the content
+   column. No border, fill or copy control: the existing right rule and gutter
+   carry the production row. */
+
+.text-user .text-bash {
+  display: block;
+  min-width: 0;
+}
+
+.text-user .text-bash-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+  min-width: 0;
+  margin: 0 0 var(--sp-1);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: #8b744f;
+  white-space: normal;
+}
+
+.text-user .text-bash-kicker b {
+  color: var(--run);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.text-user .text-bash-sep {
+  color: #5c4a2f;
+}
+
+.text-user .text-bash-line {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr);
+  column-gap: var(--sp-6);
+  min-width: 0;
+}
+
+.text-user .text-bash-mark {
+  color: #c08a3e;
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  text-align: left;
+}
+
+.text-user .text-bash-command {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  line-height: 1.7;
+  color: #e3ecf6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A readable long message keeps the USER label and its expand toggle at the
+   top of the scrollport. z-index 4 stays below every transcript header (tool
+   headers start at 6) and every shell overlay. */
+
+.text-user .text-user-main.is-collapsible .text-user-gutter {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+}
+
+.text-user .text-user-toggle {
+  flex: none;
+  align-self: flex-end;
+  max-width: 100%;
+  margin-top: var(--sp-2);
+}
+
+.text-user .text-user-gutter {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: var(--sp-4);
+  padding-top: var(--sp-2);
+  text-align: right;
+}
+
+.text-user .text-user-gutter .text-role {
+  width: 100%;
+  text-align: right;
+}
+
+.text-user .text-user-gutter .queue-badge {
+  flex: 0 0 auto;
+  max-width: 100%;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .text-user .text-user-main {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    column-gap: var(--sp-9);
+  }
+
+  .text-user .text-user-body {
+    padding-right: var(--sp-9);
+  }
+}

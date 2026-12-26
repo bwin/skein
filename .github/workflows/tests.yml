@@ -1,0 +1,76 @@
+# Runs both test suites of the app on GitHub: `npm run check` and the Playwright suite.
+# How to start it by hand and read its result: app/README.md, "GitHub workflow".
+#
+# Every job runs on Windows. The app bundles no fonts and the Playwright tests measure text
+# and boxes with the system fonts of Windows; the suites have never run on Linux.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer run on the same branch or pull request cancels the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Bash (from Git for Windows): the shell the commands below were tried in.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      # The suites are measured on a checkout with CRLF.
+      - name: Make git check out with CRLF
+        run: git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.17.0
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run check
+        working-directory: app
+
+  playwright:
+    name: playwright ${{ matrix.shard }}/4
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Make git check out with CRLF
+        run: git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.17.0
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx playwright install chromium
+        working-directory: app
+      # The shard goes through NODE_OPTIONS: as an argument after `npm run test:ui --` it would
+      # stand behind the file pattern, where Node ignores it and runs every file.
+      - run: npm run test:ui
+        working-directory: app
+        env:
+          NODE_OPTIONS: --test-shard=${{ matrix.shard }}/4

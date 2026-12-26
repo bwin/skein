@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A brand study: a tall minimap with a turn index bar in a reserved lane on its left. Prototype only.">
+<title>Skein — turn index on the minimap rail</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  code, .tok { font-family: var(--mono); }
+  button { font: inherit; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 28px 44px;
+  }
+
+  /* Study head ------------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 378px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 10px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+    box-shadow: 0 0 8px rgba(42, 98, 143, .22);
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: 31px;
+    line-height: 1.07;
+    letter-spacing: -.028em;
+    font-weight: 620;
+    color: var(--chrome-ink);
+  }
+  .one-line {
+    margin: 10px 0 0;
+    max-width: 790px;
+    font: 11.5px/1.6 var(--mono);
+    letter-spacing: .005em;
+    color: var(--chrome-muted);
+  }
+  .one-line b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Spec panel ------------------------------------------------------------- */
+  .spec {
+    min-width: 0;
+    padding: 9px 11px 10px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+  }
+  .spec-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 9px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head span:last-child { color: var(--chrome-faint); letter-spacing: .06em; }
+  .spec-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .control-label {
+    flex: none;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .control-label .control-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 7px;
+    letter-spacing: .06em;
+    color: var(--chrome-faint);
+    text-transform: lowercase;
+  }
+  .seg {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    padding: 1px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper);
+  }
+  .seg button {
+    appearance: none;
+    border: 0;
+    border-radius: 1px;
+    padding: 4px 7px;
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, box-shadow .12s ease;
+  }
+  .seg button:hover { color: var(--chrome-ink); background: var(--chrome-paper-raised); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-paper-deep);
+    color: var(--chrome-ink);
+    box-shadow: inset 0 0 0 1px var(--chrome-rule-strong), 0 1px 2px rgba(61, 51, 33, .10);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+
+  .spec dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 20px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    flex: none;
+    margin: 0;
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--chrome-ink-soft);
+    font: 9.5px/1.4 var(--mono);
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spec-row dd.is-equal { color: var(--chrome-done); }
+
+  /* Stage ------------------------------------------------------------------ */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    margin-top: 16px;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: -10px -10px -8px;
+    z-index: -1;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .12);
+    pointer-events: none;
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 26px;
+    margin-bottom: 8px;
+  }
+  .stage-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .stage-title {
+    flex: none;
+    font: 9px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 10px; background: var(--chrome-rule-strong); flex: none; }
+  .stage-state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-state::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--chrome-rule-strong);
+    flex: none;
+  }
+  .stage-state.is-open { color: var(--chrome-accent); }
+  .stage-state.is-open::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 6px rgba(42, 98, 143, .28);
+  }
+  .stage-right {
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  /* Dark dock: the map is docked right, so removing the index lane gives the
+     freed pixels back to the transcript side. The rail itself keeps one
+     surface; the index lane has no card, fill or border of its own. ——————— */
+  .dock-wrap { display: flex; justify-content: center; }
+  .dock {
+    width: 100%;
+    max-width: 780px;
+    min-width: 0;
+    border: 1px solid #1d2732;
+    border-radius: 3px;
+    background: #0a0e13;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .30);
+    overflow: hidden;
+    color-scheme: dark;
+    color: #e8eef6;
+  }
+  .dock ::selection { background: #274763; color: #e8eef6; }
+  .dock-head {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-bottom: 1px solid #18212b;
+    background: linear-gradient(180deg, #0d131a, #0b1016);
+  }
+  .dock-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #74c08a;
+    box-shadow: 0 0 6px rgba(116, 192, 138, .5);
+  }
+  .dock-title {
+    min-width: 0;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #93a6b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dock-meta {
+    margin-left: auto;
+    flex: none;
+    font: 8px/1 var(--mono);
+    letter-spacing: .04em;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .dock-body {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    min-height: 488px;
+    padding: 14px 16px 16px;
+  }
+  .dock-foot {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-top: 1px solid #141c24;
+    background: #090d12;
+    font: 7.5px/1 var(--mono);
+    color: #4e5d6d;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .dock-foot b { color: #8fa5b8; font-weight: 500; }
+  .dock-foot .foot-sep { color: #2f3d4b; }
+  .dock-foot .foot-right { margin-left: auto; color: #455666; }
+
+  /* Ghost transcript: quiet context for the docked rail, never a second
+     interaction model and never measured for the index. */
+  .ghost {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 2px;
+    opacity: .92;
+  }
+  .ghost-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid #141d26;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #42505f;
+  }
+  .ghost-head b { color: #596a7b; font-weight: 400; }
+  .ghost-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 14px;
+  }
+  .ghost-line {
+    display: block;
+    width: var(--w, 82%);
+    height: 3px;
+    border-radius: 1px;
+    background: #151f29;
+  }
+  .ghost-line.is-soft { background: #111922; }
+  .ghost-user {
+    align-self: flex-end;
+    width: var(--w, 56%);
+    height: 24px;
+    margin: 5px 0 3px;
+    border-radius: 3px;
+    background: rgba(115, 183, 255, .075);
+    box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .08);
+  }
+  .ghost-ai {
+    width: var(--w, 88%);
+    height: 34px;
+    margin: 3px 0 5px;
+    border-radius: 3px;
+    background: rgba(229, 168, 75, .045);
+    box-shadow: inset 0 0 0 1px rgba(229, 168, 75, .06);
+  }
+
+  /* Rail ------------------------------------------------------------------
+     96px visible = 7 pad + 20 index + 4 gap + 58 map + 7 pad.
+     72px hidden  = 7 pad + 58 map + 7 pad, with the rail still pinned right. */
+  .rail {
+    position: relative;
+    flex: none;
+    width: 96px;
+    height: 458px;
+    padding: 8px 7px;
+    border-radius: 2px;
+    background: #090e13;
+    box-shadow:
+      inset 1px 0 0 #1a2430,
+      inset -1px 0 0 #101820,
+      0 10px 26px rgba(0, 0, 0, .32);
+    color-scheme: dark;
+    color: #e8eef6;
+  }
+  .rail[data-vis="hidden"] { width: 72px; }
+  .rail-body {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .index-lane {
+    position: relative;
+    flex: none;
+    width: 20px;
+    margin-right: 4px;
+  }
+  .rail[data-vis="hidden"] .index-lane { display: none; }
+  .index-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity .1s ease;
+  }
+  .rail[data-vis="hover"] .index-layer { opacity: 0; visibility: hidden; }
+  .rail[data-vis="hover"]:hover .index-layer { opacity: 1; visibility: visible; }
+  .index-labels {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    bottom: 6px;
+    left: 0;
+  }
+  .index-rule {
+    position: absolute;
+    top: 6px;
+    right: -3px;
+    bottom: 6px;
+    width: 1px;
+    background-image: repeating-linear-gradient(to bottom, #3e4f60 0 2px, transparent 2px 5px);
+    opacity: .9;
+    pointer-events: none;
+  }
+  .rail[data-line="off"] .index-rule { opacity: 0; }
+  .index-label {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    color: #718398;
+    font: 500 7.5px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .045em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .index-label::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 2px;
+    height: 1px;
+    margin-top: -.5px;
+    background: #3c4d5e;
+  }
+
+  .map-col {
+    flex: none;
+    width: 58px;
+    height: 100%;
+    min-width: 0;
+  }
+  .track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .surface {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    bottom: 5px;
+    left: 4px;
+    overflow: hidden;
+  }
+  .bands { position: absolute; inset: 0; }
+  .turn-block {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .turn-mark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(234, 244, 255, .045);
+  }
+  .band {
+    position: absolute;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .band.is-user {
+    right: 1px;
+    width: 20px;
+    background: rgba(115, 183, 255, .26);
+    box-shadow:
+      inset 1px 0 0 rgba(115, 183, 255, .76),
+      inset 0 0 0 1px rgba(115, 183, 255, .06);
+  }
+  .band.is-assistant {
+    left: 1px;
+    width: 34px;
+    background: rgba(229, 168, 75, .18);
+    box-shadow:
+      inset -1px 0 0 rgba(229, 168, 75, .68),
+      inset 0 0 0 1px rgba(229, 168, 75, .05);
+  }
+  .band.is-tool {
+    left: 5px;
+    width: 22px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--tool);
+    box-shadow: inset 2px 0 0 var(--edge);
+    opacity: .92;
+  }
+  .band.is-tool.is-fail { height: 2px; }
+  .band.is-file { --tool: rgba(111, 168, 255, .80); --edge: #8fc7ff; }
+  .band.is-shell { --tool: rgba(229, 168, 75, .82); --edge: #f0be6a; }
+  .band.is-search { --tool: rgba(79, 195, 200, .78); --edge: #79dfe3; }
+  .band.is-agent { --tool: rgba(179, 156, 255, .78); --edge: #c9b6ff; }
+  .band.is-fail { --tool: rgba(224, 108, 117, .82); --edge: #f08b92; }
+
+  .viewport {
+    position: absolute;
+    top: 168px;
+    left: 0;
+    right: 0;
+    height: 172px;
+    z-index: 3;
+    border: 1px solid rgba(115, 183, 255, .52);
+    border-radius: 1px;
+    background: linear-gradient(180deg, rgba(115, 183, 255, .075), rgba(115, 183, 255, .018));
+    box-shadow:
+      inset 0 1px 0 rgba(234, 244, 255, .06),
+      0 0 10px rgba(115, 183, 255, .05);
+    pointer-events: none;
+  }
+  .viewport::before,
+  .viewport::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 2px;
+    border-top: 1px solid rgba(151, 204, 255, .68);
+    border-bottom: 1px solid rgba(151, 204, 255, .68);
+  }
+  .viewport::before {
+    left: -1px;
+    border-left: 1px solid rgba(151, 204, 255, .40);
+  }
+  .viewport::after {
+    right: -1px;
+    border-right: 1px solid rgba(151, 204, 255, .40);
+  }
+  .viewport-edge {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    bottom: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(115, 183, 255, .48);
+  }
+
+  /* Stage foot ------------------------------------------------------------- */
+  .stage-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 15px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--chrome-rule-soft);
+  }
+  .metrics { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .metric {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font: 8px/1.35 var(--mono);
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .metric b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .metric b.is-equal { color: var(--chrome-done); }
+  .rule-note {
+    margin: 0 0 0 auto;
+    max-width: 690px;
+    text-align: right;
+    font-size: 10px;
+    line-height: 1.55;
+    color: var(--chrome-muted);
+  }
+  .rule-note b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Notes ------------------------------------------------------------------ */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .note {
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+  }
+  .note-index {
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .note h2 {
+    margin: 7px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .note p {
+    margin: 6px 0 0;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: var(--chrome-muted);
+  }
+  .note b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .page-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    font: 9px/1.4 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .noscript {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-muted);
+    font-size: 11px;
+  }
+
+  /* Responsive ------------------------------------------------------------- */
+  @media (max-width: 1000px) {
+    .page { padding: 24px 18px 38px; }
+    .study-head { grid-template-columns: 1fr; gap: 14px; padding-bottom: 14px; }
+    h1 { font-size: 26px; }
+    .one-line { font-size: 11px; max-width: 720px; }
+    .spec-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+      padding: 7px 0;
+    }
+    .control-group { justify-content: flex-start; gap: 8px; }
+    .spec dl { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; }
+    .notes { grid-template-columns: 1fr; }
+    .rule-note { margin-left: 0; text-align: left; }
+    .dock-body { gap: 20px; }
+  }
+  @media (max-width: 700px) {
+    h1 { font-size: 24px; }
+    .spec-controls { grid-template-columns: 1fr; }
+    .control-group { flex-direction: column; align-items: stretch; gap: 4px; }
+    .control-label .control-sub { display: inline; margin-left: 5px; }
+    .seg { width: 100%; }
+    .seg button { flex: 1 1 0; text-align: center; }
+    .spec dl { grid-template-columns: 1fr 1fr; }
+    .stage-right { display: none; }
+    .dock-body { gap: 16px; padding: 12px 12px 14px; }
+    .dock-head .dock-meta { letter-spacing: 0; }
+  }
+  @media (max-width: 520px) {
+    .page { padding: 20px 14px 34px; }
+    h1 { font-size: 23px; }
+    .spec dl { grid-template-columns: 1fr; }
+    .spec-row { min-height: 19px; }
+    .dock-body { justify-content: flex-end; }
+    .dock-meta { display: none; }
+    .dock-foot .foot-extra { display: none; }
+    .stage::before { inset: -8px -8px -6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .index-layer, .seg button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / transcript minimap · turn index study</div>
+      <h1>A turn index on the rail.</h1>
+      <p class="one-line">
+        Labels <b>01–08</b> align to full-turn starts in a reserved lane on the <b>left</b> of the map.
+        The index is part of the minimap rail — one dark surface, a thin rule, a short tick and a
+        dashed guide. In <b>on hover</b> only opacity changes; the map box does not move.
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="Turn index controls and readouts">
+      <div class="spec-head"><span>turn index</span><span>local · live</span></div>
+
+      <div class="spec-controls">
+        <div class="control-group">
+          <span class="control-label" id="visLabel">Visibility<span class="control-sub">index lane</span></span>
+          <div class="seg" role="group" aria-labelledby="visLabel">
+            <button type="button" data-vis="visible" aria-pressed="true">visible</button>
+            <button type="button" data-vis="hidden" aria-pressed="false">hidden</button>
+            <button type="button" data-vis="hover" aria-pressed="false">on hover</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label" id="lineLabel">Dashed line<span class="control-sub">rule only</span></span>
+          <div class="seg" role="group" aria-labelledby="lineLabel">
+            <button type="button" data-line="on" aria-pressed="true">on</button>
+            <button type="button" data-line="off" aria-pressed="false">off</button>
+          </div>
+        </div>
+      </div>
+
+      <dl>
+        <div class="spec-row"><dt>Mode</dt><dd id="modeOut">visible</dd></div>
+        <div class="spec-row"><dt>Index</dt><dd id="indexOut">shown · reserved</dd></div>
+        <div class="spec-row"><dt>Rail</dt><dd id="railOut">—</dd></div>
+        <div class="spec-row"><dt>Map left</dt><dd id="mapLeftOut">—</dd></div>
+        <div class="spec-row"><dt>Map size</dt><dd id="mapSizeOut">—</dd></div>
+        <div class="spec-row"><dt>Index gap</dt><dd id="gapOut">—</dd></div>
+        <div class="spec-row"><dt>Line</dt><dd id="lineOut">on</dd></div>
+        <div class="spec-row"><dt>Align Δ</dt><dd class="is-equal" id="alignOut">—</dd></div>
+        <div class="spec-row"><dt>Hover Δ</dt><dd id="hoverOut">—</dd></div>
+      </dl>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Turn index minimap specimen">
+    <div class="stage-head">
+      <div class="stage-left">
+        <span class="stage-title">rail · left index lane</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-state is-open" id="stageState">visible · index 20px · rule on</span>
+      </div>
+      <div class="stage-right" id="stageHint">left index lane · 4px gap · labels at turn tops</div>
+    </div>
+
+    <div class="dock-wrap">
+      <div class="dock">
+        <div class="dock-head">
+          <span class="dock-dot" aria-hidden="true"></span>
+          <span class="dock-title">session edge · turn-index rail</span>
+          <span class="dock-meta" id="dockMeta">visible · line on</span>
+        </div>
+
+        <div class="dock-body">
+          <div class="ghost" aria-hidden="true">
+            <div class="ghost-head"><span>transcript edge</span><b>context · not measured</b></div>
+            <div class="ghost-stack">
+              <span class="ghost-user" style="--w:54%"></span>
+              <span class="ghost-line" style="--w:92%"></span>
+              <span class="ghost-line is-soft" style="--w:74%"></span>
+              <span class="ghost-ai" style="--w:88%"></span>
+              <span class="ghost-line" style="--w:84%"></span>
+              <span class="ghost-user" style="--w:62%"></span>
+              <span class="ghost-line is-soft" style="--w:88%"></span>
+              <span class="ghost-ai" style="--w:78%"></span>
+              <span class="ghost-line" style="--w:68%"></span>
+            </div>
+          </div>
+
+          <aside
+            class="rail"
+            id="rail"
+            data-vis="visible"
+            data-line="on"
+            role="img"
+            aria-label="Tall minimap rail with turn index labels 01 to 08 on its left, a dashed guide and a blue viewport around turns four to seven."
+          >
+            <div class="rail-body">
+              <div class="index-lane" id="indexLane" aria-hidden="true">
+                <div class="index-layer" id="indexLayer">
+                  <div class="index-rule" id="indexRule"></div>
+                  <div class="index-labels" id="indexLabels"></div>
+                </div>
+              </div>
+
+              <div class="map-col" id="mapCol">
+                <div class="track" id="track">
+                  <div class="surface" id="surface">
+                    <div class="bands" id="bands"></div>
+                    <div class="viewport" id="viewport">
+                      <span class="viewport-edge" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="dock-foot">
+          <span><b>8</b> turns</span>
+          <span class="foot-sep">·</span>
+          <span><b>8</b> index labels</span>
+          <span class="foot-sep foot-extra">·</span>
+          <span class="foot-extra"><b id="dockRail">96</b>px rail</span>
+          <span class="foot-right">static fixture · draft · mock</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <div class="metrics" aria-label="Live turn-index metrics">
+        <span class="metric"><b>8</b> turns</span>
+        <span class="metric"><b>8 / 8</b> labels</span>
+        <span class="metric"><b id="footAlign">0.00</b>px max Δ</span>
+        <span class="metric"><b id="footHover" class="is-equal">0.00</b>px hover shift</span>
+        <span class="metric"><b>4</b>px gap</span>
+        <span class="metric"><b id="footRail">96</b>px rail</span>
+        <span class="metric"><b id="footMode">visible</b> mode</span>
+      </div>
+      <p class="rule-note">
+        <b>Alignment:</b> label centre = blue user-block top. <b>On hover:</b> the 24px lane is
+        reserved at rest, so revealing it changes opacity and visibility only. <b>Hidden:</b> the
+        lane collapses and the right-docked rail gives those pixels back to the transcript side.
+      </p>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="How the turn index works">
+    <article class="note">
+      <span class="note-index">01 · alignment</span>
+      <h2>One label per full turn, not per block.</h2>
+      <p>
+        Each label is centred on the <b>top edge of the blue user block</b> of a prompt + assistant
+        cycle. The map has eight turns; the index has eight labels. A 4px gap and a 2px tick keep
+        the label outside the map while the dashed guide sits 1px from the track edge.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">02 · reserved space</span>
+      <h2>Hover reveals without moving the map.</h2>
+      <p>
+        In <b>on hover</b> the rail keeps its 96px width and the map keeps its exact box. The index
+        is hidden with opacity and visibility inside the reserved 24px lane, so there is no width,
+        gap, scrollbar or text reflow. The live readout compares the hovered map box to the rest
+        snapshot.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">03 · the line</span>
+      <h2>The dashed rule is a guide, not the label.</h2>
+      <p>
+        Turning the line <b>off</b> removes only the dashed stroke. The numbers and their 2px ticks
+        stay in the same lane and on the same turn tops. In <b>hidden</b>, the entire lane is absent
+        and the rail narrows from 96 to 72px; in <b>visible</b> it comes back.
+      </p>
+    </article>
+  </section>
+
+  <div class="page-foot">
+    <span>Standalone study · static 8-turn fixture · 96 / 72px rail · 58px map</span>
+    <span>Local only · no network · no model calls · no commit</span>
+  </div>
+
+  <noscript>
+    <div class="noscript">This study renders its static fixture and the index locally with JavaScript. No network is used.</div>
+  </noscript>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const TURNS = [
+    {
+      id: '01', top: 0, height: 54,
+      user: { top: 0, height: 18 },
+      assistant: { top: 26, height: 24 },
+      tools: [
+        { top: 31, height: 3, kind: 'file' },
+        { top: 37, height: 3, kind: 'search' },
+      ],
+    },
+    {
+      id: '02', top: 58, height: 42,
+      user: { top: 0, height: 14 },
+      assistant: { top: 21, height: 17 },
+      tools: [],
+    },
+    {
+      id: '03', top: 104, height: 62,
+      user: { top: 0, height: 20 },
+      assistant: { top: 28, height: 30 },
+      tools: [
+        { top: 34, height: 3, kind: 'shell' },
+        { top: 39, height: 3, kind: 'shell' },
+        { top: 44, height: 3, kind: 'file' },
+        { top: 50, height: 2, kind: 'fail' },
+      ],
+    },
+    {
+      id: '04', top: 170, height: 46,
+      user: { top: 0, height: 16 },
+      assistant: { top: 24, height: 18 },
+      tools: [
+        { top: 28, height: 3, kind: 'agent' },
+      ],
+    },
+    {
+      id: '05', top: 220, height: 58,
+      user: { top: 0, height: 18 },
+      assistant: { top: 26, height: 28 },
+      tools: [
+        { top: 32, height: 3, kind: 'search' },
+        { top: 38, height: 3, kind: 'shell' },
+      ],
+    },
+    {
+      id: '06', top: 282, height: 44,
+      user: { top: 0, height: 14 },
+      assistant: { top: 21, height: 18 },
+      tools: [
+        { top: 25, height: 3, kind: 'file' },
+      ],
+    },
+    {
+      id: '07', top: 330, height: 56,
+      user: { top: 0, height: 18 },
+      assistant: { top: 26, height: 26 },
+      tools: [
+        { top: 32, height: 3, kind: 'agent' },
+        { top: 37, height: 3, kind: 'shell' },
+        { top: 42, height: 3, kind: 'shell' },
+      ],
+    },
+    {
+      id: '08', top: 390, height: 40,
+      user: { top: 0, height: 14 },
+      assistant: { top: 22, height: 14 },
+      tools: [],
+    },
+  ];
+
+  const rail = document.getElementById('rail');
+  const bands = document.getElementById('bands');
+  const indexLane = document.getElementById('indexLane');
+  const indexLayer = document.getElementById('indexLayer');
+  const indexLabels = document.getElementById('indexLabels');
+  const track = document.getElementById('track');
+
+  const visButtons = Array.from(document.querySelectorAll('[data-vis]'));
+  const lineButtons = Array.from(document.querySelectorAll('[data-line]'));
+
+  const modeOut = document.getElementById('modeOut');
+  const indexOut = document.getElementById('indexOut');
+  const railOut = document.getElementById('railOut');
+  const mapLeftOut = document.getElementById('mapLeftOut');
+  const mapSizeOut = document.getElementById('mapSizeOut');
+  const gapOut = document.getElementById('gapOut');
+  const lineOut = document.getElementById('lineOut');
+  const alignOut = document.getElementById('alignOut');
+  const hoverOut = document.getElementById('hoverOut');
+  const stageState = document.getElementById('stageState');
+  const stageHint = document.getElementById('stageHint');
+  const dockMeta = document.getElementById('dockMeta');
+  const dockRail = document.getElementById('dockRail');
+  const footAlign = document.getElementById('footAlign');
+  const footHover = document.getElementById('footHover');
+  const footRail = document.getElementById('footRail');
+  const footMode = document.getElementById('footMode');
+
+  const state = { vis: 'visible', line: 'on' };
+  let restMetrics = null;
+  let resizeFrame = 0;
+
+  function elem(tag, cls, parent) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function renderFixture() {
+    const bandFrag = document.createDocumentFragment();
+
+    for (const turn of TURNS) {
+      const block = elem('div', 'turn-block', bandFrag);
+      block.dataset.turn = turn.id;
+      block.style.top = turn.top + 'px';
+      block.style.height = turn.height + 'px';
+
+      const mark = elem('i', 'turn-mark', block);
+      mark.setAttribute('aria-hidden', 'true');
+
+      const user = elem('span', 'band is-user', block);
+      user.style.top = turn.user.top + 'px';
+      user.style.height = turn.user.height + 'px';
+
+      const assistant = elem('span', 'band is-assistant', block);
+      assistant.style.top = turn.assistant.top + 'px';
+      assistant.style.height = turn.assistant.height + 'px';
+
+      for (const tool of turn.tools) {
+        const band = elem('span', 'band is-tool is-' + tool.kind, block);
+        band.style.top = tool.top + 'px';
+        band.style.height = tool.height + 'px';
+      }
+    }
+    bands.replaceChildren(bandFrag);
+
+    const labelFrag = document.createDocumentFragment();
+    for (const turn of TURNS) {
+      const label = elem('span', 'index-label', labelFrag);
+      label.dataset.label = turn.id;
+      label.style.top = turn.top + 'px';
+      label.textContent = turn.id;
+      label.setAttribute('aria-hidden', 'true');
+    }
+    indexLabels.replaceChildren(labelFrag);
+  }
+
+  function modeName() {
+    return state.vis === 'hover' ? 'on hover' : state.vis;
+  }
+
+  function syncPressed() {
+    for (const button of visButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.vis === state.vis));
+    }
+    for (const button of lineButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.line === state.line));
+    }
+  }
+
+  function measureAlignment() {
+    if (state.vis === 'hidden') {
+      alignOut.textContent = '—';
+      alignOut.classList.remove('is-equal');
+      footAlign.textContent = '—';
+      return 0;
+    }
+
+    let worst = 0;
+    const labels = Array.from(indexLabels.children);
+    for (const turn of TURNS) {
+      const turnNode = bands.querySelector('[data-turn="' + turn.id + '"]');
+      const labelNode = labels.find((node) => node.dataset.label === turn.id);
+      if (!turnNode || !labelNode) continue;
+      const anchor = turnNode.querySelector('.band.is-user');
+      if (!anchor) continue;
+      const turnRect = anchor.getBoundingClientRect();
+      const labelRect = labelNode.getBoundingClientRect();
+      const centre = labelRect.top + labelRect.height / 2;
+      worst = Math.max(worst, Math.abs(centre - turnRect.top));
+    }
+
+    const text = worst < 0.005 ? '0.00px' : worst.toFixed(2) + 'px';
+    alignOut.textContent = text;
+    alignOut.classList.toggle('is-equal', worst < 0.005);
+    footAlign.textContent = text.replace('px', '');
+    return worst;
+  }
+
+  function measureMap() {
+    const railRect = rail.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    const railWidth = Math.round(railRect.width);
+    const railHeight = Math.round(railRect.height);
+
+    railOut.textContent = railWidth + ' × ' + railHeight + 'px';
+    mapLeftOut.textContent = Math.round(trackRect.left - railRect.left) + 'px';
+    mapSizeOut.textContent = Math.round(trackRect.width) + ' × ' + Math.round(trackRect.height) + 'px';
+    footRail.textContent = String(railWidth);
+    dockRail.textContent = String(railWidth);
+    gapOut.textContent = state.vis === 'hidden'
+      ? '—'
+      : Math.round(parseFloat(getComputedStyle(indexLane).marginRight)) + 'px';
+  }
+
+  function updateChrome() {
+    const mode = modeName();
+    modeOut.textContent = mode;
+    lineOut.textContent = state.line;
+    footMode.textContent = mode;
+    dockMeta.textContent = mode + ' · line ' + state.line;
+    stageState.textContent = state.vis === 'visible'
+      ? 'visible · index 20px · rule ' + state.line
+      : state.vis === 'hidden'
+        ? 'hidden · lane collapsed · rule ' + state.line
+        : 'on hover · lane reserved · rule ' + state.line;
+    stageHint.textContent = state.vis === 'visible'
+      ? 'left index lane · 4px gap · labels at turn tops'
+      : state.vis === 'hidden'
+        ? 'index absent · rail 96 → 72px · freed space returns to transcript'
+        : 'hover the rail to reveal · map box stays fixed';
+    indexOut.textContent = state.vis === 'hidden'
+      ? 'absent · collapsed'
+      : state.vis === 'hover' && !rail.matches(':hover')
+        ? 'reserved · hidden'
+        : 'shown · reserved';
+  }
+
+  function snapshot() {
+    const railRect = rail.getBoundingClientRect();
+    const trackRect = track.getBoundingClientRect();
+    const doc = document.documentElement;
+    return {
+      railW: railRect.width,
+      railH: railRect.height,
+      mapX: trackRect.left - railRect.left,
+      mapY: trackRect.top - railRect.top,
+      mapW: trackRect.width,
+      mapH: trackRect.height,
+      scrollW: doc.scrollWidth,
+      scrollH: doc.scrollHeight,
+    };
+  }
+
+  function snapshotDelta(a, b) {
+    let worst = 0;
+    for (const key of Object.keys(a)) {
+      worst = Math.max(worst, Math.abs(a[key] - b[key]));
+    }
+    return worst;
+  }
+
+  function captureRest() {
+    if (state.vis === 'hover' && !rail.matches(':hover')) {
+      restMetrics = snapshot();
+    }
+  }
+
+  function refresh() {
+    measureMap();
+    updateChrome();
+    measureAlignment();
+    captureRest();
+  }
+
+  function setVis(value) {
+    state.vis = value;
+    rail.dataset.vis = value;
+    syncPressed();
+    if (value !== 'hover') {
+      restMetrics = null;
+      hoverOut.textContent = '—';
+      hoverOut.classList.remove('is-equal');
+      footHover.textContent = '—';
+      footHover.classList.remove('is-equal');
+    }
+    requestAnimationFrame(refresh);
+  }
+
+  function setLine(value) {
+    state.line = value;
+    rail.dataset.line = value;
+    syncPressed();
+    requestAnimationFrame(refresh);
+  }
+
+  for (const button of visButtons) {
+    button.addEventListener('click', () => setVis(button.dataset.vis));
+  }
+  for (const button of lineButtons) {
+    button.addEventListener('click', () => setLine(button.dataset.line));
+  }
+
+  rail.addEventListener('pointerenter', () => {
+    if (state.vis !== 'hover') return;
+    requestAnimationFrame(() => {
+      if (restMetrics) {
+        const delta = snapshotDelta(restMetrics, snapshot());
+        const text = delta < 0.005 ? '0.00px' : delta.toFixed(2) + 'px';
+        hoverOut.textContent = text;
+        hoverOut.classList.toggle('is-equal', delta < 0.005);
+        footHover.textContent = text.replace('px', '');
+        footHover.classList.toggle('is-equal', delta < 0.005);
+      }
+      indexOut.textContent = 'shown · reserved';
+    });
+  });
+
+  rail.addEventListener('pointerleave', () => {
+    if (state.vis !== 'hover') return;
+    indexOut.textContent = 'reserved · hidden';
+    captureRest();
+  });
+
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(refresh);
+  });
+
+  renderFixture();
+  refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: heavy SK counterchanged across a cobalt and white tile">
+  <defs><clipPath id="t"><rect width="64" height="64" rx="14.5"/></clipPath><clipPath id="k"><rect x="0" y="0" width="58.52" height="64"/></clipPath></defs>
+  <g clip-path="url(#t)">
+    <rect width="64" height="64" fill="#2447F9"/>
+    <rect x="32" width="64" height="64" fill="#FFFFFF"/>
+    <g transform="translate(4.26 4.48) scale(0.86)">
+      <path d="M24.14 24.26 A6.93 6.3 0 1 0 14.83 30.61 L20.22 32.42 A7.48 6.8 0 1 1 10.17 39.27" fill="none" stroke="#FFFFFF" stroke-width="8.3"/>
+      <g clip-path="url(#k)">
+        <path d="M42.01 34.84 L52.06 49.5 L61.16 49.5 L42.01 21.58 Z" fill="#2447F9"/>
+        <path d="M42.01 42.78 L60.6 14.5 L51.62 14.5 L42.01 29.13 Z" fill="#2447F9"/>
+        <path d="M39.26 14.5 V49.5" fill="none" stroke="#2447F9" stroke-width="8"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,222 @@
+/* Task card ---------------------------------------------------------------- */
+/* The first line carries identity, task id and the live stats with middots. */
+
+.task-kicker-stat {
+  flex: none;
+  color: var(--faint);
+  font-size: var(--fs-9);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.task-kicker-stat.task-ack {
+  color: var(--async);
+}
+
+.task-kicker-sep {
+  flex: none;
+  color: #4f5e6e;
+  font-size: var(--fs-9);
+  line-height: 1;
+}
+
+/* Title and the live progress description share one baseline. */
+.task-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-10);
+  margin: var(--sp-6) 0 var(--sp-4);
+}
+
+.task-title-row .task-title {
+  margin: 0;
+}
+
+.task-title-row .task-progress-live {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The prompt is a disclosure before the branch toggle, hidden by default. It
+   shows the same user message as the subagent pane. */
+.task-prompt-body {
+  --clamp-surface: var(--bg-raised);
+  border-top: 1px solid #141c25;
+  background: var(--clamp-surface);
+  padding: var(--sp-7) 11px var(--sp-10);
+}
+
+.task-prompt-body .text-entry {
+  margin: 0;
+}
+
+/* Card frame and head ---------------------------------------------------- */
+
+.task-card {
+  margin: 15px 0;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--queued);
+  border-radius: var(--r-2);
+  background: var(--panel);
+}
+
+.task-card.status-running {
+  border-left-color: var(--status-working);
+}
+
+.task-card.status-completed {
+  border-left-color: var(--done);
+}
+
+.task-card.status-failed {
+  border-left-color: var(--fail);
+}
+
+.task-card.status-async-launched {
+  border-left-color: var(--async);
+}
+
+.task-head {
+  padding: var(--sp-9) 11px var(--sp-8);
+  background: var(--panel);
+}
+
+.task-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-6);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.task-agent {
+  color: var(--accent);
+}
+
+.task-type {
+  color: #8b9aab;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.task-id {
+  color: #586a7d;
+  font-size: var(--fs-9);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.task-kicker-spacer {
+  flex: 1;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid #303c49;
+  border-radius: var(--r-2);
+  color: #8899aa;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag-async {
+  border-color: #3f3760;
+  background: #181528;
+  color: var(--async);
+}
+
+.task-title {
+  margin: var(--sp-6) 0 var(--sp-4);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+  color: var(--text);
+}
+
+.task-progress-live {
+  margin-top: var(--sp-7);
+  color: #b9c7d7;
+  font-size: var(--fs-11-5);
+  line-height: 1.45;
+}
+
+.task-ack {
+  color: var(--async);
+}
+
+.task-note {
+  margin: 0 11px var(--sp-8);
+  padding: var(--sp-6) var(--sp-8);
+  border: 1px solid #312b4a;
+  background: #141221;
+  color: #aa9bcd;
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  line-height: 1.55;
+}
+
+.task-summary {
+  margin: 0 11px var(--sp-6);
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-7);
+}
+
+.task-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-10);
+  padding: var(--sp-6) 11px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: #0b1015;
+  color: #8092a5;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.task-toggle:hover {
+  background: #111820;
+  color: #c8dcf0;
+}
+
+.task-toggle-count {
+  margin-left: auto;
+  color: #56677a;
+}
+
+.task-body {
+  border-top: 1px solid #141c25;
+  background: var(--bg-raised);
+  padding: var(--sp-6) 11px var(--sp-10);
+}
+
+.task-head.is-sticky {
+  background: var(--panel);
+}
+
+.task-toggle.is-sticky {
+  background: #0b1015;
+}

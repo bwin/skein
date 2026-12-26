@@ -1,0 +1,2 @@
+{"t":1772456401610,"kind":"server_start"}
+{"t":1772456403547,"kind":"permission_request_hung","params":{"name":"request_approval","arguments":{"tool_name":"Write","input":{"file_path":"C:\\work\\orchard\\ditch.txt","content":"dig at row 9\n"},"tool_use_id":"toolu_011301OrchardMadeUp00000"},"_meta":{"claudecode/toolUseId":"toolu_011301OrchardMadeUp00000","progressToken":2}},"receivedAt":1772456403547}

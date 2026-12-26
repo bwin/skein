@@ -1,0 +1,105 @@
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 1200px) {
+  .fixture-picker select {
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rail {
+    order: -1;
+    max-height: 38vh;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rail-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 9px;
+  }
+
+  .crew-card {
+    flex: 0 0 258px;
+    margin: 0;
+  }
+
+  .transcript,
+  .focus-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .topbar-replay-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar-main {
+    flex-wrap: wrap;
+    padding: 7px 12px;
+    gap: 8px;
+  }
+
+  .mode-tag {
+    display: none;
+  }
+
+  .fixture-picker {
+    flex: 1;
+    min-width: 210px;
+  }
+
+  .fixture-picker select {
+    flex: 1;
+    max-width: none;
+  }
+
+  .transport {
+    flex-wrap: wrap;
+    padding: 6px 12px;
+  }
+
+  .scrub {
+    flex-basis: 100%;
+    order: 5;
+  }
+
+  .event-position {
+    margin-left: auto;
+  }
+
+  .transcript,
+  .focus-body {
+    padding: 14px 13px 48px;
+  }
+
+  .task-title {
+    font-size: var(--fs-14);
+  }
+
+  .rollup-stats {
+    display: none;
+  }
+
+  .focus-head {
+    flex-wrap: wrap;
+  }
+
+  .focus-esc {
+    display: none;
+  }
+
+  .crumb {
+    max-width: 130px;
+  }
+}

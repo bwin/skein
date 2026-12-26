@@ -1,0 +1,191 @@
+/* Standalone prototype. Values are copied from app/src/components/composer-dock.css,
+   context-status.css and styles.css; nothing is imported. No network assets. */
+
+:root {
+  --bg: #080b0f;
+  --panel: #0f141a;
+  --line: #202933;
+  --text: #e8eef6;
+  --muted: #8c9bac;
+  --faint: #627182;
+  --accent: #73b7ff;
+  --run: #e5a84b;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 160ms; /* existing fold/expand duration; JS multiplies it in slow motion */
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; }
+
+.page { max-width: 1000px; margin: 0 auto; padding: 24px 20px 40px; }
+h1 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.intro p { margin: 0 0 18px; color: var(--muted); }
+
+.controls {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 28px;
+  padding: 12px 14px; margin-bottom: 14px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
+.control-group { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.radio, .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.radio b { color: var(--accent); }
+input[type="radio"], input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+input[type="radio"]:focus-visible, input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  height: 28px; padding: 0 12px; border: 1px solid #2d3a48; border-radius: 6px;
+  background: #121922; color: var(--text); font: inherit; cursor: pointer;
+}
+.btn:hover { background: #17212c; }
+.btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+kbd { margin-left: 6px; padding: 0 5px; border: 1px solid #2d3a48; border-radius: 4px; font: 10px var(--mono); color: var(--muted); }
+
+.readout { display: flex; gap: 22px; margin: 0 0 0 auto; }
+.readout div { display: flex; flex-direction: column; gap: 3px; }
+.readout dt { color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.readout dd { margin: 0; font: 12px var(--mono); color: var(--text); }
+
+/* Stage: stands in for the dock. Fixed height so the card grows upward. */
+.stage {
+  position: relative; display: flex; align-items: flex-end; justify-content: center;
+  height: 380px; padding: 6px 20px 10px; margin-bottom: 18px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  isolation: isolate;
+}
+.stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 8px;
+  background:
+    radial-gradient(72% 58% at 50% 104%, rgba(115, 183, 255, 0.2), transparent 72%),
+    radial-gradient(46% 42% at 18% 104%, rgba(179, 156, 255, 0.12), transparent 74%),
+    linear-gradient(to top, rgba(19, 31, 45, 0.62), rgba(8, 12, 17, 0) 64%);
+}
+.fake-transcript { position: absolute; inset: 18px 20px auto; z-index: -1; display: flex; flex-direction: column; gap: 14px; opacity: 0.5; }
+.fake-transcript i { display: block; height: 8px; width: 82%; border-radius: 4px; background: #141c25; }
+.fake-transcript i.short { width: 46%; }
+
+/* Glass card ------------------------------------------------------------ */
+.card {
+  position: relative; flex: none; width: min(760px, 100%); overflow: hidden;
+  border: 1px solid rgba(232, 238, 246, 0.16); border-radius: 16px;
+  background: rgba(10, 16, 22, 0.74);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+  -webkit-backdrop-filter: blur(18px) saturate(135%); backdrop-filter: blur(18px) saturate(135%);
+  transition: height var(--dur) var(--ease);
+}
+.card:focus-within { border-color: rgba(115, 183, 255, 0.5); }
+
+.layer { position: absolute; left: 0; right: 0; min-width: 0; }
+
+/* Compact bar layer (composer-dock.css .composer-mini-layer) */
+.mini-layer {
+  top: 0; z-index: 2; height: 42px;
+  opacity: 0; visibility: hidden; transform: translateY(4px); pointer-events: none;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+.card.is-compact .mini-layer {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear 0s;
+}
+
+/* Expanded card layer (composer-dock.css .composer-full-layer) */
+.full-layer {
+  bottom: 0; z-index: 1;
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear 0s;
+}
+.card.is-compact .full-layer {
+  opacity: 0; visibility: hidden; transform: translateY(-4px); pointer-events: none;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+}
+
+/* Measurement pass: no transitions, so slot geometry is read at rest. */
+.card.no-anim, .card.no-anim .layer { transition: none !important; }
+
+.mini {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 100%; min-width: 0;
+  padding: 0 14px; border: 0; border-radius: 15px; background: transparent; color: #eef5fd;
+  font: 12.5px/1.55 var(--sans); text-align: left; cursor: text; outline: none;
+}
+.mini:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+.mini-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini.is-placeholder .mini-text { color: #6b7d8f; }
+.mini-queue { flex: 0 1 auto; white-space: nowrap; color: var(--accent); font: 9px/1.2 var(--mono); letter-spacing: 0.04em; }
+
+.full-body { padding: 12px 14px 10px; }
+.input {
+  display: block; width: 100%; height: 66px; margin: 0; padding: 2px 0; resize: none;
+  border: 0; outline: none; background: transparent; color: #eef5fd; font: 13px/1.5 var(--sans);
+}
+.input::placeholder { color: #6b7d8f; }
+.input:focus-visible { outline: none; }
+
+.actions { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0; margin-top: 8px; padding-top: 8px; }
+.spacer { flex: 1; min-width: 0; }
+
+/* Empty slots: the size of the ring, so neither layer's layout depends on the ring. */
+.ring-slot { display: block; flex: none; width: 18px; height: 18px; }
+.mini .ring-slot { margin-left: 0; }
+.mini { padding-left: 12px; } /* ring sits at left:12px as in the real bar */
+.mini .ring-slot { margin-right: 6px; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: #9fb0c2; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.06); }
+.icon-btn:focus-visible, .chip:is(button):focus-visible, .send:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 1 auto; height: 22px; padding: 0 7px;
+  border: 1px solid rgba(232, 238, 246, 0.1); border-radius: 6px; background: rgba(17, 24, 32, 0.6);
+  color: #c8d9e8; font: 9px/1 var(--mono); white-space: nowrap;
+}
+button.chip { cursor: pointer; }
+.chip-k { color: #7f93a6; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.send {
+  height: 24px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--accent); color: #06131f;
+  font: 600 12px var(--sans); cursor: pointer;
+}
+
+/* The one ring (context-status.css) ------------------------------------- */
+.ring {
+  position: absolute; left: 0; top: 0; z-index: 5; /* above both layers */
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(8, 12, 17, 0.55); color: #627182; cursor: pointer; outline: none;
+  will-change: transform, opacity;
+}
+.ring:hover { background: #0d141b; } /* paint only, no geometry */
+.ring:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.ring-svg { display: block; overflow: visible; }
+.ring-track { stroke: #202933; }
+.ring-progress { stroke: var(--accent); }
+.ring-dot {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: #59c98b; box-shadow: 0 0 0 2px #0a0f14; pointer-events: none;
+}
+
+/* Popover: absolute overlay on the ring, never takes layout. */
+.ring-popover {
+  position: absolute; left: -6px; bottom: calc(100% + 10px); z-index: 10; width: 240px;
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left;
+  border: 1px solid #2d3a48; border-radius: 8px; background: #0d141b; color: var(--text);
+  font: 12px/1.4 var(--sans); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); cursor: default;
+}
+.ring-popover[hidden] { display: none; }
+.ring-popover .faint { color: var(--faint); font-size: 11px; }
+
+.notes { color: var(--muted); }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.notes b, .notes code { color: var(--text); }
+.notes code { font: 12px var(--mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .layer { transition: none !important; }
+}

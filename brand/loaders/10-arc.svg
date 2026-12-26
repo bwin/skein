@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: rotating arc">
+  <style>
+    .p10-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l10-spin 1.3s linear infinite; animation-duration: calc(1.3s * var(--dur-mult, 1)); }
+    @keyframes l10-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p10-rot { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle cx="16" cy="16" r="10.2" stroke="#8c9bac" stroke-opacity=".38" stroke-width="2.2"/>
+  <g class="p10-rot">
+    <circle cx="16" cy="16" r="10.2" pathLength="100" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="62 38" transform="rotate(-90 16 16)"/>
+  </g>
+</svg>

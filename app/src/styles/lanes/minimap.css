@@ -1,0 +1,4 @@
+/* Minimap lane. The order is the cascade order of the original single file. */
+@import '../../components/session-minimap.css';
+@import '../../components/session-minimap-hover.css';
+@import '../../components/session-minimap-index.css';

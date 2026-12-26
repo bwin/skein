@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: flock of chevrons, wingbeat">
+  <style>
+    .p02-b { transform-box: fill-box; transform-origin: 50% 50%; animation: l02-flap 1.4s ease-in-out infinite; animation-duration: calc(1.4s * var(--dur-mult, 1)); animation-fill-mode: backwards; }
+    .p02-b2 { animation-delay: calc(.14s * var(--dur-mult, 1)); }
+    .p02-b3 { animation-delay: calc(.28s * var(--dur-mult, 1)); }
+    .p02-b4 { animation-delay: calc(.42s * var(--dur-mult, 1)); }
+    @keyframes l02-flap {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-1.1px) scaleY(.56); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p02-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(13.5 6.5)"><g class="p02-b"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(22.5 12)"><g class="p02-b p02-b2"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#73b7ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(15.5 18)"><g class="p02-b p02-b3"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(9 24.5)"><g class="p02-b p02-b4"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+</svg>

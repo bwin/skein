@@ -1,0 +1,44 @@
+{
+  "name": "background-agent",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-017000000000",
+  "resume": null,
+  "mode": "default",
+  "extra": [
+    "--allowedTools",
+    "Bash(sleep *)"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-017000000000",
+    "--allowedTools",
+    "Bash(sleep *)"
+  ],
+  "turns": [
+    {
+      "text": "Start a subagent with run_in_background set to true. It runs sleep 21 in Bash, then reads HARVEST.md and reports how many lines the notes have. End your turn right after starting it, with this one word: started. Do not wait for the subagent."
+    },
+    {
+      "afterMs": 25000,
+      "text": "Has the subagent come back? If so, tell me the number of lines. If not, tell me that it is still busy."
+    }
+  ],
+  "startedAt": "2026-03-02T14:20:00.000Z",
+  "durationMs": 31200,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\background-agent.jsonl",
+    "bytes": 46124,
+    "events": 75
+  }
+}

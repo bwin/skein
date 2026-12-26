@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein logo: corner quarter">
+  <defs>
+    <clipPath id="badge-quarter"><rect x="3" y="3" width="58" height="58" rx="15"/></clipPath>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <g clip-path="url(#badge-quarter)">
+    <circle cx="3" cy="3" r="26" fill="none" stroke="#EAF4FF" stroke-width="11"/>
+  </g>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path d="M26 15 C38 19 41 31 33 38 C27 43 22 37 26 32"
+        fill="none" stroke="#6FC3FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

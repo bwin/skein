@@ -1,0 +1,105 @@
+{
+  "selectors": {
+    ":root": [
+      "src/styles/base.css",
+      "src/styles/tokens.css"
+    ],
+    ".brand": [
+      "src/styles/command-palette.css",
+      "src/styles/topbar.css"
+    ],
+    ".btn-small": [
+      "src/components/buttons.css",
+      "src/styles/live-composer.css"
+    ],
+    ".crew-card": [
+      "src/styles/crew-rail.css",
+      "src/styles/responsive.css"
+    ],
+    ".crumb": [
+      "src/styles/focus-mode.css",
+      "src/styles/responsive.css"
+    ],
+    ".event-position": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".fixture-picker": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".fixture-picker select": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".focus-body": [
+      "src/styles/focus-mode.css",
+      "src/styles/responsive.css"
+    ],
+    ".focus-esc": [
+      "src/styles/focus-mode.css",
+      "src/styles/responsive.css"
+    ],
+    ".focus-head": [
+      "src/styles/focus-mode.css",
+      "src/styles/responsive.css"
+    ],
+    ".mode-tag": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".rail": [
+      "src/layout.css",
+      "src/styles/crew-rail.css",
+      "src/styles/responsive.css"
+    ],
+    ".rail-list": [
+      "src/styles/crew-rail.css",
+      "src/styles/responsive.css"
+    ],
+    ".rollup-stats": [
+      "src/styles/nested-rollup.css",
+      "src/styles/responsive.css"
+    ],
+    ".scrub": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".session-rail": [
+      "src/layout.css",
+      "src/styles/session-rail.css"
+    ],
+    ".session-rail-scrim": [
+      "src/layout.css",
+      "src/styles/session-rail.css"
+    ],
+    ".session-workspace": [
+      "src/components/crew-view.css",
+      "src/layout.css"
+    ],
+    ".task-title": [
+      "src/components/transcript-task-card.css",
+      "src/styles/responsive.css"
+    ],
+    ".topbar-main": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".topbar-replay-tag": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".transcript": [
+      "src/styles/responsive.css",
+      "src/styles/workspace.css"
+    ],
+    ".transport": [
+      "src/styles/responsive.css",
+      "src/styles/topbar.css"
+    ],
+    ".workspace": [
+      "src/styles/responsive.css",
+      "src/styles/workspace.css"
+    ]
+  }
+}

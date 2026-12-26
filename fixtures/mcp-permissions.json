@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "permissions": {
+      "command": "node",
+      "args": [
+        "scripts/permission-server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein - context window card</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The dark context card and session shell are scoped to .cx-app. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* brand-base.css sets the shared app tokens at :root. Point the legacy
+       names at paper values so study chrome never falls back to dark ink. */
+    --page: var(--chrome-paper);
+    --bg: var(--chrome-paper);
+    --panel: var(--chrome-paper-soft);
+    --line: var(--chrome-rule);
+    --line-2: var(--chrome-rule-strong);
+    --ink: var(--chrome-ink);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --violet: var(--chrome-async);
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  /* IN-APP MOCK — dark; do not lighten. The session head, transcript, context
+     card, minimap rail and composer all read the product palette from here. */
+  .cx-app {
+    --page: #06090c;
+    --bg: #080b0f;
+    --panel: #0b1016;
+    --line: #1d2833;
+    --line-2: #2a3744;
+    --ink: #e8eef6;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --run: #e5a84b;
+    --done: #59c98b;
+    --fail: #f07171;
+    --violet: #b39cff;
+
+    --cx-messages: #73b7ff;
+    --cx-system-tools: #e5a84b;
+    --cx-mcp: #59c98b;
+    --cx-system-prompt: #e6cf7a;
+    --cx-skills: #8c9bac;
+    --cx-mcp-instructions: #74c0c0;
+    --cx-agents: #b39cff;
+    --cx-memory: #8fd0e8;
+    --cx-buffer: #3b4857;
+    --cx-free: #1a232c;
+    --cx-deferred: #566575;
+
+    color-scheme: dark;
+    color: var(--ink);
+  }
+
+  * { box-sizing: border-box; }
+  html { scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 420px at 50% -180px, rgba(115,183,255,.055), transparent 62%),
+      var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+  button { font: inherit; }
+  code {
+    font-family: var(--mono);
+    font-size: .92em;
+    color: #d4e4f4;
+    background: #18212b;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+
+  .page {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 34px 34px 48px;
+  }
+
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: clamp(30px, 3.2vw, 44px);
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    font-weight: 550;
+    color: #f3f8fd;
+  }
+  .one-line {
+    max-width: 74ch;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .spec {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1218, #090e13);
+    box-shadow: 0 18px 38px rgba(0,0,0,.28);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .spec-head b { color: var(--accent); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 10px 11px 11px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid #141d26;
+    font-family: var(--mono);
+    font-size: 8.5px;
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt { color: var(--faint); letter-spacing: .06em; text-transform: uppercase; }
+  .spec-row dd { margin: 0; color: var(--ink-2, #c4d1df); text-align: right; }
+  .spec-row dd b { color: var(--accent); font-weight: 500; }
+  .spec-note {
+    margin: 8px 0 0;
+    color: #718193;
+    font-size: 9px;
+    line-height: 1.55;
+  }
+  .spec-note code { background: #111a22; }
+
+  .stage {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    background: #090d12;
+    box-shadow: 0 24px 56px rgba(0,0,0,.32);
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .stage-title {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .stage-divider { width: 1px; height: 14px; background: #22303c; }
+  .stage-state {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .06em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .stage-spacer { flex: 1; }
+  .seg {
+    display: inline-flex;
+    border: 1px solid #26333f;
+    background: #0a0f14;
+  }
+  .seg button {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid #1e2a35;
+    background: transparent;
+    color: #7f8fa1;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: #101923; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] {
+    background: #142231;
+    color: #cfe7ff;
+    box-shadow: inset 0 -1px 0 rgba(115,183,255,.55);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .stage-note {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #526373;
+    white-space: nowrap;
+  }
+
+  .cx-app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 1140px;
+    min-height: 0;
+    background: #080b0f;
+  }
+  .cx-apphead {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #0b0f14;
+  }
+  .cx-apphead-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .cx-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #274536;
+    background: #0d1812;
+    color: var(--done);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .cx-status i {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .cx-id { font-family: var(--mono); font-size: 8px; color: #5f7081; letter-spacing: .08em; }
+  .cx-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    color: var(--ink);
+  }
+  .cx-apphead-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #6d7f91;
+    white-space: nowrap;
+  }
+  .cx-apphead-meta b { color: var(--ink-2); font-weight: 500; }
+  .cx-sep { color: #33414f; }
+
+  .cx-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 0 30px;
+  }
+  .cx-thread {
+    width: min(880px, 100%);
+    margin: 0 auto;
+    padding: 0 22px;
+  }
+
+  .cx-command {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 1px 6px;
+    border: 1px solid #24445f;
+    background: #0b1721;
+    color: #b9dcff;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .02em;
+  }
+  .cx-command-body { white-space: normal; }
+  .cx-command-note {
+    margin: 6px 0 0;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+  }
+
+  /* Context card --------------------------------------------------------- */
+  .cx-card {
+    width: min(720px, 100%);
+    margin: 2px 0 0;
+    border: 1px solid #26333f;
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.018), transparent 28%),
+      #0b1016;
+    box-shadow: 0 18px 36px rgba(0,0,0,.26);
+  }
+  .cx-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cx-head:hover { background: #0f1720; }
+  .cx-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .cx-icon {
+    flex: none;
+    position: relative;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent) 0 50%, #26333f 50% 100%);
+  }
+  .cx-icon::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #0b1016;
+  }
+  .cx-head:hover .cx-icon::after { background: #0f1720; }
+  .cx-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    color: #e3edf7;
+  }
+  .cx-value {
+    margin-left: auto;
+    flex: none;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #9fb0c1;
+    white-space: nowrap;
+  }
+  .cx-value b { color: #e3edf7; font-weight: 500; }
+  .cx-chev {
+    flex: none;
+    position: relative;
+    width: 10px;
+    height: 10px;
+    margin-left: 2px;
+    opacity: .75;
+  }
+  .cx-chev::before,
+  .cx-chev::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    width: 5px;
+    height: 1px;
+    background: #8394a8;
+  }
+  .cx-chev::before { left: 0; transform: rotate(42deg); }
+  .cx-chev::after { right: 0; transform: rotate(-42deg); }
+  .cx-card.is-open .cx-chev::before { transform: rotate(-42deg); }
+  .cx-card.is-open .cx-chev::after { transform: rotate(42deg); }
+
+  .cx-bar {
+    display: flex;
+    width: calc(100% - 22px);
+    height: 6px;
+    margin: 0 11px 8px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #151e27;
+    box-shadow: inset 0 0 0 1px #1b2732;
+    cursor: default;
+  }
+  .cx-seg {
+    flex: 0 0 var(--w);
+    min-width: 0;
+    height: 100%;
+    background: var(--c);
+    transition: filter .1s ease;
+  }
+  .cx-seg:hover { filter: brightness(1.35); }
+  .cx-seg.is-buffer {
+    background: repeating-linear-gradient(
+      135deg,
+      #3b4857 0 2px,
+      #202a34 2px 4px
+    );
+  }
+  .cx-seg.is-free { background: #1a232c; }
+
+  .cx-body {
+    padding: 4px 11px 8px;
+    border-top: 1px solid #17212b;
+  }
+  .cx-card:not(.is-open) .cx-body { display: none; }
+
+  .cx-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 2px 0 4px;
+    list-style: none;
+  }
+  .cx-row {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) 58px 46px;
+    align-items: center;
+    gap: 8px;
+    min-height: 25px;
+    padding: 2px 3px;
+    border-radius: 2px;
+  }
+  .cx-row:hover { background: #0f1720; }
+  .cx-swatch {
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--c);
+  }
+  .cx-row.is-deferred .cx-swatch {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--c) 0 2px,
+      transparent 2px 4px
+    );
+    box-shadow: inset 0 0 0 1px #2a3744;
+  }
+  .cx-row.is-buffer .cx-swatch {
+    background: repeating-linear-gradient(135deg, #3b4857 0 2px, #202a34 2px 4px);
+  }
+  .cx-row.is-free .cx-swatch { background: #1a232c; box-shadow: inset 0 0 0 1px #2a3744; }
+  .cx-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10.5px;
+    color: #b9c7d5;
+  }
+  .cx-row.is-deferred .cx-label { color: #7f90a2; }
+  .cx-tokens {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #9fb0c1;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cx-pct {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #627182;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cx-row.is-deferred .cx-pct { color: #526373; }
+
+  .cx-details {
+    display: flex;
+    flex-direction: column;
+    margin-top: 3px;
+    border-top: 1px solid #17212b;
+  }
+  details.cx-detail { border-bottom: 1px solid #141d26; }
+  details.cx-detail:last-child { border-bottom: 0; }
+  details.cx-detail > summary {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) 58px 46px;
+    align-items: center;
+    gap: 8px;
+    min-height: 27px;
+    padding: 3px 3px;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  details.cx-detail > summary::-webkit-details-marker { display: none; }
+  details.cx-detail > summary::marker { content: ""; }
+  details.cx-detail > summary:hover { background: #0f1720; }
+  details.cx-detail > summary:focus-visible {
+    outline: 1px solid rgba(115,183,255,.7);
+    outline-offset: -1px;
+  }
+  .cx-detail-chev {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    margin-left: 1px;
+  }
+  .cx-detail-chev::before,
+  .cx-detail-chev::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 4px;
+    height: 1px;
+    background: #718193;
+  }
+  .cx-detail-chev::before { left: 0; transform: rotate(42deg); }
+  .cx-detail-chev::after { right: 0; transform: rotate(-42deg); }
+  details[open] > summary .cx-detail-chev::before { transform: rotate(-42deg); }
+  details[open] > summary .cx-detail-chev::after { transform: rotate(42deg); }
+  .cx-detail-name { font-size: 10.5px; color: #9fb0c1; }
+  .cx-detail-tokens {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #9fb0c1;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cx-detail-count {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #627182;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cx-detail-body {
+    margin: 0 0 7px 17px;
+    border-left: 1px solid #22303c;
+    padding: 2px 0 2px 8px;
+  }
+  .cx-detail-list {
+    max-height: 166px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .cx-detail-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 21px;
+    padding: 1px 2px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #8496a8;
+  }
+  .cx-detail-list li:hover { background: #0f1720; }
+  .cx-detail-list .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cx-detail-list .tokens {
+    margin-left: auto;
+    flex: none;
+    color: #b9c7d5;
+  }
+  .cx-detail-note {
+    margin: 5px 2px 0;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+  }
+  .cx-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid #17212b;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+    letter-spacing: .03em;
+  }
+  .cx-foot b { color: #718193; font-weight: 400; }
+  .cx-foot .cx-spacer { flex: 1; }
+  .cx-foot .cx-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--done);
+    box-shadow: 0 0 5px rgba(89,201,139,.4);
+  }
+
+  .cx-hint {
+    width: min(720px, 100%);
+    margin: 8px 0 0 17px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    line-height: 1.5;
+    color: #526373;
+  }
+
+  .cx-composer {
+    flex: none;
+    padding: 8px 16px 9px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+  }
+  .cx-composer-in {
+    width: min(880px, 100%);
+    margin: 0 auto;
+  }
+  .cx-composer textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 9px;
+    border: 1px solid #2b3745;
+    outline: none;
+    resize: none;
+    background: #090d12;
+    color: #dce8f4;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .cx-composer textarea:focus { border-color: #315b8c; }
+  .cx-composer textarea::placeholder { color: #526373; }
+  .cx-composer-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .cx-chip {
+    padding: 1px 5px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .04em;
+  }
+  .cx-composer-bar .spacer { flex: 1; }
+  .cx-send {
+    height: 22px;
+    padding: 0 10px;
+    border: 1px solid #315b8c;
+    background: #12304c;
+    color: #cfe7ff;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 26px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+  .note { padding: 15px 16px 16px; background: #090e13; }
+  .note-index {
+    display: block;
+    margin-bottom: 7px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #526373;
+  }
+  .note h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    color: #dce8f4;
+  }
+  .note p {
+    margin: 7px 0 0;
+    font-size: 10.5px;
+    line-height: 1.62;
+    color: #7f90a2;
+  }
+  .note b { color: #b9c7d5; font-weight: 500; }
+  .note code { font-size: .92em; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #4e6072;
+    letter-spacing: .04em;
+  }
+
+  @media (max-width: 1100px) {
+    .page { padding: 26px 22px 36px; }
+    .study-head { grid-template-columns: 1fr; gap: 20px; }
+    .spec { max-width: 520px; }
+    .cx-app { height: 1140px; }
+    .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .notes .note:last-child { grid-column: 1 / -1; }
+    .stage-note { display: none; }
+  }
+  @media (max-width: 800px) {
+    .page { padding: 20px 14px 30px; }
+    h1 { font-size: 29px; }
+    .stage-head { flex-wrap: wrap; }
+    .stage-spacer { display: none; }
+    .stage-head .seg { order: 3; }
+    .cx-app { height: 1180px; }
+    .cx-apphead { flex-wrap: wrap; gap: 7px; }
+    .cx-apphead-meta { width: 100%; margin-left: 0; }
+    .cx-thread { padding: 0 13px; }
+    .cx-card { width: 100%; }
+    .cx-row, details.cx-detail > summary {
+      grid-template-columns: 9px minmax(0, 1fr) 54px 42px;
+      gap: 6px;
+    }
+    .cx-hint { margin-left: 0; }
+    .notes { grid-template-columns: 1fr; }
+    .notes .note:last-child { grid-column: auto; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — paper around the dark context session.
+     The stage head, canvas, notes and footer are study chrome; .cx-app alone
+     owns the product palette.
+     ========================================================================== */
+  html { color-scheme: light; scrollbar-color: #c7beae transparent; }
+  body {
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-size: 14px;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  .page { position: relative; z-index: 1; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .cx-app ::selection { background: #274763; color: var(--ink); }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .cx-app ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .cx-app ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .cx-app { scrollbar-color: #2b3745 transparent; }
+  code {
+    color: #3a342b;
+    background: #e7e0d3;
+  }
+  .cx-app code { color: #d4e4f4; background: #18212b; }
+
+  .study-head { border-bottom-color: var(--chrome-rule); }
+  .kicker { color: var(--chrome-amber); }
+  h1 { color: var(--chrome-ink); }
+  .one-line { color: var(--chrome-muted); }
+
+  .spec {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    border-bottom-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-accent); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .spec-row dt { color: var(--chrome-faint); }
+  .spec-row dd { color: var(--chrome-ink-soft); }
+  .spec-row dd b { color: var(--chrome-accent); }
+  .spec-note { color: var(--chrome-muted); }
+  .spec-note code { background: #e7e0d3; }
+
+  .stage {
+    border-color: var(--chrome-rule);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-head {
+    border-bottom-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title { color: var(--chrome-ink-soft); }
+  .stage-divider { background: var(--chrome-rule); }
+  .stage-state { color: var(--chrome-faint); }
+  .seg {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper);
+  }
+  .seg button {
+    border-right-color: var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+  }
+  .seg button:hover {
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink);
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-paper-deep);
+    color: var(--chrome-ink);
+    box-shadow: inset 0 -1px 0 var(--chrome-accent);
+  }
+  .seg button:focus-visible { outline-color: var(--chrome-accent); }
+  .stage-note { color: var(--chrome-faint); }
+
+  .notes {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .note { background: var(--chrome-paper-soft); }
+  .note-index { color: var(--chrome-faint); }
+  .note h2 { color: var(--chrome-ink); }
+  .note p { color: var(--chrome-muted); }
+  .note b { color: var(--chrome-ink-soft); }
+
+  .page-foot {
+    border-top-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / local commands · study</div>
+      <h1>The /context answer, as a card.</h1>
+      <p class="one-line">
+        A local command returns structured data, not prose. The wrapper keeps the numbers
+        but makes the composition legible: one stacked bar for the window, one row per
+        bucket, and the MCP, memory and agent lists on demand. The raw markdown stays
+        available as the fallback for commands we do not wrap.
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="Context card parameters">
+      <div class="spec-head"><span>context window</span><b>live mock</b></div>
+      <div class="spec-body">
+        <dl>
+          <div class="spec-row"><dt>Header</dt><dd><b>38px</b> · ring + value</dd></div>
+          <div class="spec-row"><dt>Bar</dt><dd>6px · used + buffer + free</dd></div>
+          <div class="spec-row"><dt>Rows</dt><dd>25px · 12 buckets</dd></div>
+          <div class="spec-row"><dt>Window</dt><dd><b>1M</b> · 500.0k used</dd></div>
+          <div class="spec-row"><dt>Details</dt><dd>MCP 160 · memory 2 · agents 3</dd></div>
+          <div class="spec-row"><dt>Source</dt><dd><code>context_usage</code></dd></div>
+          <div class="spec-row"><dt>Fallback</dt><dd>raw markdown</dd></div>
+          <div class="spec-row"><dt>Cost</dt><dd><b>$0</b> · local command</dd></div>
+        </dl>
+        <p class="spec-note">
+          The card is a snapshot, not a live meter. Used rows sum to the total;
+          deferred rows are available but not loaded; buffer and free complete the window.
+        </p>
+      </div>
+    </aside>
+  </header>
+
+  <section class="stage" id="stage" data-mode="expanded" aria-label="Context window card mock">
+    <header class="stage-head">
+      <span class="stage-title">transcript</span>
+      <span class="stage-divider" aria-hidden="true"></span>
+      <span class="stage-state" id="stageState">expanded · used + buffer + free</span>
+      <span class="stage-spacer"></span>
+      <div class="seg" role="group" aria-label="Card mode">
+        <button type="button" data-mode="collapsed" aria-pressed="false">collapsed</button>
+        <button type="button" data-mode="expanded" aria-pressed="true">expanded</button>
+      </div>
+      <span class="stage-note">click the header or a detail row</span>
+    </header>
+
+    <div class="cx-app">
+      <header class="cx-apphead">
+        <div class="cx-apphead-main">
+          <span class="cx-status"><i aria-hidden="true"></i>active</span>
+          <span class="cx-id">f0e1d2c4</span>
+          <h2 class="cx-title">Context composition study</h2>
+        </div>
+        <div class="cx-apphead-meta">
+          <span>claude-fable-5-2</span>
+          <span class="cx-sep">·</span>
+          <span><b>1M</b> window</span>
+          <span class="cx-sep">·</span>
+          <span>$0.20</span>
+        </div>
+      </header>
+
+      <div class="cx-scroll" tabindex="0" aria-label="Session transcript">
+        <div class="cx-thread">
+          <article class="text-entry text-user">
+            <div class="text-role-line"><span class="text-role">you</span><span class="text-rule"></span></div>
+            <div class="text-user-block">
+              <div class="text-body cx-command-body">
+                <span class="cx-command">/context</span>
+                <p class="cx-command-note">local command · does not call the model</p>
+              </div>
+            </div>
+          </article>
+
+          <section class="cx-card is-open" id="cxCard" aria-label="Context window">
+            <button type="button" class="cx-head" id="cxHead" aria-expanded="true" aria-controls="cxBody">
+              <span class="cx-icon" aria-hidden="true"></span>
+              <span class="cx-name">Context window</span>
+              <span class="cx-value" title="500,000 of 1,000,000 tokens"><b>500.0k</b> / 1M (50%)</span>
+              <span class="cx-chev" aria-hidden="true"></span>
+            </button>
+
+            <div class="cx-bar" aria-hidden="true">
+              <span class="cx-seg" style="--w:43.00%;--c:var(--cx-messages)" title="Messages · 430k · 43.0%"></span>
+              <span class="cx-seg" style="--w:3.00%;--c:var(--cx-system-tools)" title="System tools · 30k · 3.0%"></span>
+              <span class="cx-seg" style="--w:1.50%;--c:var(--cx-mcp)" title="MCP tools · 15k · 1.5%"></span>
+              <span class="cx-seg" style="--w:1.10%;--c:var(--cx-system-prompt)" title="System prompt · 11k · 1.1%"></span>
+              <span class="cx-seg" style="--w:1.00%;--c:var(--cx-skills)" title="Skills · 10k · 1.0%"></span>
+              <span class="cx-seg" style="--w:0.20%;--c:var(--cx-mcp-instructions)" title="MCP server instructions · 2k · 0.2%"></span>
+              <span class="cx-seg" style="--w:0.15%;--c:var(--cx-agents)" title="Custom agents · 1.5k · 0.2%"></span>
+              <span class="cx-seg" style="--w:0.05%;--c:var(--cx-memory)" title="Memory files · 500 · 0.1%"></span>
+              <span class="cx-seg is-buffer" style="--w:3.00%" title="Autocompact buffer · 30k · 3.0%"></span>
+              <span class="cx-seg is-free" style="--w:47.00%" title="Free space · 470k · 47.0%"></span>
+            </div>
+
+            <div class="cx-body" id="cxBody">
+              <ul class="cx-list" aria-label="Estimated usage by category">
+                <li class="cx-row" style="--c:var(--cx-messages)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Messages</span>
+                  <span class="cx-tokens">430k</span>
+                  <span class="cx-pct">43.0%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-system-tools)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">System tools</span>
+                  <span class="cx-tokens">30k</span>
+                  <span class="cx-pct">3.0%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-mcp)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">MCP tools</span>
+                  <span class="cx-tokens">15k</span>
+                  <span class="cx-pct">1.5%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-system-prompt)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">System prompt</span>
+                  <span class="cx-tokens">11k</span>
+                  <span class="cx-pct">1.1%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-skills)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Skills</span>
+                  <span class="cx-tokens">10k</span>
+                  <span class="cx-pct">1.0%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-mcp-instructions)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">MCP server instructions</span>
+                  <span class="cx-tokens">2k</span>
+                  <span class="cx-pct">0.2%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-agents)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Custom agents</span>
+                  <span class="cx-tokens">1.5k</span>
+                  <span class="cx-pct">0.2%</span>
+                </li>
+                <li class="cx-row" style="--c:var(--cx-memory)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Memory files</span>
+                  <span class="cx-tokens">500</span>
+                  <span class="cx-pct">0.1%</span>
+                </li>
+                <li class="cx-row is-buffer" style="--c:var(--cx-buffer)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Autocompact buffer</span>
+                  <span class="cx-tokens">30k</span>
+                  <span class="cx-pct">3.0%</span>
+                </li>
+                <li class="cx-row is-free" style="--c:var(--cx-free)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">Free space</span>
+                  <span class="cx-tokens">470k</span>
+                  <span class="cx-pct">47.0%</span>
+                </li>
+                <li class="cx-row is-deferred" style="--c:var(--cx-mcp)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">MCP tools (deferred)</span>
+                  <span class="cx-tokens">75k</span>
+                  <span class="cx-pct">—</span>
+                </li>
+                <li class="cx-row is-deferred" style="--c:var(--cx-system-tools)">
+                  <span class="cx-swatch" aria-hidden="true"></span>
+                  <span class="cx-label">System tools (deferred)</span>
+                  <span class="cx-tokens">25k</span>
+                  <span class="cx-pct">—</span>
+                </li>
+              </ul>
+
+              <div class="cx-details">
+                <details class="cx-detail" open>
+                  <summary>
+                    <span class="cx-detail-chev" aria-hidden="true"></span>
+                    <span class="cx-detail-name">MCP tools</span>
+                    <span class="cx-detail-tokens">90k</span>
+                    <span class="cx-detail-count">160</span>
+                  </summary>
+                  <div class="cx-detail-body">
+                    <ul class="cx-detail-list">
+                      <li><span class="name">Seedbank · Update seed records (batch)</span><span class="tokens">150</span></li>
+                      <li><span class="name">Seedbank · Create record, bed, or note</span><span class="tokens">220</span></li>
+                      <li><span class="name">Seedbank · Delete all or part of a record</span><span class="tokens">330</span></li>
+                      <li><span class="name">Seedbank · Export</span><span class="tokens">440</span></li>
+                      <li><span class="name">Seedbank · Guide</span><span class="tokens">180</span></li>
+                      <li><span class="name">Seedbank · Read notes and history</span><span class="tokens">160</span></li>
+                      <li><span class="name">Seedbank · Read record</span><span class="tokens">280</span></li>
+                      <li><span class="name">Seedbank · Update record</span><span class="tokens">310</span></li>
+                      <li><span class="name">Almanac · Copy table</span><span class="tokens">520</span></li>
+                      <li><span class="name">Almanac · Create table</span><span class="tokens">1.2k</span></li>
+                      <li><span class="name">Almanac · Download table rows</span><span class="tokens">470</span></li>
+                      <li><span class="name">Almanac · Get table details</span><span class="tokens">660</span></li>
+                    </ul>
+                    <div class="cx-detail-note">160 tools · active + deferred · scroll</div>
+                  </div>
+                </details>
+
+                <details class="cx-detail">
+                  <summary>
+                    <span class="cx-detail-chev" aria-hidden="true"></span>
+                    <span class="cx-detail-name">Memory files</span>
+                    <span class="cx-detail-tokens">500</span>
+                    <span class="cx-detail-count">2</span>
+                  </summary>
+                  <div class="cx-detail-body">
+                    <ul class="cx-detail-list">
+                      <li><span class="name">User · C:\Users\dev\.claude\CLAUDE.md</span><span class="tokens">300</span></li>
+                      <li><span class="name">Project · C:\work\orchard\CLAUDE.md</span><span class="tokens">200</span></li>
+                    </ul>
+                    <div class="cx-detail-note">loaded at session start</div>
+                  </div>
+                </details>
+
+                <details class="cx-detail">
+                  <summary>
+                    <span class="cx-detail-chev" aria-hidden="true"></span>
+                    <span class="cx-detail-name">Custom agents</span>
+                    <span class="cx-detail-tokens">1.5k</span>
+                    <span class="cx-detail-count">3</span>
+                  </summary>
+                  <div class="cx-detail-body">
+                    <ul class="cx-detail-list">
+                      <li><span class="name">gardener</span><span class="tokens">520</span></li>
+                      <li><span class="name">row-planner</span><span class="tokens">500</span></li>
+                      <li><span class="name">log-keeper</span><span class="tokens">480</span></li>
+                    </ul>
+                    <div class="cx-detail-note">user settings</div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="cx-foot">
+                <span class="cx-dot" aria-hidden="true"></span>
+                <span>local command · <b>$0</b> · no API turn</span>
+                <span class="cx-spacer"></span>
+                <span>source <b>context_usage</b> · snapshot</span>
+              </div>
+            </div>
+          </section>
+
+          <p class="cx-hint">
+            Used rows sum to <b>500.0k</b>. Buffer <b>30k</b> + free <b>470k</b> complete the
+            <b>1M</b> window. Deferred tools (<b>100k</b>) are available but not loaded; the bar
+            does not count them.
+          </p>
+        </div>
+      </div>
+
+      <div class="cx-composer">
+        <div class="cx-composer-in">
+          <textarea rows="2" aria-label="Message draft (mock, not sent)" placeholder="Message Skein… (mock — drafts stay on this page)"></textarea>
+          <div class="cx-composer-bar">
+            <span class="cx-chip">attach</span>
+            <span class="cx-chip">fable-5.2</span>
+            <span class="cx-chip">effort max</span>
+            <span class="spacer"></span>
+            <button type="button" class="cx-send" disabled aria-label="Send disabled in this mock">send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Behaviour notes">
+    <article class="note">
+      <span class="note-index">data</span>
+      <h2>Structured, not parsed prose.</h2>
+      <p>
+        The card reads <code>context_usage.categories</code>, <code>mcp_tools</code>,
+        <code>memory_files</code>, <code>agents</code> and <code>skills</code>. The markdown
+        table is a fallback for old snapshots or commands without a wrapper, never the data
+        source. A card with no snapshot shows the total only, not invented buckets.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">window</span>
+      <h2>Used + buffer + free = 1M.</h2>
+      <p>
+        Only <b>used</b> rows sum to the header total. <b>Buffer</b> and <b>free</b> complete
+        the window; <b>deferred</b> tools sit outside it and are marked with a dash, not a
+        percentage. Do not stack deferred rows into the bar or the header math.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">interaction</span>
+      <h2>Details without a second page.</h2>
+      <p>
+        The header collapses the whole card to one row; MCP, memory and agent rows expand
+        their lists in place. Hover changes a row background only, never its height. The
+        values are a <b>snapshot</b>: refresh on demand, not by polling <code>/context</code>.
+      </p>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>Static mock · production tokens · no network · click the header or a detail row</span>
+    <span>500.0k / 1M · 12 buckets · 160 MCP tools · 2 memory · 3 agents</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const stage = document.getElementById('stage');
+  const card = document.getElementById('cxCard');
+  const head = document.getElementById('cxHead');
+  const stageState = document.getElementById('stageState');
+  const modeButtons = [...document.querySelectorAll('button[data-mode]')];
+
+  function setMode(mode) {
+    const open = mode === 'expanded';
+    card.classList.toggle('is-open', open);
+    head.setAttribute('aria-expanded', String(open));
+    stage.dataset.mode = mode;
+    stageState.textContent = mode + ' · used + buffer + free';
+    modeButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    });
+  }
+
+  head.addEventListener('click', () => {
+    setMode(card.classList.contains('is-open') ? 'collapsed' : 'expanded');
+  });
+
+  modeButtons.forEach((button) => {
+    button.addEventListener('click', () => setMode(button.dataset.mode));
+  });
+
+  // Native <details> handles the three detail lists. The stage state stays
+  // about the card as a whole; opening a list does not change it.
+  setMode('expanded');
+})();
+</script>
+</body>
+</html>
+

@@ -1,0 +1,43 @@
+{
+  "name": "permission-subagent",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-008000000000",
+  "mode": "default",
+  "extra": [
+    "--mcp-config",
+    "fixtures/mcp-permissions.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-008000000000",
+    "--mcp-config",
+    "fixtures/mcp-permissions.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "turns": [
+    "Let exactly one subagent create the file shed-note.txt with the single line: the rain gauge reads low. Then check that it is there."
+  ],
+  "startedAt": "2026-03-02T11:20:00.000Z",
+  "durationMs": 10950,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-subagent.jsonl",
+    "bytes": 36039,
+    "events": 72
+  }
+}

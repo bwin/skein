@@ -1,0 +1,46 @@
+{
+  "name": "permission-denyfirst",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-014000000000",
+  "resume": null,
+  "mode": "default",
+  "extra": [
+    "--mcp-config",
+    "fixtures/mcp-permissions-denyfirst.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval",
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-014000000000",
+    "--mcp-config",
+    "fixtures/mcp-permissions-denyfirst.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    "Start two subagents at once, in one message. The first creates label-2.txt with the single line: Amber Bell. The second creates label-5.txt with the single line: Pond Russet. Tell me exactly which of the two are there."
+  ],
+  "startedAt": "2026-03-02T13:20:00.000Z",
+  "durationMs": 29450,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-denyfirst.jsonl",
+    "bytes": 84573,
+    "events": 144
+  }
+}

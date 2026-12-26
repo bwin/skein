@@ -1,0 +1,10 @@
+/* Field label of the draft's working-directory row (DraftEmpty). The new-session
+   dialog this file once styled is gone; its classes were deleted. */
+
+.new-label {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+}

@@ -1,0 +1,54 @@
+/* The study's session dots keep the pre-StatusDot look (amber working, green active). */
+.crew-demo-session-list .session-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: var(--sp-4);
+  border-radius: var(--r-round);
+  background: transparent;
+  border: 1px solid #596576;
+}
+
+.crew-demo-session-list .session-dot.is-active {
+  background: var(--done);
+  border-color: var(--done);
+  box-shadow: 0 0 0 2px rgba(89, 201, 139, 0.12);
+}
+
+.crew-demo-session-list .session-dot.is-working,
+.crew-demo-session-list .session-dot.is-starting {
+  background: var(--run);
+  border-color: var(--run);
+  animation: crew-demo-dot-pulse var(--dur-pulse) var(--ease-loop) infinite;
+}
+
+.crew-demo-session-list .session-dot.is-exited {
+  background: #3d4753;
+  border-color: #3d4753;
+  opacity: 0.7;
+}
+
+.crew-demo-session-list .session-dot.is-error {
+  background: var(--fail);
+  border-color: var(--fail);
+}
+
+@keyframes crew-demo-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(229, 168, 75, 0.36);
+  }
+
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 3px rgba(229, 168, 75, 0.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crew-demo-session-list .session-dot.is-working,
+  .crew-demo-session-list .session-dot.is-starting {
+    animation: none;
+  }
+}

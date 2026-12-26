@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "permissions": {
+      "command": "node",
+      "args": [
+        "scripts/permission-server.mjs"
+      ],
+      "env": {
+        "PERMISSION_DECISION": "deny",
+        "PERMISSION_MESSAGE": "user rejected: this row is closed for the season"
+      }
+    }
+  }
+}

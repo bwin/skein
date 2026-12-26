@@ -1,0 +1,304 @@
+/* Session header ----------------------------------------------------------- */
+/* The compact band keeps the main header to one row at desktop. Main carries
+   cost/tokens/turns/msgs/agents right-aligned, plus a rail toggle and a crew
+   toggle; model/effort live in the composer dock. A subagent adds its stop and
+   one read-only data line because it has no composer. All reveals are
+   overlays. */
+
+.session-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--sp-4);
+  padding: var(--sp-8) var(--sp-16);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0c1117, #090d12);
+}
+
+/* The title must share the header with the stats row instead of sizing to its
+   full nowrap text and pushing the page wide. */
+.session-head-main {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.session-title {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-17);
+  line-height: 1.25;
+  font-weight: 560;
+  color: #edf5ff;
+}
+
+.session-head-stats {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-14);
+}
+
+.session-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 40px;
+}
+
+.session-stat-label {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.session-stat-value {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  color: #d2e1f0;
+}
+
+.session-stop {
+  height: 23px;
+}
+
+.session-head .session-head-band {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: var(--sp-8) var(--sp-12);
+  min-width: 0;
+}
+
+.session-head .session-head-idrow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.session-head .session-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 460px;
+  margin: 0;
+  font-size: var(--fs-15);
+  line-height: 1.25;
+  font-weight: 560;
+}
+
+.session-head .session-head-stats {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-14);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.session-head .session-stat {
+  min-width: 40px;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.session-head .session-stat-label {
+  white-space: nowrap;
+}
+
+.session-head .session-head-toggle {
+  flex: none;
+}
+
+.session-head .draft-discard {
+  flex: none;
+  height: 22px;
+  padding: 0 var(--sp-7);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.04em;
+}
+
+/* The hint is on the text, so the h1 itself can stay when the title becomes
+   the way back. */
+.session-title-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-title-text:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+/* Branch back path ------------------------------------------------------- */
+
+.session-head .session-title-back {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.session-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.session-back-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-back-arrow {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  line-height: 1;
+}
+
+.session-back:hover .session-back-text {
+  color: #cfe4f6;
+}
+
+.session-back:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 1200px) {
+  .session-head .session-title {
+    max-width: 340px;
+  }
+
+  .session-head .session-head-stats {
+    gap: var(--sp-12);
+  }
+}
+
+@media (max-width: 900px) {
+  .session-head {
+    padding: var(--sp-8) var(--sp-12);
+  }
+
+  /* One structure with two rows: identity/selector first, stats/actions next.
+     The stats group aligns to the same right edge as the row above. */
+  .session-head .session-head-band {
+    flex-wrap: wrap;
+  }
+
+  .session-head .session-head-idrow {
+    flex: 1 1 100%;
+  }
+
+  .session-head .session-title {
+    max-width: none;
+  }
+
+  .session-head .session-head-stats {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--sp-8) var(--sp-12);
+  }
+
+  .session-head .header-agent-select {
+    max-width: 220px;
+  }
+
+  .session-head-stats {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--sp-12);
+  }
+
+  .session-head-main {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .session-title {
+    font-size: var(--fs-15);
+  }
+
+  .session-head-stats {
+    gap: var(--sp-10);
+  }
+}
+
+@media (max-width: 640px) {
+  .session-head .session-head-stats {
+    gap: var(--sp-7);
+  }
+}
+
+@media (max-width: 560px) {
+  .session-head {
+    position: relative;
+    padding: var(--sp-7) var(--sp-10);
+  }
+
+  .session-head .session-title {
+    font-size: var(--fs-14);
+  }
+
+  .session-head .session-head-idrow {
+    gap: var(--sp-7);
+    /* Reserve the top-right slot for the absolutely placed crew toggle. */
+    padding-right: 32px;
+  }
+
+  .session-head .session-stat {
+    min-width: 36px;
+  }
+
+  /* The crew toggle moves into the identity row's reserved right slot so the
+     five stats and the branch stop stay on one compact action row at 480. */
+  .session-head .session-head-toggle.is-crew {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+  }
+
+  .session-head .header-agent-select {
+    flex: 0 0 auto;
+    max-width: 110px;
+  }
+
+  .session-head .header-agent-trigger {
+    max-width: 110px;
+    padding: 0 var(--sp-5);
+    font-size: var(--fs-9);
+  }
+}

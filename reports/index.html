@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Skein reports: research, discovery and verification notes, most recently updated first.">
+<title>Skein / reports</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #080b0f;
+    --panel: #0c1117;
+    --panel-2: #101720;
+    --line: #1d2833;
+    --line-2: #2a3744;
+    --text: #eaf2fb;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --teal: #6fd8c2;
+    --amber: #e5a84b;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2b3745 transparent; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 380px at 50% -140px, rgba(115,183,255,.065), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: #274763; }
+
+  .page {
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: 36px 34px 44px;
+  }
+
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 32px;
+    align-items: end;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  h1 {
+    margin: 9px 0 0;
+    font-size: clamp(34px, 4.4vw, 54px);
+    line-height: .96;
+    letter-spacing: -.045em;
+    font-weight: 560;
+    color: #f4f9fe;
+  }
+  h1 span { color: var(--accent); }
+  .intro {
+    max-width: 64ch;
+    margin: 13px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .head-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .05em;
+    color: var(--faint);
+  }
+  .head-meta b { color: var(--text-2); font-weight: 500; }
+  .head-meta .sep { color: #33414f; }
+  .head-meta .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 7px rgba(111,216,194,.4);
+    align-self: center;
+  }
+
+  .legend {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0d1218, #090e13);
+    padding: 11px 12px 12px;
+  }
+  .legend-title {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    padding-bottom: 8px;
+    border-bottom: 1px solid #16202a;
+  }
+  .legend-row {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 7px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: #7f90a2;
+  }
+  .legend-row + .legend-row { padding-top: 5px; }
+  .legend-swatch {
+    width: 14px; height: 8px; border: 1px solid var(--line-2);
+    background: #0b1117;
+  }
+  .legend-swatch.is-html { border-color: #315b8c; background: #10243a; }
+  .legend-swatch.is-md { border-color: #4a3f29; background: #1b1710; }
+  .legend-note {
+    margin: 9px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid #16202a;
+    font-family: var(--mono);
+    font-size: 8px;
+    line-height: 1.5;
+    color: #526373;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0 16px;
+  }
+  .search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .search:focus-within { border-color: #315b8c; }
+  .search-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .search input::placeholder { color: #526373; }
+  .search kbd {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+    border: 1px solid #22303c;
+    padding: 0 4px;
+    line-height: 15px;
+  }
+  .filter { display: inline-flex; border: 1px solid var(--line); background: #0a0f14; }
+  .filter button {
+    height: 30px;
+    padding: 0 9px;
+    border: 0;
+    border-right: 1px solid #1a2430;
+    background: transparent;
+    color: #718193;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .filter button:last-child { border-right: 0; }
+  .filter button:hover { background: #101923; color: var(--text-2); }
+  .filter button[aria-pressed="true"] {
+    background: #142231;
+    color: #cfe7ff;
+    box-shadow: inset 0 -1px 0 rgba(115,183,255,.55);
+  }
+  .filter button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 15px 13px;
+    border: 1px solid var(--line);
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.018), transparent 34%),
+      var(--panel);
+    transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
+  }
+  .card:hover {
+    border-color: #334454;
+    background-color: #0e151c;
+    box-shadow: 0 12px 30px rgba(0,0,0,.28);
+  }
+  .card[hidden] { display: none; }
+  .card:focus-visible {
+    outline: 1px solid rgba(115,183,255,.7);
+    outline-offset: 2px;
+  }
+  .card[data-type="html"] { border-left: 2px solid #315b8c; }
+  .card[data-type="md"] { border-left: 2px solid #5a4a2c; }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .kind {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid var(--line-2);
+    background: #0b1117;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .kind.is-html { border-color: #315b8c; color: #9dc9f7; background: #0d1a28; }
+  .kind.is-md { border-color: #5a4a2c; color: #d8b77a; background: #17130d; }
+  .date {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #5d6f82;
+    white-space: nowrap;
+  }
+  .latest {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid rgba(111,216,194,.34);
+    background: rgba(111,216,194,.08);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .card h2 {
+    margin: 12px 0 0;
+    font-size: 16.5px;
+    line-height: 1.22;
+    letter-spacing: -.012em;
+    font-weight: 520;
+    color: #eef5fc;
+  }
+  .card p {
+    flex: 1;
+    margin: 7px 0 0;
+    max-width: 60ch;
+    color: #93a4b6;
+    font-size: 11px;
+    line-height: 1.58;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 11px;
+  }
+  .tags span {
+    padding: 1px 5px;
+    border: 1px solid #22303c;
+    background: #0a0f14;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .04em;
+    color: #718193;
+    white-space: nowrap;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 13px;
+    padding-top: 8px;
+    border-top: 1px solid #17212b;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    color: #526373;
+  }
+  .card-foot code {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #718193;
+    background: transparent;
+    padding: 0;
+    font-size: 7.5px;
+  }
+  .card-foot .open {
+    margin-left: auto;
+    flex: none;
+    color: #8fbde9;
+    letter-spacing: .04em;
+  }
+  .card-foot .open i { font-style: normal; }
+
+  .empty {
+    display: none;
+    padding: 42px 20px;
+    border: 1px solid var(--line);
+    background: #090e13;
+    text-align: center;
+  }
+  .empty.is-on { display: block; }
+  .empty h2 { margin: 0; font-size: 18px; font-weight: 500; color: var(--text); }
+  .empty p { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
+  .empty button {
+    margin-top: 14px;
+    height: 27px;
+    padding: 0 10px;
+    border: 1px solid var(--line-2);
+    background: #0c1319;
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .empty button:hover { border-color: #3d5063; }
+
+  .notes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: 24px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+  .note { padding: 13px 14px 14px; background: #090e13; }
+  .note h2 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #718193;
+    font-weight: 500;
+  }
+  .note p {
+    margin: 6px 0 0;
+    color: #7f90a2;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+  .note code {
+    font-family: var(--mono);
+    font-size: .94em;
+    color: #b9c7d5;
+    background: #111a22;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #4e6072;
+  }
+  .foot b { color: #718193; font-weight: 400; }
+
+  @media (max-width: 980px) {
+    .head { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    .legend { max-width: 420px; }
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .page { padding: 24px 16px 32px; }
+    .tools { flex-wrap: wrap; }
+    .search { flex-basis: 100%; }
+    .notes { grid-template-columns: 1fr; }
+    .foot { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <div>
+      <div class="kicker">Skein / reports</div>
+      <h1>Reports<span>.</span></h1>
+      <p class="intro">
+        Research, discovery and verification notes, kept in the repo instead of a temp folder.
+        Newest first by last commit date; uncommitted reports use file time. HTML reports are self-contained; Markdown reports open
+        as source.
+      </p>
+      <div class="head-meta">
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>20</b> reports</span>
+        <span class="sep">·</span>
+        <span>latest update <b>2026-12-26 17:37</b></span>
+        <span class="sep">·</span>
+        <span>order = last commit DESC</span>
+      </div>
+    </div>
+    <aside class="legend" aria-label="Report types">
+      <div class="legend-title"><span>legend</span><span>source</span></div>
+      <div class="legend-row"><span class="legend-swatch is-html" aria-hidden="true"></span><span>HTML report · self-contained</span></div>
+      <div class="legend-row"><span class="legend-swatch is-md" aria-hidden="true"></span><span>Markdown report · source</span></div>
+      <p class="legend-note">Reports live in <code>reports/</code>. Regenerate with <code>node reports/build-index.mjs</code>; verify with <code>node reports/check-index.mjs</code>.</p>
+    </aside>
+  </header>
+
+  <section class="tools" aria-label="Filter reports">
+    <label class="search" for="q">
+      <span class="search-label">search</span>
+      <input id="q" type="search" placeholder="title, tag or file" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </label>
+    <div class="filter" role="group" aria-label="Report type">
+      <button type="button" data-filter="all" aria-pressed="true">all</button>
+      <button type="button" data-filter="html" aria-pressed="false">html</button>
+      <button type="button" data-filter="md" aria-pressed="false">md</button>
+    </div>
+  </section>
+
+  <section class="grid" id="grid" aria-label="Reports">
+<a class="card" href="test-coverage.md" data-type="md" data-search="test coverage: before and after the plan what test-coverage-plan.md changed: test results and coverage before and after, which test catches each of m1 to m4, 195 mutation recipes, the functions the playwright suite still never calls and why, findings repaired and open, and the known limits of the tests. test-coverage.md tests coverage tooling report">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:37</span>
+    <span class="latest">latest</span>
+  </div>
+  <h2>Test coverage: before and after the plan</h2>
+  <p>What TEST-COVERAGE-PLAN.md changed: test results and coverage before and after, which test catches each of M1 to M4, 195 mutation recipes, the functions the Playwright suite still never calls and why, findings repaired and open, and the known limits of the tests.</p>
+  <div class="tags"><span>tests</span><span>coverage</span><span>tooling</span><span>report</span></div>
+  <div class="card-foot">
+    <code>test-coverage.md</code>
+    <span>19 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="first-party-tools.md" data-type="md" data-search="first-party tools for claude: mcp, scope and permissions how skein can give only its own sessions additional tools: the existing mcp launch plumbing, in-process http vs stdio servers, config merging, session tokens, the headless permission gap, candidate read-only tools and a minimal first slice. research only. first-party-tools.md mcp tools permissions claude-code app-tools research new">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>First-party tools for Claude: MCP, scope and permissions</h2>
+  <p>How Skein can give only its own sessions additional tools: the existing MCP launch plumbing, in-process HTTP vs stdio servers, config merging, session tokens, the headless permission gap, candidate read-only tools and a minimal first slice. Research only.</p>
+  <div class="tags"><span>mcp</span><span>tools</span><span>permissions</span><span>claude-code</span><span>app-tools</span><span>research</span><span>new</span></div>
+  <div class="card-foot">
+    <code>first-party-tools.md</code>
+    <span>17 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="question-mode.md" data-type="md" data-search="question mode: can we offer askuserquestion? the native tool exists in claude code's print/stream-json protocol, but only when the client advertises a permission host. skein does not, so the tool is absent today; a haiku probe proved the stdio control path can receive and answer it. question-mode.md question ask discovery">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Question mode: can we offer AskUserQuestion?</h2>
+  <p>The native tool exists in Claude Code's print/stream-json protocol, but only when the client advertises a permission host. Skein does not, so the tool is absent today; a Haiku probe proved the stdio control path can receive and answer it.</p>
+  <div class="tags"><span>question</span><span>ask</span><span>discovery</span></div>
+  <div class="card-foot">
+    <code>question-mode.md</code>
+    <span>28 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="realtime-session-replay.md" data-type="md" data-search="realtime session replay: export live timing, replay at 1× a proposed workflow for exporting a running skein session with live event-arrival timing, then replaying it at recorded speed in a local mock against the real sessionview. covers the versioned capture bundle, streaming cadence, fidelity checks, privacy and a minimal first slice. realtime-session-replay.md session-replay timing export mock proposal">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Realtime session replay: export live timing, replay at 1×</h2>
+  <p>A proposed workflow for exporting a running Skein session with live event-arrival timing, then replaying it at recorded speed in a local mock against the real SessionView. Covers the versioned capture bundle, streaming cadence, fidelity checks, privacy and a minimal first slice.</p>
+  <div class="tags"><span>session-replay</span><span>timing</span><span>export</span><span>mock</span><span>proposal</span></div>
+  <div class="card-foot">
+    <code>realtime-session-replay.md</code>
+    <span>14 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="session-status.md" data-type="md" data-search="session status: on disk, loaded, ready, busy a proposal for one session lifecycle: on disk vs loaded, a real starting state, ready only after claude initializes, busy/error, auto-spawn off, warm-on-first-keystroke, and explicit turn vs process stops. includes measured resume/memory costs and the loaded-state caveat. session-status.md session-status lifecycle auto-spawn composer proposal new">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Session status: on disk, loaded, ready, busy</h2>
+  <p>A proposal for one session lifecycle: on disk vs loaded, a real starting state, ready only after Claude initializes, busy/error, auto-spawn off, warm-on-first-keystroke, and explicit turn vs process stops. Includes measured resume/memory costs and the loaded-state caveat.</p>
+  <div class="tags"><span>session-status</span><span>lifecycle</span><span>auto-spawn</span><span>composer</span><span>proposal</span><span>new</span></div>
+  <div class="card-foot">
+    <code>session-status.md</code>
+    <span>23 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="skill-loading.md" data-type="md" data-search="claude code skills — loading, usage and customization how claude code skill.md skills load, how a skill call and a slash invocation appear on the wire and in skein, what the skills context row costs, and what the app can and cannot present without owning the loader. skill-loading.md skills claude code context discovery skill.md">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Claude Code skills — loading, usage and customization</h2>
+  <p>How Claude Code SKILL.md skills load, how a Skill call and a slash invocation appear on the wire and in Skein, what the Skills context row costs, and what the app can and cannot present without owning the loader.</p>
+  <div class="tags"><span>skills</span><span>Claude Code</span><span>context</span><span>discovery</span><span>SKILL.md</span></div>
+  <div class="card-foot">
+    <code>skill-loading.md</code>
+    <span>47 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="slash-commands-and-mcp-discovery.md" data-type="md" data-search="slash commands &amp; mcp — full discovery notes the source-backed report behind the browser version: command matrix, mcp config scopes and transports, auth, control requests, security risks and a hybrid recommendation. slash-commands-and-mcp-discovery.md slash commands mcp cli discovery notes">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Slash commands &amp; MCP — full discovery notes</h2>
+  <p>The source-backed report behind the browser version: command matrix, MCP config scopes and transports, auth, control requests, security risks and a hybrid recommendation.</p>
+  <div class="tags"><span>slash commands</span><span>MCP</span><span>CLI</span><span>discovery</span><span>notes</span></div>
+  <div class="card-foot">
+    <code>slash-commands-and-mcp-discovery.md</code>
+    <span>78 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="slash-commands-and-mcp.html" data-type="html" data-search="slash commands &amp; mcp management how claude code handles slash commands in print mode, which built-ins cannot work, and how to list, edit and authenticate mcp servers safely. includes a 42-command matrix and a phased plan. slash-commands-and-mcp.html slash commands mcp cli discovery">
+  <div class="card-top">
+    <span class="kind is-html">HTML</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Slash commands &amp; MCP management</h2>
+  <p>How Claude Code handles slash commands in print mode, which built-ins cannot work, and how to list, edit and authenticate MCP servers safely. Includes a 42-command matrix and a phased plan.</p>
+  <div class="tags"><span>slash commands</span><span>MCP</span><span>CLI</span><span>discovery</span></div>
+  <div class="card-foot">
+    <code>slash-commands-and-mcp.html</code>
+    <span>42 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="tooltips.md" data-type="md" data-search="tooltip migration one shared tooltip replaces every native title in the app, mock gallery and storybook: full inventory, os-level before/after captures, no-reflow measurements, keyboard and disabled cases, and route verification at 1440/800/480. tooltips.md tooltip accessibility hover storybook mock verification">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 17:35</span>
+  </div>
+  <h2>Tooltip migration</h2>
+  <p>One shared Tooltip replaces every native title in the app, mock gallery and storybook: full inventory, OS-level before/after captures, no-reflow measurements, keyboard and disabled cases, and route verification at 1440/800/480.</p>
+  <div class="tags"><span>tooltip</span><span>accessibility</span><span>hover</span><span>storybook</span><span>mock</span><span>verification</span></div>
+  <div class="card-foot">
+    <code>tooltips.md</code>
+    <span>35 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="draft-composer-parity.md" data-type="md" data-search="draft composer parity: one interface historical first slice: draftview shared the production composer, then still had a draft mode and a start &amp; send button. superseded by the shared sessionview shell; see one-interface-notes.md. draft-composer-parity.md one-interface draft composer storybook mock verification superseded">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 16:34</span>
+  </div>
+  <h2>Draft composer parity: one interface</h2>
+  <p>Historical first slice: DraftView shared the production Composer, then still had a draft mode and a start &amp; send button. Superseded by the shared SessionView shell; see ONE-INTERFACE-NOTES.md.</p>
+  <div class="tags"><span>one-interface</span><span>draft</span><span>composer</span><span>storybook</span><span>mock</span><span>verification</span><span>superseded</span></div>
+  <div class="card-foot">
+    <code>draft-composer-parity.md</code>
+    <span>7.3 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="neutral-loaders-verification.md" data-type="md" data-search="neutral utility loaders — verification size, motion, contrast and reduced-motion checks for the six neutral loader svgs at 16–64px, including inline and image rendering. neutral-loaders-verification.md loaders verification accessibility brand">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 16:34</span>
+  </div>
+  <h2>Neutral utility loaders — verification</h2>
+  <p>Size, motion, contrast and reduced-motion checks for the six neutral loader SVGs at 16–64px, including inline and image rendering.</p>
+  <div class="tags"><span>loaders</span><span>verification</span><span>accessibility</span><span>brand</span></div>
+  <div class="card-foot">
+    <code>neutral-loaders-verification.md</code>
+    <span>5.9 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="system-prompt.md" data-type="md" data-search="app system prompt: should skein inject one? what claude code already provides, the --append-system-prompt and snapshot behavior, where an app prompt helps, where it conflicts, and a minimal recommendation. research only; no production change. system-prompt.md system-prompt claude-code prompting app-context research new">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 16:34</span>
+  </div>
+  <h2>App system prompt: should Skein inject one?</h2>
+  <p>What Claude Code already provides, the --append-system-prompt and snapshot behavior, where an app prompt helps, where it conflicts, and a minimal recommendation. Research only; no production change.</p>
+  <div class="tags"><span>system-prompt</span><span>claude-code</span><span>prompting</span><span>app-context</span><span>research</span><span>new</span></div>
+  <div class="card-foot">
+    <code>system-prompt.md</code>
+    <span>14 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="title-generation.md" data-type="md" data-search="local session title generation model bake-off for 2–6 word session titles: lfm2.5-350m q4 is the default, qwen3.5-0.8b is the multilingual step-up, and claude haiku 5.5 is the opt-in cloud fallback. research only; no production code changed. title-generation.md title-generation local-models llm session-title research lfm qwen haiku">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-26 16:34</span>
+  </div>
+  <h2>Local session title generation</h2>
+  <p>Model bake-off for 2–6 word session titles: LFM2.5-350M Q4 is the default, Qwen3.5-0.8B is the multilingual step-up, and Claude Haiku 5.5 is the opt-in cloud fallback. Research only; no production code changed.</p>
+  <div class="tags"><span>title-generation</span><span>local-models</span><span>llm</span><span>session-title</span><span>research</span><span>lfm</span><span>qwen</span><span>haiku</span></div>
+  <div class="card-foot">
+    <code>title-generation.md</code>
+    <span>11 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="maintainability-refactor.md" data-type="md" data-search="maintainability refactor: waves 0 to 5 what the refactor changed wave by wave, the per-slice commits, and appendix b of the plan measured again at 3d6cac2 and today, with the command next to every number. wave 4 checks are enforced by npm run check. maintainability-refactor.md maintainability refactor tooling report">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-19 06:41</span>
+  </div>
+  <h2>Maintainability refactor: waves 0 to 5</h2>
+  <p>What the refactor changed wave by wave, the per-slice commits, and Appendix B of the plan measured again at 3d6cac2 and today, with the command next to every number. Wave 4 checks are enforced by npm run check.</p>
+  <div class="tags"><span>maintainability</span><span>refactor</span><span>tooling</span><span>report</span></div>
+  <div class="card-foot">
+    <code>maintainability-refactor.md</code>
+    <span>13 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="final-shell-parity.md" data-type="md" data-search="final shell parity the final v08/v09 header and composer pass plus the shell follow-up: five right-aligned metrics, flat 22px toggles and agent menu, icon-only mic, 9px type floor, configurable transcript/composer widths, 38-story storybook and production mock shell. final-shell-parity.md session-shell composer storybook mock verification">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-13 23:42</span>
+  </div>
+  <h2>Final shell parity</h2>
+  <p>The final v08/v09 header and composer pass plus the shell follow-up: five right-aligned metrics, flat 22px toggles and agent menu, icon-only mic, 9px type floor, configurable transcript/composer widths, 38-story storybook and production mock shell.</p>
+  <div class="tags"><span>session-shell</span><span>composer</span><span>storybook</span><span>mock</span><span>verification</span></div>
+  <div class="card-foot">
+    <code>final-shell-parity.md</code>
+    <span>12 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="app-wireframe.md" data-type="md" data-search="app wireframe family four literal 1600×1000 maps of the live shell: the default skeleton main session, the components-only strict main session, the selected-subagent branch, and the new draft page. solid boxes are real react components, dashed nx-noun regions label repeated content, and each state has its own component-only tree. app-wireframe.md wireframe components hierarchy reference diagram skeleton branch draft">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-13 19:28</span>
+  </div>
+  <h2>App wireframe family</h2>
+  <p>Four literal 1600×1000 maps of the live shell: the default skeleton main session, the components-only strict main session, the selected-subagent branch, and the new draft page. Solid boxes are real React components, dashed nx-noun regions label repeated content, and each state has its own component-only tree.</p>
+  <div class="tags"><span>wireframe</span><span>components</span><span>hierarchy</span><span>reference</span><span>diagram</span><span>skeleton</span><span>branch</span><span>draft</span></div>
+  <div class="card-foot">
+    <code>app-wireframe.md</code>
+    <span>37 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="usage-limits.md" data-type="md" data-search="usage limits and credits: signals and ui what claude code reports about plan usage and credits, what the app currently ignores, and a surface-by-surface proposal for warning, blocked, credits-required, overage, billing and retry states. research only; no production ui changed. usage-limits.md usage credits rate-limit billing composer transcript research new">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-13 19:28</span>
+  </div>
+  <h2>Usage limits and credits: signals and UI</h2>
+  <p>What Claude Code reports about plan usage and credits, what the app currently ignores, and a surface-by-surface proposal for warning, blocked, credits-required, overage, billing and retry states. Research only; no production UI changed.</p>
+  <div class="tags"><span>usage</span><span>credits</span><span>rate-limit</span><span>billing</span><span>composer</span><span>transcript</span><span>research</span><span>new</span></div>
+  <div class="card-foot">
+    <code>usage-limits.md</code>
+    <span>13 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="wireframes.html" data-type="html" data-search="wireframe family index visual index for the four skein app wireframes: the default skeleton main session, the components-only strict main session, the selected-subagent branch, and the new draft page. each card previews the local svg and links to it. wireframes.html wireframe components index skeleton reference">
+  <div class="card-top">
+    <span class="kind is-html">HTML</span>
+    <span class="date">2026-12-13 19:28</span>
+  </div>
+  <h2>Wireframe family index</h2>
+  <p>Visual index for the four Skein app wireframes: the default skeleton main session, the components-only strict main session, the selected-subagent branch, and the new draft page. Each card previews the local SVG and links to it.</p>
+  <div class="tags"><span>wireframe</span><span>components</span><span>index</span><span>skeleton</span><span>reference</span></div>
+  <div class="card-foot">
+    <code>wireframes.html</code>
+    <span>8.1 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="effort-levels.md" data-type="md" data-search="effort levels: what is actually public the five claude effort levels are real, but there is no universal spend multiplier. official and third-party cost, token and latency data, plus a recommendation for the rail. effort-levels.md effort research pricing claude">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-02 04:17</span>
+  </div>
+  <h2>Effort levels: what is actually public</h2>
+  <p>The five Claude effort levels are real, but there is no universal spend multiplier. Official and third-party cost, token and latency data, plus a recommendation for the rail.</p>
+  <div class="tags"><span>effort</span><span>research</span><span>pricing</span><span>Claude</span></div>
+  <div class="card-foot">
+    <code>effort-levels.md</code>
+    <span>50 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+<a class="card" href="minimap-2x-gap-hover.md" data-type="md" data-search="minimap 2× labels — gap hover fix root cause and verification for a hover target that flipped from a band to its parent message when the pointer crossed a 2px inter-band gap. minimap-2x-gap-hover.md minimap hover fix prototype">
+  <div class="card-top">
+    <span class="kind is-md">Markdown</span>
+    <span class="date">2026-12-02 04:17</span>
+  </div>
+  <h2>Minimap 2× labels — gap hover fix</h2>
+  <p>Root cause and verification for a hover target that flipped from a band to its parent message when the pointer crossed a 2px inter-band gap.</p>
+  <div class="tags"><span>minimap</span><span>hover</span><span>fix</span><span>prototype</span></div>
+  <div class="card-foot">
+    <code>minimap-2x-gap-hover.md</code>
+    <span>5.1 KB</span>
+    <span class="open">open <i aria-hidden="true">→</i></span>
+  </div>
+</a>
+  </section>
+
+  <section class="empty" id="empty" aria-live="polite">
+    <h2>No reports match.</h2>
+    <p>Try a different word, or show every report again.</p>
+    <button type="button" id="clear">Clear filters</button>
+  </section>
+
+  <section class="notes" aria-label="Report conventions">
+    <article class="note">
+      <h2>Keep the order honest</h2>
+      <p>
+        The index is sorted by each report’s last commit date, most recent first. A report with
+        uncommitted edits shows its file time until you commit it. Commit the report, then rerun
+        the builder; the order and timestamps update without hand-editing the page.
+      </p>
+    </article>
+    <article class="note">
+      <h2>Add a report</h2>
+      <p>
+        Drop the file in <code>reports/</code> with a
+        <code>&lt;!-- report: {"title":"…","blurb":"…","tags":["…"]} --&gt;</code>
+        comment, then run the builder. No network, no temp files.
+      </p>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <span><b>20</b> reports · generated from <b>reports/</b> · newest first</span>
+    <span>node reports/build-index.mjs · node reports/check-index.mjs</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict'
+  const input = document.getElementById('q')
+  const cards = [...document.querySelectorAll('.card')]
+  const buttons = [...document.querySelectorAll('button[data-filter]')]
+  const empty = document.getElementById('empty')
+  const clear = document.getElementById('clear')
+  let type = 'all'
+
+  function apply() {
+    const query = input.value.trim().toLowerCase()
+    let visible = 0
+    cards.forEach((card) => {
+      const matchText = !query || card.dataset.search.includes(query)
+      const matchType = type === 'all' || card.dataset.type === type
+      const show = matchText && matchType
+      card.hidden = !show
+      if (show) visible += 1
+    })
+    empty.classList.toggle('is-on', visible === 0)
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      type = button.dataset.filter
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
+      apply()
+    })
+  })
+
+  input.addEventListener('input', apply)
+  clear.addEventListener('click', () => {
+    input.value = ''
+    type = 'all'
+    buttons.forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.filter === 'all')))
+    apply()
+    input.focus()
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+    if (document.activeElement === input) return
+    event.preventDefault()
+    input.focus()
+  })
+})()
+</script>
+</body>
+</html>

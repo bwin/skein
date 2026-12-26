@@ -1,0 +1,70 @@
+/* Nested roll-up --------------------------------------------------------- */
+
+.rollup-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  margin: var(--sp-6) 0;
+  padding: var(--sp-7) var(--sp-9);
+  border: 1px solid #2b3441;
+  border-radius: var(--r-2);
+  background: #0d1118;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rollup-row:hover {
+  border-color: #485a70;
+  background-image: var(--row-hover-layer);
+}
+
+.rollup-row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.rollup-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid #3d335e;
+  border-radius: var(--r-2);
+  color: var(--async);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rollup-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: var(--fs-12-5);
+}
+
+.rollup-stats {
+  flex: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rollup-action {
+  flex: none;
+  color: #7ea7cc;
+  font-size: var(--fs-9);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

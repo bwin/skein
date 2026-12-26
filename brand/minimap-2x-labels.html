@@ -1,0 +1,2502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein — 2× minimap labels</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Study-scaffold aliases: page-level values only. The product palette is
+       re-declared inside the scoped frame selectors below. */
+    --bg: var(--chrome-paper);
+    --bg-raised: var(--chrome-paper-raised);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-deep);
+    --line: var(--chrome-rule);
+    --line-strong: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --queue: var(--chrome-faint);
+    --async: var(--chrome-async);
+    --queued: var(--chrome-faint);
+    --user: var(--chrome-accent);
+    --user-parent: var(--chrome-accent-soft);
+    --ai: var(--chrome-amber);
+    --ai-parent: #f3ead8;
+    --shell: var(--chrome-amber);
+    --file: var(--chrome-accent);
+    --search: #2b6b6b;
+    --agent: var(--chrome-async);
+
+    --mono:"Berkeley Mono","Iosevka",ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  /* ==========================================================================
+     APP TOKENS — dark; scoped to every minimap rail, transcript pane, crop,
+     readout and stacked list. The paper cards around them never read these.
+     ========================================================================== */
+  .rail, .pane, .crop-stage, .readout, .band-list, .sample-stub, .rail-wrap.is-two {
+    --bg:#080b0f; --bg-raised:#0b0f14; --panel:#0f141a; --panel-2:#121922;
+    --line:#202933; --line-strong:#2d3a48; --text:#e8eef6; --text-2:#c4d1df;
+    --muted:#8c9bac; --faint:#627182; --accent:#73b7ff;
+    --run:#73b7ff; --done:#74c08a; --fail:#e06c75; --queue:#627182; --async:#d9a441;
+    --user:#73b7ff; --user-parent:rgba(115,183,255,.28);
+    --ai:#e5a84b; --ai-parent:rgba(229,168,75,.26);
+    --att-a:rgba(157,211,255,.86); --att-b:rgba(111,170,230,.84); --att-edge:#d6ecff;
+    --shell:rgba(229,168,75,.86); --file:rgba(111,168,255,.86);
+    --search:rgba(79,195,200,.86); --agent:rgba(179,156,255,.86);
+    color-scheme: dark;
+    color: var(--text);
+  }
+  /* Two-lane labels live outside the 132px rail but inside the 236px
+     footprint; that footprint stays a dark app surface on the paper card. */
+  .rail-wrap.is-two { background: #0a0f14; }
+  /* Reserved two-line hint slot: the hover copy gets shorter, the readout
+     must not. No resting size change; hover and focus keep 0px reflow. */
+  .readout-hint { min-height: 2.6em; }
+  .rail ::selection,
+  .pane ::selection,
+  .crop-stage ::selection,
+  .readout ::selection,
+  .band-list ::selection,
+  .sample-stub ::selection,
+  .rail-wrap.is-two ::selection { background: #274763; color: #e8eef6; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #274763; }
+  code, .tok { font-family: var(--mono); }
+
+  .page { max-width: 1440px; margin: 0 auto; padding: 36px 28px 56px; }
+
+  /* Intro ----------------------------------------------------------------- */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 308px;
+    gap: 40px;
+    align-items: end;
+    padding-bottom: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    display: flex; align-items: center; gap: 8px;
+    font: 500 10px/1 var(--mono);
+    letter-spacing: .15em; text-transform: uppercase; color: var(--faint);
+  }
+  .kicker::before {
+    content: ""; width: 6px; height: 6px; border-radius: 1px;
+    background: var(--accent); box-shadow: 0 0 8px rgba(115,183,255,.45);
+  }
+  h1 {
+    margin: 12px 0 0;
+    font-size: 30px; line-height: 1.08; letter-spacing: -.025em;
+    font-weight: 620; color: #f0f6fe;
+  }
+  .lede {
+    margin: 12px 0 0; max-width: 790px;
+    color: var(--muted); font-size: 12.5px; line-height: 1.65;
+  }
+  .lede b { color: var(--text-2); font-weight: 550; }
+  .lede .tok {
+    padding: 1px 4px; border-radius: 2px; background: #0e151d;
+    color: var(--text-2); font-size: 10.5px; white-space: nowrap;
+  }
+
+  .spec {
+    border: 1px solid var(--line); border-radius: 2px;
+    background: var(--bg-raised); padding: 10px 12px;
+  }
+  .spec-head {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding-bottom: 7px; border-bottom: 1px solid var(--line);
+    font: 9px/1.2 var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .spec-head span:last-child { color: #4e5d6d; letter-spacing: .06em; }
+  .spec dl { margin: 0; }
+  .spec-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; padding: 4px 0; border-bottom: 1px solid #161d25;
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    margin: 0; color: var(--faint); font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .spec-row dd {
+    margin: 0; color: var(--text-2); font: 9.5px/1.4 var(--mono);
+    text-align: right;
+  }
+  .spec-note {
+    margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line);
+    color: var(--faint); font-size: 10px; line-height: 1.5;
+  }
+
+  /* Section heads --------------------------------------------------------- */
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 20px; margin: 28px 0 10px;
+  }
+  .section-title {
+    margin: 0; display: flex; align-items: center; gap: 8px;
+    font: 10px/1.2 var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--text-2);
+  }
+  .section-title::before {
+    content: ""; width: 4px; height: 4px; border-radius: 1px;
+    background: var(--queued); flex: none;
+  }
+  .section-sub {
+    margin: 0; max-width: 650px; text-align: right;
+    color: var(--faint); font-size: 10.5px; line-height: 1.5;
+  }
+
+  /* Width comparison ------------------------------------------------------ */
+  .compare {
+    margin-top: 16px; padding: 18px 20px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--bg-raised);
+    display: grid; grid-template-columns: 260px minmax(0, 1fr);
+    gap: 30px; align-items: start;
+  }
+  .compare-copy h2 {
+    margin: 0; font-size: 14px; line-height: 1.35; font-weight: 550;
+    letter-spacing: -.01em; color: var(--text);
+  }
+  .compare-copy p {
+    margin: 8px 0 0; color: var(--faint); font-size: 11px; line-height: 1.6;
+  }
+  .compare-copy b { color: var(--text-2); font-weight: 550; }
+  .compare-figures {
+    display: flex; align-items: flex-start; justify-content: center;
+    gap: 52px; flex-wrap: wrap;
+  }
+  .sample { min-width: 0; }
+  .sample-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 10px; white-space: nowrap;
+    font: 9px/1.2 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: var(--text-2);
+  }
+  .sample-head b { color: var(--faint); font-weight: 400; letter-spacing: .04em; }
+  .sample-stage { display: flex; align-items: flex-start; gap: 12px; }
+  .sample-stub {
+    position: relative; width: 156px; height: 478px;
+    padding: 12px 10px; border: 1px solid #19232d; border-radius: 2px;
+    background: #0a0f14; overflow: hidden;
+  }
+  .sample-stub::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0;
+    width: 1px; background: #2b3947;
+  }
+  .stub-mark {
+    display: flex; align-items: center; gap: 4px; margin-bottom: 12px;
+    font: 7px/1 var(--mono); letter-spacing: .08em;
+    text-transform: uppercase; color: #4e5d6d; white-space: nowrap;
+  }
+  .stub-mark::before { content: ""; width: 3px; height: 3px; background: #3b4b5c; }
+  .stub-lines { display: flex; flex-direction: column; gap: 7px; }
+  .stub-lines i {
+    display: block; height: 3px; border-radius: 1px;
+    background: #1d2833;
+  }
+  .stub-lines i:nth-child(3n) { background: #17212b; }
+  .stub-user {
+    align-self: flex-end; width: 76%; margin-top: 20px; padding: 7px;
+    border-radius: 3px; background: rgba(115,183,255,.10);
+  }
+  .stub-ai {
+    width: 92%; margin-top: 12px; padding: 7px;
+    border-radius: 3px; background: rgba(229,168,75,.08);
+  }
+  .sample-dims {
+    display: flex; justify-content: space-between; gap: 8px;
+    margin-top: 8px; font: 8px/1.3 var(--mono); color: #4e5d6d;
+  }
+  .width-ruler {
+    display: flex; align-items: flex-end; height: 12px;
+    margin-top: 10px;
+  }
+  .width-ruler span { display: block; height: 4px; }
+  .width-ruler .is-one { width: 64px; background: #374556; }
+  .width-ruler .is-add { width: 68px; background: var(--accent); opacity: .7; }
+  .width-ruler-note {
+    margin: 5px 0 0; font: 8px/1.35 var(--mono); color: #5d6f82;
+  }
+  .width-ruler-note b { color: var(--accent); font-weight: 500; }
+
+  /* Rail ------------------------------------------------------------------ */
+  .rail-wrap { position: relative; }
+  .rail-wrap.is-two {
+    width: 236px;
+    display: grid;
+    grid-template-columns: 46px 6px 132px 6px 46px;
+    align-items: start;
+  }
+  .rail-wrap.is-two .rail { grid-column: 3; }
+  .rail-wrap.is-list { display: flex; align-items: flex-start; gap: 8px; width: 300px; }
+
+  .rail {
+    position: relative; width: 132px; height: 478px;
+    padding: 4px; border: 1px solid #24313d; border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0,0,0,.34);
+    overflow: hidden;
+  }
+  .rail.is-plain { width: 64px; height: 478px; }
+  .surface {
+    position: relative; width: 100%; height: 468px; overflow: hidden;
+  }
+  .surface.is-gutter { display: grid; align-items: stretch; }
+  .surface.is-gutter .map { grid-column: 1; }
+  .surface.is-gutter .divider {
+    grid-column: 2; width: 1px; justify-self: center;
+    background: #1b2632;
+  }
+  .surface.is-gutter .gutter { grid-column: 3; position: relative; }
+
+  .map {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .map.is-plain { width: 56px; }
+
+  /* Message blocks -------------------------------------------------------- */
+  .msg {
+    position: relative; display: flex; flex: none; flex-direction: column;
+    gap: 2px; min-width: 0; padding: 3px; border-radius: 5px; overflow: hidden;
+  }
+  .msg.is-user { align-self: flex-end; width: 76%; background: var(--user-parent); }
+  .msg.is-assistant { align-self: flex-start; width: 92%; background: var(--ai-parent); }
+  .msg-body { flex: 1 1 auto; min-height: 0; min-width: 0; }
+
+  /* Child bands ----------------------------------------------------------- */
+  .band {
+    position: relative; display: flex; flex: none; align-items: center;
+    min-width: 0; border: 0; border-radius: 2px;
+    background: #8b9bb0;
+    box-shadow: inset 2px 0 0 var(--edge, transparent);
+    overflow: hidden;
+  }
+  .band.is-shell { --ink:#241a09; --tc:#e5a84b; --edge:var(--done); background: var(--shell); }
+  .band.is-file { --ink:#06172a; --tc:#7fb0ff; --edge:var(--done); background: var(--file); }
+  .band.is-search { --ink:#041d1f; --tc:#6fd0d4; --edge:var(--done); background: var(--search); }
+  .band.is-agent { --ink:#160d2d; --tc:#c3adff; --edge:var(--done); background: var(--agent); }
+  .band.is-image { --ink:#082033; --tc:#9dd3ff; --edge:var(--att-edge); background: var(--att-a); }
+  .band.is-document { --ink:#071a2c; --tc:#8fb6dc; --edge:var(--att-edge); background: var(--att-b); }
+  .band.is-run { --edge: var(--run); }
+  .band.is-done { --edge: var(--done); }
+  .band.is-fail { --edge: var(--fail); }
+  .band.is-queue { --edge: var(--queue); }
+  .band.is-async { --edge: var(--async); }
+
+  .band-label {
+    display: flex; align-items: center; gap: 3px;
+    height: 100%; padding: 0 3px 0 6px; min-width: 0;
+    color: var(--ink); font: 600 7px/1 var(--mono);
+    letter-spacing: .005em; white-space: nowrap; overflow: hidden;
+  }
+  .band-label .dot { flex: none; width: 3px; height: 3px; border-radius: 50%; opacity: .8; }
+  .band-label .sep { opacity: .48; }
+  .band-label .st { font-weight: 600; }
+
+  /* Gutter labels --------------------------------------------------------- */
+  .label-layer { position: absolute; inset: 0; pointer-events: none; }
+  .glabel {
+    position: absolute; left: 2px; right: 1px; height: 8px;
+    display: flex; align-items: center; gap: 2px;
+    font: 7px/1 var(--mono); letter-spacing: .005em;
+    white-space: nowrap; overflow: hidden;
+  }
+  .glabel .dot { flex: none; width: 3px; height: 6px; border-radius: 1px; background: var(--tc); opacity: .9; }
+  .glabel .type { color: #c9d7e5; }
+  .glabel .sep { color: #4c5d6e; }
+  .glabel .st { font-weight: 500; }
+  .surface.is-mixed .glabel { font-size: 6.4px; gap: 1.5px; }
+  .surface.is-mixed .glabel .dot { width: 2px; height: 5px; }
+
+  .leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .leaders path { fill: none; stroke: rgba(198,214,232,.28); stroke-width: 1; }
+  .leaders path.is-skip { stroke: rgba(198,214,232,.34); stroke-width: 2; }
+
+  /* Two-lane labels ------------------------------------------------------- */
+  .lane-layer { position: absolute; top: 0; bottom: 0; width: 46px; pointer-events: none; }
+  .lane-layer.is-left { left: 0; }
+  .lane-layer.is-right { left: 190px; }
+  .lane-layer .glabel { left: 0; right: 0; }
+  .lane-layer.is-left .glabel { justify-content: flex-end; text-align: right; padding-right: 3px; }
+  .lane-layer.is-right .glabel { justify-content: flex-start; padding-left: 3px; }
+
+  /* Active band ----------------------------------------------------------- */
+  .band.is-active, .msg.is-active {
+    outline: 1px solid rgba(232,238,246,.86);
+    outline-offset: 0;
+  }
+  .band.is-active { z-index: 2; }
+  .band.is-active::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0;
+    width: 2px; background: #f0f6fe;
+  }
+
+  /* Hover readout --------------------------------------------------------- */
+  .readout {
+    width: 132px; margin-top: 8px; padding: 7px 8px 6px;
+    border: 1px solid #24313d; border-radius: 2px;
+    background: #0b1117;
+  }
+  .readout-main {
+    display: flex; align-items: center; gap: 4px;
+    font: 8px/1 var(--mono); white-space: nowrap;
+  }
+  .readout-main .dot { width: 4px; height: 8px; border-radius: 1px; background: var(--rc, #73b7ff); }
+  .readout-main .type { color: #e8eef6; }
+  .readout-main .sep { color: #4c5d6e; }
+  .readout-main .st { color: var(--rc, #8c9bac); }
+  .readout-meta {
+    margin-top: 4px; min-height: 9px;
+    font: 7px/1.3 var(--mono); color: #627182;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .readout-hint {
+    margin-top: 5px; font: 7px/1.3 var(--mono); color: #455666;
+  }
+
+  /* Stacked list ---------------------------------------------------------- */
+  .band-list {
+    width: 160px; height: 478px;
+    display: flex; flex-direction: column;
+    border: 1px solid #24313d; border-radius: 2px;
+    background: #0a0f14; overflow: hidden;
+  }
+  .list-head {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 7px 8px 6px; border-bottom: 1px solid #19232d;
+    font: 7px/1.2 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: #5d6f82;
+  }
+  .list-body {
+    position: relative; flex: 0 0 260px; padding: 3px;
+    overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: thin; scrollbar-color: #2a3745 transparent;
+  }
+  .list-body::-webkit-scrollbar { width: 5px; }
+  .list-body::-webkit-scrollbar-thumb { background: #2a3745; border-radius: 3px; }
+  .band-row {
+    display: flex; align-items: center; gap: 4px;
+    width: 100%; height: 18px; padding: 0 4px;
+    border: 0; border-radius: 2px; background: transparent;
+    color: #9aabbb; font: 7px/1 var(--mono); text-align: left;
+    cursor: pointer; white-space: nowrap; overflow: hidden;
+  }
+  .band-row:hover, .band-row.is-active { background: #121b24; color: #dbe6f2; }
+  .band-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .row-idx { flex: none; width: 13px; color: #455666; font-size: 6.5px; }
+  .row-dot { flex: none; width: 3px; height: 6px; border-radius: 1px; background: var(--tc); }
+  .row-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row-label .sep { color: #435363; }
+  .list-foot {
+    flex: 1 1 auto; padding: 8px; border-top: 1px solid #19232d;
+    display: flex; flex-direction: column; gap: 5px; justify-content: flex-end;
+  }
+  .list-foot span {
+    font: 7px/1.4 var(--mono); color: #4e5d6d;
+  }
+  .list-foot b { color: #7f91a4; font-weight: 500; }
+
+  /* Under-map list (07) ---------------------------------------------------- */
+  .rail-wrap.is-under {
+    width: 132px; display: flex; flex-direction: column; align-items: stretch;
+  }
+  .band-list.is-under {
+    width: 132px; height: auto; margin-top: 8px;
+  }
+  .band-list.is-under .list-head {
+    padding: 4px 6px 3px; font-size: 6.5px;
+  }
+  .band-list.is-under .list-body {
+    flex: none; padding: 2px 3px 3px; overflow: hidden;
+  }
+  .list-group + .list-group { margin-top: 2px; }
+  .group-bands {
+    margin-left: 7px; padding-left: 5px;
+    border-left: 1px solid #1b2632;
+  }
+  .msg-row {
+    position: relative; display: flex; align-items: center; gap: 4px;
+    width: 100%; height: 15px; padding: 0 4px 0 5px;
+    border: 0; border-radius: 2px; background: #0d141b;
+    box-shadow: inset 2px 0 0 var(--mc, var(--ai));
+    color: #c4d1df; font: 600 7px/1 var(--mono);
+    text-align: left; white-space: nowrap; overflow: hidden;
+    cursor: pointer;
+  }
+  .msg-row.is-user { --mc: var(--user); }
+  .msg-row.is-assistant { --mc: var(--ai); }
+  .msg-row .role { color: var(--mc, var(--ai)); }
+  .msg-row .count {
+    margin-left: auto; flex: none; color: #5d6f82;
+    font-size: 6.5px; font-weight: 400; letter-spacing: .02em;
+  }
+  .msg-row:hover, .msg-row.is-active { background: #131d27; color: #e8eef6; }
+  .msg-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+  .band-row.is-under {
+    height: 11px; padding: 0 3px; gap: 3px;
+    border-radius: 1px; font-size: 7px;
+  }
+  /* 07 only: the list wrapper is a background, not a hover target. The
+     message header and band rows are the only hit targets, so the 2px
+     inter-group gap and the indent cannot select the parent message.
+     Scoped to the live rail column so the crop clone keeps its own rules. */
+  .rail-col .band-list.is-under .list-body,
+  .rail-col .band-list.is-under .list-group,
+  .rail-col .band-list.is-under .group-bands { pointer-events: none; }
+  .rail-col .band-list.is-under .msg-row,
+  .rail-col .band-list.is-under .band-row { pointer-events: auto; }
+
+  /* 07 only: the map's message block owns the 2px gaps visually, but it is
+     not a hover target. Bands keep their own pointer, so crossing a gap
+     previews the last band instead of flashing the parent message. */
+  .rail-col .rail-wrap.is-under .msg { pointer-events: none; }
+  .rail-col .rail-wrap.is-under .msg .band { pointer-events: auto; }
+  .band-row.is-under .row-idx { width: 11px; font-size: 6px; }
+  .band-row.is-under .row-dot { width: 3px; height: 5px; }
+  .band-row.is-under .row-label .sep { color: #3f4f5f; }
+  .band-row.is-under .row-label .st { font-weight: 500; }
+  .pane-body.is-scroll {
+    overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: thin; scrollbar-color: #2a3745 transparent;
+  }
+  .pane-body.is-scroll::-webkit-scrollbar { width: 5px; }
+  .pane-body.is-scroll::-webkit-scrollbar-thumb { background: #2a3745; border-radius: 3px; }
+  .tx-chip .st { color: #6f8fa6; }
+  .tx.is-target { outline: 1px solid rgba(232,238,246,.26); outline-offset: 1px; }
+  .tx-chip.is-target, .tx-tool.is-target {
+    outline: 1px solid rgba(232,238,246,.5); outline-offset: 1px;
+  }
+
+  /* Specimen -------------------------------------------------------------- */
+  .specimens { margin-top: 10px; display: flex; flex-direction: column; gap: 16px; }
+  .specimen {
+    --rail-w: 132px; --crop-w: 324px; --crop-scale: 2.4;
+    display: grid; grid-template-columns: 204px minmax(0, 1fr);
+    gap: 22px; padding: 16px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--bg-raised);
+  }
+  .specimen.is-two { --rail-w: 236px; --crop-w: 480px; --crop-scale: 2; }
+  .specimen.is-list { --rail-w: 300px; --crop-w: 324px; --crop-scale: 2.4; }
+  .specimen-head { min-width: 0; }
+  .specimen-top { display: flex; align-items: center; gap: 7px; }
+  .specimen-index { font: 9px/1 var(--mono); color: #4e5d6d; }
+  .specimen-tag {
+    margin-left: auto; padding: 2px 5px; flex: none;
+    border: 1px solid var(--line-strong); border-radius: 2px;
+    font: 8px/1.2 var(--mono); letter-spacing: .06em;
+    text-transform: uppercase; color: #627182; white-space: nowrap;
+  }
+  .specimen-title {
+    margin: 7px 0 0; font-size: 13px; line-height: 1.25;
+    font-weight: 600; letter-spacing: -.005em; color: #e6f0fa;
+  }
+  .specimen-kicker {
+    margin: 3px 0 0; font: 8px/1.35 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase; color: #5d6f82;
+  }
+  .specimen-note {
+    margin: 10px 0 0; color: #8496a8; font-size: 10.5px; line-height: 1.55;
+  }
+  .specimen-note b { color: #c5d4e3; font-weight: 560; }
+  .note-line { display: flex; gap: 6px; margin-top: 6px; }
+  .note-tag {
+    flex: none; width: 38px; padding-top: 1px;
+    font: 7.5px/1.4 var(--mono); letter-spacing: .06em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+  .note-body { min-width: 0; font-size: 10.5px; line-height: 1.5; color: #8496a8; }
+  .note-body b { color: #c5d4e3; font-weight: 550; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+  .metric {
+    padding: 2px 5px; border: 1px solid #1e2833; border-radius: 2px;
+    font: 8px/1.3 var(--mono); color: #7f91a4;
+  }
+  .metric b { color: #c4d1df; font-weight: 500; }
+
+  .specimen-body {
+    display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--crop-w);
+    gap: 16px; align-items: start; min-width: 0;
+  }
+  .specimen.is-two .specimen-body { grid-template-columns: 236px minmax(0, 1fr) 480px; }
+  .specimen.is-list .specimen-body { grid-template-columns: 300px minmax(0, 1fr) 324px; }
+
+  .rail-col { width: var(--rail-w); min-width: 0; }
+  .stage-label {
+    height: 22px; display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 6px; white-space: nowrap;
+    font: 8px/1.2 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+  .stage-label b { font-weight: 400; color: #4e5d6d; }
+
+  .pane {
+    width: 100%; height: 478px; min-width: 0;
+    display: flex; flex-direction: column;
+    border: 1px solid #19232d; border-radius: 2px;
+    background: #0a0f14; overflow: hidden;
+  }
+  .pane-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    height: 26px; flex: none; padding: 0 10px;
+    border-bottom: 1px solid #19232d;
+    font: 7.5px/1 var(--mono); letter-spacing: .06em;
+    color: #5d6f82; white-space: nowrap;
+  }
+  .pane-live { display: flex; align-items: center; gap: 4px; color: #6f8fa6; }
+  .pane-live::before {
+    content: ""; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--done); box-shadow: 0 0 5px rgba(116,192,138,.5);
+  }
+  .pane-body {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    padding: 12px 14px; overflow: hidden;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .pane-body::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 34px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, #0a0f14);
+  }
+  .tx { min-width: 0; }
+  .tx-user {
+    width: 76%; margin-left: auto; padding: 8px 9px;
+    border-radius: 3px; background: rgba(115,183,255,.08);
+  }
+  .tx-ai {
+    width: 92%; padding: 8px 9px;
+    border-radius: 3px; background: rgba(229,168,75,.055);
+  }
+  .tx-meta {
+    display: flex; align-items: center; gap: 5px;
+    font: 7px/1.3 var(--mono); letter-spacing: .05em;
+    color: #5d6f82; white-space: nowrap;
+  }
+  .tx-role { color: #8fa5b8; text-transform: uppercase; letter-spacing: .1em; }
+  .tx-meta .st { color: #6f8295; }
+  .tx p {
+    margin: 6px 0 0; color: #b1bfcd; font-size: 9.5px; line-height: 1.5;
+  }
+  .tx-code {
+    margin: 7px 0 0; padding: 5px 6px; border-radius: 2px;
+    background: #0c131a; color: #7f9aae;
+    font: 8px/1.4 var(--mono); overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .tx-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .tx-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 5px; border-radius: 2px;
+    background: rgba(157,211,255,.12);
+    font: 7px/1.3 var(--mono); color: #9fc3dd; white-space: nowrap;
+  }
+  .tx-chip i { width: 5px; height: 5px; border-radius: 1px; background: var(--att-a); }
+  .tx-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .tx-tool {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 5px; border-radius: 2px;
+    background: #0f1720; font: 7px/1.3 var(--mono); color: #a9b8c8;
+    white-space: nowrap;
+  }
+  .tx-tool i { width: 5px; height: 5px; border-radius: 1px; background: var(--tc); }
+  .tx-tool .st { color: var(--sc); }
+
+  .crop { min-width: 0; }
+  .crop-stage {
+    position: relative; width: var(--crop-w); height: 360px;
+    border: 1px solid #1b2632; border-radius: 2px;
+    background: #0d141b; overflow: hidden;
+  }
+  .crop-stage::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 30px rgba(0,0,0,.28);
+  }
+  .crop-inner {
+    position: absolute; left: 4px; top: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--crop-scale));
+    width: max-content;
+  }
+  .crop-inner .rail { box-shadow: none; }
+  .crop-stage .rail-wrap.is-list .band-list { height: 478px; }
+  .crop-stage .band-list .list-body { flex: 0 0 260px; }
+  .crop-stage .band-row { pointer-events: none; }
+  .crop-caption {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin-top: 8px; font: 8px/1.3 var(--mono);
+    letter-spacing: .04em; color: #4e5d6d;
+  }
+  .crop-caption b { font-weight: 400; color: #5d6f82; }
+
+  /* Legend ---------------------------------------------------------------- */
+  .legend-row {
+    grid-column: 1 / -1; display: flex; align-items: flex-start;
+    gap: 20px 28px; flex-wrap: wrap;
+    margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line);
+  }
+  .legend-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .legend-title {
+    font: 7.5px/1.2 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+  .legend-items { display: flex; align-items: center; gap: 5px 10px; flex-wrap: wrap; }
+  .legend-item {
+    display: inline-flex; align-items: center; gap: 4px;
+    font: 8px/1.3 var(--mono); color: #8b9daf; white-space: nowrap;
+  }
+  .sw { flex: none; width: 8px; height: 8px; border-radius: 1px; }
+  .sw.is-user { background: var(--user); }
+  .sw.is-assistant { background: var(--ai); }
+  .sw.is-attachment {
+    background: linear-gradient(90deg, var(--att-a) 0 48%, transparent 48% 56%, var(--att-b) 56% 100%);
+  }
+  .sw.is-shell { background: var(--shell); }
+  .sw.is-file { background: var(--file); }
+  .sw.is-search { background: var(--search); }
+  .sw.is-agent { background: var(--agent); }
+  .sw.is-edge { height: 10px; background: #121922; box-shadow: inset 2px 0 0 var(--c); }
+  .sw.is-edge.is-run { --c: var(--run); }
+  .sw.is-edge.is-done { --c: var(--done); }
+  .sw.is-edge.is-fail { --c: var(--fail); }
+  .sw.is-edge.is-queue { --c: var(--queue); }
+  .sw.is-edge.is-async { --c: var(--async); }
+
+  /* Rules ----------------------------------------------------------------- */
+  .rule-intro {
+    display: grid; grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px; padding: 16px 18px; margin-top: 10px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--panel);
+  }
+  .rule-intro h2 {
+    margin: 0; font-size: 13px; line-height: 1.35;
+    font-weight: 550; letter-spacing: -.005em; color: var(--text);
+  }
+  .rule-intro p { margin: 7px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.55; }
+  .rule-intro b { color: var(--text-2); font-weight: 550; }
+  .rule-constants {
+    display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start;
+  }
+  .const {
+    display: inline-flex; align-items: baseline; gap: 5px;
+    padding: 3px 6px; border: 1px solid #1e2833; border-radius: 2px;
+    font: 8px/1.35 var(--mono); color: #7f91a4; white-space: nowrap;
+  }
+  .const b { color: #c4d1df; font-weight: 500; }
+  .rule-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px; margin-top: 10px;
+  }
+  .rule-card {
+    min-width: 0; padding: 11px 12px 10px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--bg-raised);
+  }
+  .rule-head { display: flex; align-items: center; gap: 6px; }
+  .rule-index { font: 8px/1 var(--mono); color: #4e5d6d; }
+  .rule-head h3 {
+    margin: 0; font: 600 8px/1.3 var(--mono);
+    letter-spacing: .1em; text-transform: uppercase; color: #c4d1df;
+  }
+  .rule-count {
+    margin-left: auto; font: 7.5px/1.3 var(--mono);
+    color: #5d6f82; white-space: nowrap;
+  }
+  .rule-rows { margin: 8px 0 0; }
+  .rule-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; padding: 3px 0; border-bottom: 1px solid #161d25;
+  }
+  .rule-row:last-child { border-bottom: 0; }
+  .rule-row dt {
+    margin: 0; color: #5d6f82; font: 7.5px/1.4 var(--mono);
+    letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  }
+  .rule-row dd {
+    margin: 0; color: #a9b8c8; font: 8px/1.4 var(--mono);
+    text-align: right;
+  }
+  .rule-row dd b { color: #dbe6f2; font-weight: 500; }
+
+  /* Ranking --------------------------------------------------------------- */
+  .rank-list {
+    list-style: none; margin: 10px 0 0; padding: 0;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--bg-raised); overflow: hidden;
+  }
+  .rank {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 14px; align-items: start; padding: 12px 14px;
+    border-bottom: 1px solid #161d25;
+  }
+  .rank:last-child { border-bottom: 0; }
+  .rank.is-first { background: #0d141b; }
+  .rank-num {
+    font: 9px/1.3 var(--mono); color: #4e5d6d; letter-spacing: .04em;
+  }
+  .rank.is-first .rank-num { color: var(--accent); }
+  .rank-copy { min-width: 0; }
+  .rank-copy h3 {
+    margin: 0; font-size: 11.5px; line-height: 1.3;
+    font-weight: 550; color: #dbe6f2;
+  }
+  .rank-copy h3 span {
+    margin-left: 8px; font: 7.5px/1 var(--mono); letter-spacing: .06em;
+    text-transform: uppercase; color: #5d6f82;
+  }
+  .rank.is-first .rank-copy h3 span { color: var(--accent); }
+  .rank-copy p {
+    margin: 4px 0 0; color: #7f91a4; font-size: 10px; line-height: 1.5;
+  }
+  .rank-badge {
+    padding: 2px 5px; border: 1px solid #22303d; border-radius: 2px;
+    font: 7.5px/1.3 var(--mono); color: #627182; white-space: nowrap;
+  }
+
+  /* Verdict / alt note ---------------------------------------------------- */
+  .verdict {
+    margin-top: 14px; padding: 16px 20px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--panel);
+    display: grid; grid-template-columns: 154px minmax(0, 1fr);
+    gap: 24px; align-items: start;
+  }
+  .verdict-key {
+    display: flex; align-items: center; gap: 8px;
+    font: 10px/1.2 var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .verdict-key::before {
+    content: ""; width: 5px; height: 5px; border-radius: 1px;
+    background: var(--accent); flex: none;
+  }
+  .verdict-body h2 {
+    margin: 0; font-size: 14px; line-height: 1.35;
+    letter-spacing: -.01em; font-weight: 550; color: var(--text);
+  }
+  .verdict-body h2 span { color: var(--accent); }
+  .verdict-body p {
+    margin: 7px 0 0; max-width: 900px;
+    font-size: 11.5px; line-height: 1.6; color: var(--muted);
+  }
+  .verdict-body b { color: var(--text-2); font-weight: 550; }
+
+  .alt-note {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr);
+    gap: 16px; align-items: start; margin-top: 12px;
+    padding: 12px 16px; border: 1px solid #233240; border-radius: 3px;
+    background: #0c1219;
+  }
+  .alt-key {
+    font: 8px/1.4 var(--mono); letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .alt-note p {
+    margin: 0; color: #8496a8; font-size: 10.5px; line-height: 1.6;
+  }
+  .alt-note b { color: #c5d4e3; font-weight: 550; }
+
+  .page-foot {
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line);
+    font: 9px/1.4 var(--mono); letter-spacing: .06em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+
+  /* Responsive ------------------------------------------------------------ */
+  @media (max-width: 1180px) {
+    .specimen-body { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+    .specimen-body .crop { grid-column: 1 / -1; }
+    .specimen.is-two .specimen-body { grid-template-columns: 236px minmax(0, 1fr); }
+    .specimen.is-two .crop { grid-column: 1 / -1; }
+    .specimen.is-list .specimen-body { grid-template-columns: 300px minmax(0, 1fr); }
+  }
+  @media (max-width: 980px) {
+    .intro { grid-template-columns: 1fr; gap: 24px; align-items: start; }
+    .spec { max-width: 420px; }
+    .specimen { grid-template-columns: 1fr; gap: 14px; }
+    .specimen-head { display: grid; grid-template-columns: 1fr 170px; gap: 4px 18px; }
+    .specimen-top { grid-column: 1; }
+    .specimen-title { grid-column: 1; }
+    .specimen-kicker { grid-column: 1; }
+    .specimen-note { grid-column: 1; }
+    .metrics { grid-column: 2; grid-row: 2 / span 3; align-content: start; margin-top: 0; }
+    .section-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .section-sub { text-align: left; }
+    .compare { grid-template-columns: 1fr; gap: 18px; }
+    .compare-figures { justify-content: flex-start; }
+    .rule-intro { grid-template-columns: 1fr; gap: 10px; }
+    .rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .specimen-body { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+    .specimen-head { grid-template-columns: 1fr; }
+    .metrics { grid-column: 1; grid-row: auto; margin-top: 8px; }
+  }
+  @media (max-width: 720px) {
+    .specimen { --crop-scale: 2.0; }
+    .specimen.is-two { --crop-scale: 1.7; }
+    .specimen.is-list { --crop-scale: 1.65; }
+    .crop-stage { width: 100%; }
+    .compare-figures { gap: 24px; }
+    .sample-stub { width: 130px; }
+    .rule-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .page { padding: 24px 18px 40px; }
+    h1 { font-size: 25px; }
+    .compare { padding: 14px 16px; }
+    .compare-figures { justify-content: center; }
+    .specimen { padding: 12px; }
+    .specimen-body,
+    .specimen.is-two .specimen-body,
+    .specimen.is-list .specimen-body { grid-template-columns: 1fr; }
+    .rail-col { width: 100%; }
+    .rail-wrap.is-two, .rail-wrap.is-list, .rail-wrap.is-under { margin: 0 auto; }
+    .readout { width: 132px; }
+    .crop { grid-column: 1; }
+    .verdict { grid-template-columns: 1fr; gap: 8px; padding: 14px 16px; }
+    .alt-note { grid-template-columns: 1fr; gap: 4px; }
+    .rank { grid-template-columns: 26px minmax(0, 1fr); }
+    .rank-badge { grid-column: 2; justify-self: start; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — paper around the dark rails, panes and crops.
+     ========================================================================== */
+  body {
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  .page { position: relative; z-index: 1; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .kicker { color: var(--chrome-faint); }
+  .kicker::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 8px rgba(42, 98, 143, .22);
+  }
+  h1 { color: var(--chrome-ink); }
+  .lede .tok {
+    background: #e7e0d3;
+    color: #3a342b;
+  }
+
+  .spec { border-color: var(--chrome-rule); background: var(--chrome-paper-raised); box-shadow: 0 18px 42px rgba(61, 51, 33, .08); }
+  .spec-head { color: var(--chrome-faint); }
+  .spec-head span:last-child { color: var(--chrome-faint); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .spec-note { border-top-color: var(--chrome-rule); color: var(--chrome-faint); }
+
+  .section-title { color: var(--chrome-ink-soft); }
+  .section-title::before { background: var(--chrome-rule-strong); }
+  .section-sub { color: var(--chrome-faint); }
+
+  .compare {
+    background: var(--chrome-paper-raised);
+    border-color: var(--chrome-rule);
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .08);
+  }
+  .compare-copy h2 { color: var(--chrome-ink); }
+  .compare-copy p { color: var(--chrome-muted); }
+  .compare-copy b { color: var(--chrome-ink-soft); }
+  .sample-head { color: var(--chrome-ink-soft); }
+  .sample-head b { color: var(--chrome-faint); }
+  .sample-dims { color: var(--chrome-faint); }
+  .width-ruler .is-one { background: var(--chrome-rule-strong); }
+  .width-ruler .is-add { background: var(--chrome-accent); }
+  .width-ruler-note { color: var(--chrome-faint); }
+  .width-ruler-note b { color: var(--chrome-accent); }
+
+  .specimen {
+    background: var(--chrome-paper-raised);
+    border-color: var(--chrome-rule);
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .08);
+  }
+  .specimen-index { color: var(--chrome-faint); }
+  .specimen-tag { border-color: var(--chrome-rule-strong); color: var(--chrome-faint); }
+  .specimen-title { color: var(--chrome-ink); }
+  .specimen-kicker { color: var(--chrome-faint); }
+  .specimen-note { color: var(--chrome-muted); }
+  .specimen-note b { color: var(--chrome-ink-soft); }
+  .note-tag { color: var(--chrome-faint); }
+  .note-body { color: var(--chrome-muted); }
+  .note-body b { color: var(--chrome-ink-soft); }
+  .metric { border-color: var(--chrome-rule-soft); color: var(--chrome-faint); }
+  .metric b { color: var(--chrome-ink-soft); }
+  .stage-label { color: var(--chrome-faint); }
+  .stage-label b { color: var(--chrome-faint); }
+  .crop-caption { color: var(--chrome-faint); }
+  .crop-caption b { color: var(--chrome-muted); }
+
+  .legend-row { border-top-color: var(--chrome-rule); }
+  .legend-title { color: var(--chrome-faint); }
+  .legend-item { color: var(--chrome-muted); }
+  /* The legend samples the product palette; these literals are colour
+     references, not UI surfaces, so they stay out of the chrome tokens. */
+  .sw.is-user { background: #73b7ff; }
+  .sw.is-assistant { background: #e5a84b; }
+  .sw.is-attachment {
+    background: linear-gradient(90deg, rgba(157,211,255,.86) 0 48%, transparent 48% 56%, rgba(111,170,230,.84) 56% 100%);
+  }
+  .sw.is-shell { background: rgba(229,168,75,.86); }
+  .sw.is-file { background: rgba(111,168,255,.86); }
+  .sw.is-search { background: rgba(79,195,200,.86); }
+  .sw.is-agent { background: rgba(179,156,255,.86); }
+  .sw.is-edge { background: #121922; }
+  .sw.is-edge.is-run { --c: #73b7ff; }
+  .sw.is-edge.is-done { --c: #74c08a; }
+  .sw.is-edge.is-fail { --c: #e06c75; }
+  .sw.is-edge.is-queue { --c: #627182; }
+  .sw.is-edge.is-async { --c: #d9a441; }
+
+  .rule-intro {
+    background: var(--chrome-paper-soft);
+    border-color: var(--chrome-rule);
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .06);
+  }
+  .rule-intro h2 { color: var(--chrome-ink); }
+  .rule-intro p { color: var(--chrome-muted); }
+  .rule-intro b { color: var(--chrome-ink-soft); }
+  .const { border-color: var(--chrome-rule-soft); color: var(--chrome-faint); }
+  .const b { color: var(--chrome-ink-soft); }
+  .rule-card {
+    background: var(--chrome-paper-raised);
+    border-color: var(--chrome-rule);
+  }
+  .rule-index { color: var(--chrome-faint); }
+  .rule-head h3 { color: var(--chrome-ink-soft); }
+  .rule-count { color: var(--chrome-faint); }
+  .rule-row { border-bottom-color: var(--chrome-rule-soft); }
+  .rule-row dt { color: var(--chrome-faint); }
+  .rule-row dd { color: var(--chrome-ink-soft); }
+  .rule-row dd b { color: var(--chrome-ink); }
+
+  .rank-list {
+    background: var(--chrome-paper-raised);
+    border-color: var(--chrome-rule);
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .08);
+  }
+  .rank { border-bottom-color: var(--chrome-rule-soft); }
+  .rank.is-first { background: var(--chrome-accent-soft); }
+  .rank-num { color: var(--chrome-faint); }
+  .rank.is-first .rank-num { color: var(--chrome-accent); }
+  .rank-copy h3 { color: var(--chrome-ink); }
+  .rank-copy h3 span { color: var(--chrome-faint); }
+  .rank.is-first .rank-copy h3 span { color: var(--chrome-accent); }
+  .rank-copy p { color: var(--chrome-muted); }
+  .rank-badge { border-color: var(--chrome-rule); color: var(--chrome-faint); }
+
+  .verdict {
+    background: var(--chrome-paper-soft);
+    border-color: var(--chrome-rule);
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .06);
+  }
+  .verdict-key { color: var(--chrome-faint); }
+  .verdict-body h2 { color: var(--chrome-ink); }
+  .verdict-body h2 span { color: var(--chrome-accent); }
+  .verdict-body p { color: var(--chrome-muted); }
+  .verdict-body b { color: var(--chrome-ink-soft); }
+
+  .alt-note {
+    background: var(--chrome-accent-soft);
+    border-color: var(--chrome-rule);
+  }
+  .alt-key { color: var(--chrome-accent); }
+  .alt-note p { color: var(--chrome-muted); }
+  .alt-note b { color: var(--chrome-ink-soft); }
+
+  .page-foot { border-top-color: var(--chrome-rule); color: var(--chrome-faint); }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <div>
+      <div class="kicker">Skein / transcript minimap · alternative mode</div>
+      <h1>Twice the rail, with labels</h1>
+      <p class="lede">
+        The approved amber message-block map, widened from 64 to 132px so a band can say
+        <span class="tok">shell · run</span> without leaving the rail. Seven treatments share one
+        2-exchange map; the extra 68px is a real layout cost, not free annotation.
+        <b>Labels are an alternative mode</b> — the 64px rail stays the default.
+      </p>
+    </div>
+    <aside class="spec" aria-label="Study parameters">
+      <div class="spec-head"><span>2× label study</span><span>Static</span></div>
+      <dl>
+        <div class="spec-row"><dt>1× track</dt><dd>64 × 478</dd></div>
+        <div class="spec-row"><dt>2× track</dt><dd>132 × 478</dd></div>
+        <div class="spec-row"><dt>Delta</dt><dd>+68px</dd></div>
+        <div class="spec-row"><dt>2× surface</dt><dd>122 × 468</dd></div>
+        <div class="spec-row"><dt>Map lane</dt><dd>58 – 122</dd></div>
+        <div class="spec-row"><dt>Label</dt><dd>7px / 8px</dd></div>
+        <div class="spec-row"><dt>Status edge</dt><dd>2px</dd></div>
+        <div class="spec-row"><dt>Mode</dt><dd>alternative</dd></div>
+      </dl>
+      <p class="spec-note">Solid fills · no text lines · one block per message. Shown at 100% unless marked.</p>
+    </aside>
+  </header>
+
+  <section aria-labelledby="width-title">
+    <div class="section-head">
+      <h2 class="section-title" id="width-title">01 · width cost</h2>
+      <p class="section-sub">Same map and height. Only the rail and the label gutter change.</p>
+    </div>
+    <div class="compare">
+      <div class="compare-copy">
+        <h2>The added width goes to labels, not map.</h2>
+        <p>
+          The 1× rail is <b>64px</b>. The 2× rail is <b>132px</b>: a 58px map plus a 62px gutter.
+          The text column starts <b>68px later</b>. Variant 02 spends the full 122px surface on
+          the map; the gutter treatments spend part of it on words.
+        </p>
+        <div class="width-ruler" aria-hidden="true"><span class="is-one"></span><span class="is-add"></span></div>
+        <p class="width-ruler-note">64px map rail + <b>68px</b> new = 132px total</p>
+      </div>
+      <div class="compare-figures">
+        <figure class="sample" style="margin:0">
+          <figcaption class="sample-head"><span>1× · no labels</span><b>64px</b></figcaption>
+          <div class="sample-stage">
+            <div class="rail is-plain" data-compare="one" aria-hidden="true"></div>
+            <div class="sample-stub" aria-hidden="true">
+              <div class="stub-mark">text starts</div>
+              <div class="stub-lines">
+                <i style="width:84%"></i><i style="width:96%"></i><i style="width:62%"></i>
+                <i style="width:90%"></i><i style="width:74%"></i><i style="width:88%"></i>
+              </div>
+              <div class="stub-user"><div class="stub-lines"><i style="width:86%"></i><i style="width:58%"></i></div></div>
+              <div class="stub-ai"><div class="stub-lines"><i style="width:92%"></i><i style="width:70%"></i><i style="width:84%"></i></div></div>
+              <div class="stub-lines" style="margin-top:14px">
+                <i style="width:76%"></i><i style="width:44%"></i>
+              </div>
+            </div>
+          </div>
+          <div class="sample-dims"><span>surface 56</span><span>map 56</span></div>
+        </figure>
+
+        <figure class="sample" style="margin:0">
+          <figcaption class="sample-head"><span>2× · side gutter</span><b>132px</b></figcaption>
+          <div class="sample-stage">
+            <div class="rail" data-compare="two" aria-hidden="true"></div>
+            <div class="sample-stub" aria-hidden="true">
+              <div class="stub-mark">text starts 68px later</div>
+              <div class="stub-lines">
+                <i style="width:84%"></i><i style="width:96%"></i><i style="width:62%"></i>
+                <i style="width:90%"></i><i style="width:74%"></i><i style="width:88%"></i>
+              </div>
+              <div class="stub-user"><div class="stub-lines"><i style="width:86%"></i><i style="width:58%"></i></div></div>
+              <div class="stub-ai"><div class="stub-lines"><i style="width:92%"></i><i style="width:70%"></i><i style="width:84%"></i></div></div>
+              <div class="stub-lines" style="margin-top:14px">
+                <i style="width:76%"></i><i style="width:44%"></i>
+              </div>
+            </div>
+          </div>
+          <div class="sample-dims"><span>surface 122</span><span>58 map + 62 gutter</span></div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="treatments-title">
+    <div class="section-head">
+      <h2 class="section-title" id="treatments-title">02 · label treatments</h2>
+      <p class="section-sub">Each shows a 132px rail at 100%, a transcript pane, and a 2.0–2.4× crop. 07 stacks its list under the rail.</p>
+    </div>
+    <div class="specimens" id="specimens"></div>
+  </section>
+
+  <section aria-labelledby="rules-title">
+    <div class="section-head">
+      <h2 class="section-title" id="rules-title">03 · collision rules</h2>
+      <p class="section-sub">The numbers that decide whether a band gets a label, a leader line, or nothing.</p>
+    </div>
+    <div class="rule-intro">
+      <div>
+        <h2>Eight pixels per label, nine per pitch.</h2>
+        <p>
+          A label is one line of 7px mono (6.4px in the mixed gutter) inside an <b>8px box</b>
+          with a <b>1px gap</b>. Two labels closer than <b>9px</b> collide. Every placed label
+          gets a 1px leader from the band center; a label may move up to <b>5px</b> from its
+          band before it is skipped. A collision skip leaves a 2px dash; a budget skip leaves
+          the band unlabeled and the count is shown.
+        </p>
+      </div>
+      <div class="rule-constants" aria-label="Global label constants">
+        <span class="const">label box <b>8px</b></span>
+        <span class="const">min gap <b>1px</b></span>
+        <span class="const">min pitch <b>9px</b></span>
+        <span class="const">max shift <b>±5px</b></span>
+        <span class="const">inline min band <b>12px</b></span>
+        <span class="const">mixed budget <b>10</b></span>
+      </div>
+    </div>
+    <div class="rule-grid" id="rule-grid"></div>
+  </section>
+
+  <section aria-labelledby="rank-title">
+    <div class="section-head">
+      <h2 class="section-title" id="rank-title">04 · ranking</h2>
+      <p class="section-sub">Ordered for at-a-glance scan at 100% in a 132px rail. Width cost breaks ties.</p>
+    </div>
+    <ol class="rank-list">
+      <li class="rank is-first">
+        <span class="rank-num">01</span>
+        <div class="rank-copy">
+          <h3>Side gutter <span>best at 100%</span></h3>
+          <p>
+            One fixed column gives every band a name without touching the map’s role
+            silhouette. All 17 labels fit; the crowded cluster stacks, and the 58px map
+            still reads as the same map.
+          </p>
+        </div>
+        <span class="rank-badge">17 labels · 132px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">02</span>
+        <div class="rank-copy">
+          <h3>Mixed / collision-dodged</h3>
+          <p>
+            The best text legibility: tall bands get dark ink on the fill, short bands borrow
+            a 56px gutter. The 10-label budget is honest, but the rail now uses two reading
+            rules at once.
+          </p>
+        </div>
+        <span class="rank-badge">10 labels · 132px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">03</span>
+        <div class="rank-copy">
+          <h3>Inline on tall bands</h3>
+          <p>
+            The cleanest single-rule system and the only one that gives the map the full
+            122px. Seven bands under 12px stay silent, so the map cannot be read end to end.
+          </p>
+        </div>
+        <span class="rank-badge">10 labels · 132px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">04</span>
+        <div class="rank-copy">
+          <h3>Two-lane labels</h3>
+          <p>
+            Type and status stay separate and every tool band has both. At 236px the labels
+            become a second map: two leader columns, twice the footprint, no longer a rail.
+          </p>
+        </div>
+        <span class="rank-badge">31 labels · 236px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">05</span>
+        <div class="rank-copy">
+          <h3>Stacked compact list</h3>
+          <p>
+            All 17 labels at 7px, with no collisions by construction. The list is readable
+            but decoupled from vertical position; at 300px it is a companion panel, not a map.
+          </p>
+        </div>
+        <span class="rank-badge">17 rows · 300px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">06</span>
+        <div class="rank-copy">
+          <h3>Hover / selection readout</h3>
+          <p>
+            The quietest map: fill and edge only until asked. It is the right mode for a
+            minimal rail, but it is not a scan tool and the labels wait for a pointer.
+          </p>
+        </div>
+        <span class="rank-badge">1 at a time · 132px</span>
+      </li>
+      <li class="rank">
+        <span class="rank-num">07</span>
+        <div class="rank-copy">
+          <h3>Under-map compact list</h3>
+          <p>
+            The same 21 rows at rail width, grouped by message and stacked below the map.
+            The most readable list of the set and the narrowest footprint, but it adds
+            roughly 285px of height and no longer shares the map’s row.
+          </p>
+        </div>
+        <span class="rank-badge">21 rows · 132px</span>
+      </li>
+    </ol>
+
+    <div class="verdict">
+      <div class="verdict-key">Recommendation</div>
+      <div class="verdict-body">
+        <h2>Use <span>01 Side gutter</span> at 100%.</h2>
+        <p>
+          It is the only treatment that keeps the map’s shape, labels every band, and stays
+          inside the doubled rail. The 62px gutter carries <b>17 labels</b>; the tight
+          cluster stacks by 2px and no label is skipped at this density. The 7px
+          type is a scan aid, not body text — the 2.4× crop is the legibility check, and the
+          100% rail is the shape check. If inline labels matter more than map width,
+          <b>05 Mixed</b> is the runner-up; if the rail must stay quiet, <b>06 Hover</b>.
+        </p>
+      </div>
+    </div>
+
+    <div class="alt-note">
+      <span class="alt-key">Mode note</span>
+      <p>
+        <b>Labels are an alternative mode, not the default rail.</b> The production minimap
+        stays 64px with no labels; this 132px mode is opt-in and should be checked at 100% on
+        the target display before it is considered for the app. No production change is
+        implied by this study.
+      </p>
+    </div>
+  </section>
+
+  <div class="page-foot">
+    <span>Static study · 64 → 132px rail · 2px status edges</span>
+    <span>Labels alt mode · no text lines · no commit</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const H = 8;
+  const LABEL_GAP = 1;
+  const PITCH = H + LABEL_GAP;
+  const MAX_SHIFT = 5;
+  const INLINE_MIN = 12;
+
+  const TYPES = {
+    shell:    { label: 'shell',    color: '#e5a84b', ink: '#241a09' },
+    file:     { label: 'file',     color: '#7fb0ff', ink: '#06172a' },
+    search:   { label: 'search',   color: '#6fd0d4', ink: '#041d1f' },
+    agent:    { label: 'agent',    color: '#c3adff', ink: '#160d2d' },
+    image:    { label: 'image',    color: '#9dd3ff', ink: '#082033' },
+    document: { label: 'pdf',      color: '#8fb6dc', ink: '#071a2c' },
+  };
+  const STATUS = {
+    run: '#73b7ff', done: '#74c08a', fail: '#e06c75',
+    queue: '#627182', async: '#d9a441',
+  };
+  const MESSAGES = [
+    {
+      id: 'u1', role: 'user', h: 60,
+      bands: [
+        { id: 'u1-1', type: 'image', h: 16 },
+        { id: 'u1-2', type: 'document', h: 11 },
+      ],
+    },
+    {
+      id: 'a1', role: 'assistant', h: 190,
+      bands: [
+        { id: 'a1-1', type: 'shell', status: 'run', h: 28 },
+        { id: 'a1-2', type: 'file', status: 'done', h: 20 },
+        { id: 'a1-3', type: 'search', status: 'fail', h: 22 },
+        { id: 'a1-4', type: 'file', status: 'queue', h: 10 },
+        { id: 'a1-5', type: 'shell', status: 'done', h: 8 },
+        { id: 'a1-6', type: 'file', status: 'done', h: 7 },
+        { id: 'a1-7', type: 'agent', status: 'async', h: 32 },
+      ],
+    },
+    {
+      id: 'u2', role: 'user', h: 38,
+      bands: [
+        { id: 'u2-1', type: 'document', h: 11 },
+      ],
+    },
+    {
+      id: 'a2', role: 'assistant', h: 150,
+      bands: [
+        { id: 'a2-1', type: 'shell', status: 'done', h: 20 },
+        { id: 'a2-2', type: 'search', status: 'done', h: 18 },
+        { id: 'a2-3', type: 'file', status: 'done', h: 14 },
+        { id: 'a2-4', type: 'agent', status: 'async', h: 26 },
+        { id: 'a2-5', type: 'file', status: 'queue', h: 5 },
+        { id: 'a2-6', type: 'search', status: 'queue', h: 5 },
+        { id: 'a2-7', type: 'shell', status: 'done', h: 12 },
+      ],
+    },
+  ];
+
+  const ALL_BANDS = MESSAGES.flatMap((m) => m.bands.map((b) => ({ ...b, message: m })));
+  const BAND_BY_ID = new Map(ALL_BANDS.map((b) => [b.id, b]));
+  const TOTAL_BANDS = ALL_BANDS.length;
+
+  const V5_INLINE = ALL_BANDS.filter((b) => b.h >= 20).map((b) => b.id);
+  const V5_GUTTER = ['a1-4', 'a2-5', 'a2-6', 'a2-7'];
+
+  const h = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    return el;
+  };
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const round = (n) => Math.round(n * 10) / 10;
+
+  function labelHTML(b, withDot, opts = {}) {
+    const t = TYPES[b.type];
+    const dotColor = opts.statusDot && b.status ? STATUS[b.status] : t.color;
+    const dot = withDot
+      ? `<i class="dot" style="background:${dotColor}"></i>`
+      : '';
+    if (opts.statusOnly) {
+      const body = b.status
+        ? `<span class="st">${b.status}</span>`
+        : `<span class="type">${t.label}</span>`;
+      return `${dot}${body}`;
+    }
+    const status = b.status
+      ? `<span class="sep">·</span><span class="st"${opts.coloredStatus === false ? '' : ` style="color:${STATUS[b.status]}"`}>${b.status}</span>`
+      : '';
+    return `${dot}<span class="type">${t.label}</span>${status}`;
+  }
+
+  function bandTitle(b) {
+    const t = TYPES[b.type];
+    return b.status ? `${t.label} · ${b.status}` : `${t.label} · attachment`;
+  }
+
+  function messageTitle(m) {
+    if (m.role === 'user') {
+      return `user · ${m.bands.length} attachment${m.bands.length === 1 ? '' : 's'}`;
+    }
+    return `assistant · ${m.bands.length} bands`;
+  }
+
+  function makeBand(b, m, opts) {
+    const t = TYPES[b.type];
+    const band = h('div', `band is-${b.type}${b.status ? ` is-${b.status}` : ' is-attach'}`);
+    band.style.height = `${b.h}px`;
+    band.dataset.band = b.id;
+    band.dataset.type = b.type;
+    band.dataset.status = b.status || '';
+    band.dataset.title = bandTitle(b);
+    const index = m.bands.indexOf(b) + 1;
+    band.dataset.meta = m.role === 'user'
+      ? `user ${m.id.slice(1)} · attachment ${index} / ${m.bands.length}`
+      : `assistant ${m.id.slice(1)} · band ${index} / ${m.bands.length}`;
+
+    if (opts.inline && b.h >= opts.inlineMin) {
+      const label = h('span', 'band-label');
+      const inlineOpts = opts.inlineStyle === 'status'
+        ? { statusDot: true, statusOnly: true }
+        : { statusDot: true, coloredStatus: false };
+      label.innerHTML = labelHTML(b, true, inlineOpts);
+      band.append(label);
+    }
+    return band;
+  }
+
+  function makeMessage(m, opts) {
+    const msg = h('div', `msg is-${m.role}`);
+    msg.style.height = `${m.h}px`;
+    msg.dataset.msg = m.id;
+    msg.dataset.title = messageTitle(m);
+    msg.dataset.meta = m.role === 'user' ? `${m.bands.length} attachment bands` : `${m.bands.length} tool and agent bands`;
+    const body = h('div', 'msg-body');
+    msg.append(body);
+    m.bands.forEach((b) => msg.append(makeBand(b, m, opts)));
+    return msg;
+  }
+
+  function buildRail(variant, opts = {}) {
+    const rail = h('div', `rail${opts.plain ? ' is-plain' : ''}`);
+    if (opts.plain) rail.style.width = '64px';
+    const surface = h('div', 'surface');
+    const map = h('div', `map${opts.plain ? ' is-plain' : ''}`);
+
+    let mapW = opts.plain ? 56 : 122;
+    let gutterW = 0;
+    if (variant === 'v1') { mapW = 58; gutterW = 62; }
+    if (variant === 'v5') { mapW = 64; gutterW = 56; }
+
+    if (gutterW) {
+      surface.classList.add('is-gutter');
+      surface.style.gridTemplateColumns = `${mapW}px 2px ${gutterW}px`;
+      map.classList.add('is-mapped');
+      const divider = h('div', 'divider');
+      const gutter = h('div', 'gutter');
+      surface.append(map, divider, gutter);
+    } else {
+      surface.classList.add('is-full');
+      surface.append(map);
+    }
+
+    if (variant === 'v5') surface.classList.add('is-mixed');
+
+    const inline = variant === 'v2'
+      ? { inline: true, inlineMin: INLINE_MIN, inlineStyle: 'full' }
+      : variant === 'v5'
+        ? { inline: true, inlineMin: 20, inlineStyle: 'status' }
+        : { inline: false };
+
+    MESSAGES.forEach((m) => map.append(makeMessage(m, inline)));
+    rail.append(surface);
+
+    return { rail, surface, map, mapW, gutterW };
+  }
+
+  function offsetIn(el, root) {
+    let x = 0;
+    let y = 0;
+    let node = el;
+    while (node && node !== root) {
+      y += node.offsetTop;
+      x += node.offsetLeft;
+      node = node.offsetParent;
+    }
+    return { x, y };
+  }
+
+  function drawPath(svg, d, cls) {
+    const path = svgEl('path', { d });
+    if (cls) path.setAttribute('class', cls);
+    svg.append(path);
+  }
+
+  function layoutColumn({ labels, root, svg, maxShift = MAX_SHIFT, pathFor, skipFor }) {
+    const maxTop = root.clientHeight - H - 1;
+    const items = labels.map((label) => {
+      const band = root.querySelector(`[data-band="${label.dataset.for}"]`);
+      if (!band) return null;
+      const o = offsetIn(band, root);
+      return {
+        label,
+        band,
+        anchor: o.y + band.offsetHeight / 2,
+      };
+    }).filter(Boolean).sort((a, b) => a.anchor - b.anchor);
+
+    const placed = [];
+    const skipped = [];
+    let cursor = -1;
+
+    items.forEach((item) => {
+      const ideal = clamp(item.anchor - H / 2, 1, maxTop);
+      const y = cursor < 0 ? ideal : Math.max(ideal, cursor);
+      if (y > maxTop || y - ideal > maxShift) {
+        skipped.push(item);
+        return;
+      }
+      item.y = y;
+      item.ideal = ideal;
+      placed.push(item);
+      cursor = y + H + LABEL_GAP;
+    });
+
+    // If the last label runs past the bottom, pull the column up just enough.
+    if (placed.length) {
+      let next = maxTop + H + LABEL_GAP;
+      for (let i = placed.length - 1; i >= 0; i -= 1) {
+        const item = placed[i];
+        const y = Math.min(item.y, next - H - LABEL_GAP);
+        if (y < 1) {
+          item.skipAfter = true;
+        } else {
+          item.y = y;
+          next = y;
+        }
+      }
+    }
+
+    const finalPlaced = [];
+    placed.forEach((item) => {
+      if (item.skipAfter || Math.abs(item.y - item.ideal) > maxShift) {
+        skipped.push(item);
+        item.label.style.display = 'none';
+        return;
+      }
+      item.label.style.display = 'block';
+      item.label.style.top = `${round(item.y)}px`;
+      finalPlaced.push(item);
+    });
+
+    finalPlaced.forEach((item) => {
+      const center = item.y + H / 2;
+      drawPath(svg, pathFor(item.anchor, center));
+    });
+    skipped.forEach((item) => {
+      if (skipFor) drawPath(svg, skipFor(item.anchor), 'is-skip');
+    });
+
+    const stacked = finalPlaced.filter((item) => Math.abs(item.y - item.ideal) > 0.5).length;
+    const maxActualShift = finalPlaced.reduce(
+      (n, item) => Math.max(n, Math.abs(item.y - item.ideal)),
+      0,
+    );
+
+    return {
+      total: items.length,
+      placed: finalPlaced.length,
+      skipped: skipped.length,
+      stacked,
+      maxShift: round(maxActualShift),
+    };
+  }
+
+  function addGutter(surface, variant, ids, opts = {}) {
+    const gutter = surface.querySelector('.gutter');
+    const labelLayer = h('div', 'label-layer');
+    const svg = svgEl('svg', {
+      class: 'leaders',
+      viewBox: '0 0 122 468',
+      preserveAspectRatio: 'none',
+      'aria-hidden': 'true',
+    });
+    // The leader SVG spans the whole surface, not just the gutter: its
+    // coordinates start inside the map lane and end in the label column.
+    surface.append(svg);
+    gutter.append(labelLayer);
+
+    ids.forEach((id) => {
+      const b = BAND_BY_ID.get(id);
+      const label = h('div', 'glabel');
+      label.dataset.for = id;
+      label.innerHTML = labelHTML(b, true);
+      labelLayer.append(label);
+    });
+
+    const mapEdge = variant === 'v5' ? 62 : 56;
+    const labelEnd = variant === 'v5' ? 68 : 63;
+    const result = layoutColumn({
+      labels: [...labelLayer.children],
+      root: surface,
+      svg,
+      maxShift: opts.maxShift || MAX_SHIFT,
+      pathFor: (anchor, center) => `M ${mapEdge} ${round(anchor)} H ${mapEdge + 3} V ${round(center)} H ${labelEnd}`,
+      skipFor: (anchor) => `M ${mapEdge + 2} ${round(anchor)} H ${mapEdge + 7}`,
+    });
+    return result;
+  }
+
+  function addTwoLanes(wrap) {
+    const svg = svgEl('svg', {
+      class: 'leaders',
+      viewBox: '0 0 236 478',
+      preserveAspectRatio: 'none',
+      'aria-hidden': 'true',
+    });
+    const left = h('div', 'lane-layer is-left');
+    const right = h('div', 'lane-layer is-right');
+    wrap.append(svg, left, right);
+
+    ALL_BANDS.forEach((b) => {
+      const label = h('div', 'glabel');
+      label.dataset.for = b.id;
+      label.innerHTML = `<span class="type" style="color:${TYPES[b.type].color}">${TYPES[b.type].label}</span>`;
+      left.append(label);
+    });
+
+    const statusBands = ALL_BANDS.filter((b) => b.status);
+    statusBands.forEach((b) => {
+      const label = h('div', 'glabel');
+      label.dataset.for = b.id;
+      label.innerHTML = `<span class="st" style="color:${STATUS[b.status]}">${b.status}</span>`;
+      right.append(label);
+    });
+
+    const typeResult = layoutColumn({
+      labels: [...left.children],
+      root: wrap,
+      svg,
+      maxShift: MAX_SHIFT,
+      pathFor: (anchor, center) => `M 52 ${round(anchor)} H 48 V ${round(center)} H 40`,
+      skipFor: (anchor) => `M 52 ${round(anchor)} H 45`,
+    });
+    const statusResult = layoutColumn({
+      labels: [...right.children],
+      root: wrap,
+      svg,
+      maxShift: MAX_SHIFT,
+      pathFor: (anchor, center) => `M 184 ${round(anchor)} H 188 V ${round(center)} H 191`,
+      skipFor: (anchor) => `M 184 ${round(anchor)} H 191`,
+    });
+
+    return {
+      type: typeResult,
+      status: statusResult,
+      total: typeResult.total + statusResult.total,
+      placed: typeResult.placed + statusResult.placed,
+      skipped: typeResult.skipped + statusResult.skipped,
+      stacked: typeResult.stacked + statusResult.stacked,
+      maxShift: Math.max(typeResult.maxShift, statusResult.maxShift),
+    };
+  }
+
+  function addList(wrap, rail) {
+    const list = h('div', 'band-list');
+    const head = h('div', 'list-head');
+    head.innerHTML = `<span>bands in order</span><span>${TOTAL_BANDS}</span>`;
+    const body = h('div', 'list-body');
+    const rows = [];
+
+    ALL_BANDS.forEach((b, i) => {
+      const row = h('button', 'band-row');
+      row.type = 'button';
+      row.dataset.for = b.id;
+      row.innerHTML = `<span class="row-idx">${String(i + 1).padStart(2, '0')}</span>` +
+        `<i class="row-dot" style="background:${TYPES[b.type].color}"></i>` +
+        `<span class="row-label"><span>${TYPES[b.type].label}</span>` +
+        (b.status ? `<span class="sep"> · </span><span style="color:${STATUS[b.status]}">${b.status}</span>` : '') +
+        `</span>`;
+      body.append(row);
+      rows.push(row);
+    });
+
+    const foot = h('div', 'list-foot');
+    foot.innerHTML = '<span><b>hover</b> a row → band</span><span><b>hover</b> a band → row</span><span><b>scroll</b> → nearest band</span>';
+    list.append(head, body, foot);
+    wrap.append(list);
+
+    const railBands = [...rail.querySelectorAll('[data-band]')];
+    let current = null;
+    let scrollLock = 0;
+
+    const activate = (id, opts = {}) => {
+      if (current === id) return;
+      current = id;
+      railBands.forEach((el) => el.classList.toggle('is-active', el.dataset.band === id));
+      rows.forEach((row) => row.classList.toggle('is-active', row.dataset.for === id));
+      if (id && opts.scroll) {
+        const row = rows.find((r) => r.dataset.for === id);
+        if (row) {
+          const top = row.offsetTop - body.clientHeight / 2 + row.offsetHeight / 2;
+          scrollLock = performance.now() + 140;
+          body.scrollTop = clamp(top, 0, body.scrollHeight - body.clientHeight);
+        }
+      }
+    };
+
+    railBands.forEach((band) => {
+      band.addEventListener('pointerenter', () => activate(band.dataset.band, { scroll: true }));
+      band.addEventListener('pointerleave', () => activate(null));
+    });
+    rows.forEach((row) => {
+      row.addEventListener('pointerenter', () => activate(row.dataset.for));
+      row.addEventListener('pointerleave', () => activate(null));
+      row.addEventListener('focus', () => activate(row.dataset.for));
+      row.addEventListener('blur', () => activate(null));
+    });
+
+    // Scrolling the adjacent list selects the first band still in view.
+    // The short lock ignores the scrollTop that a band hover sets itself.
+    body.addEventListener('scroll', () => {
+      if (performance.now() < scrollLock) return;
+      const probe = body.scrollTop + 3;
+      const row = rows.find((r) => r.offsetTop + r.offsetHeight > probe);
+      if (row) activate(row.dataset.for);
+    }, { passive: true });
+
+    return { list, body, rows, activate };
+  }
+
+  function addUnderList(wrap, rail, paneBody) {
+    const list = h('div', 'band-list is-under');
+    const head = h('div', 'list-head');
+    head.innerHTML = `<span>messages · bands</span><span>${MESSAGES.length + TOTAL_BANDS}</span>`;
+    const body = h('div', 'list-body');
+    const msgRows = [];
+    const bandRows = [];
+    let bandIndex = 0;
+
+    const markTranscript = (id, isMessage) => {
+      paneBody.querySelectorAll('.is-target').forEach((el) => el.classList.remove('is-target'));
+      const el = paneBody.querySelector(
+        isMessage ? `[data-tx-msg="${id}"]` : `[data-tx-band="${id}"]`,
+      );
+      if (!el) return null;
+      el.classList.add('is-target');
+      return el;
+    };
+
+    const scrollTranscript = (el, align) => {
+      if (!el) return;
+      const y = offsetIn(el, paneBody).y;
+      const target = align === 'start'
+        ? y - 6
+        : y - paneBody.clientHeight / 2 + el.offsetHeight / 2;
+      paneBody.scrollTop = clamp(target, 0, paneBody.scrollHeight - paneBody.clientHeight);
+    };
+
+    MESSAGES.forEach((m) => {
+      const group = h('div', 'list-group');
+      const msgRow = h('button', `msg-row is-${m.role}`);
+      msgRow.type = 'button';
+      msgRow.dataset.for = m.id;
+      msgRow.dataset.kind = 'message';
+      msgRow.setAttribute('aria-label',
+        `${m.role} ${m.id.slice(1)}, message start, ${m.bands.length} ` +
+        `${m.role === 'user' ? 'attachments' : 'bands'}`);
+      msgRow.innerHTML = `<span class="role">${m.role} ${m.id.slice(1)}</span>` +
+        `<span class="count">${m.bands.length} ${m.role === 'user' ? 'attachments' : 'bands'}</span>`;
+      group.append(msgRow);
+      msgRows.push(msgRow);
+
+      const bands = h('div', 'group-bands');
+      m.bands.forEach((b, i) => {
+        bandIndex += 1;
+        const t = TYPES[b.type];
+        const typeLabel = m.role === 'user' && b.type === 'document' ? 'doc' : t.label;
+        const bandLabel = b.status ? `${typeLabel} · ${b.status}` : `${typeLabel} · attachment`;
+        const row = h('button', 'band-row is-under');
+        row.type = 'button';
+        row.dataset.for = b.id;
+        row.dataset.kind = 'band';
+        row.setAttribute('aria-label',
+          `${bandLabel}, ${m.role} ${m.id.slice(1)} band ${i + 1} of ${m.bands.length}`);
+        row.innerHTML = `<span class="row-idx">${String(bandIndex).padStart(2, '0')}</span>` +
+          `<i class="row-dot" style="background:${t.color}"></i>` +
+          `<span class="row-label"><span>${typeLabel}</span>` +
+          (b.status
+            ? `<span class="sep"> · </span><span class="st" style="color:${STATUS[b.status]}">${b.status}</span>`
+            : '<span class="sep"> · </span><span class="st" style="color:#6f8295">attachment</span>') +
+          `</span>`;
+        bands.append(row);
+        bandRows.push(row);
+      });
+      group.append(bands);
+      body.append(group);
+    });
+
+    list.append(head, body);
+    wrap.append(list);
+
+    const railBands = [...rail.querySelectorAll('[data-band]')];
+    const railMsgs = [...rail.querySelectorAll('[data-msg]')];
+    const rows = [...msgRows, ...bandRows];
+    let pinned = null;
+
+    const apply = (id) => {
+      railBands.forEach((el) => el.classList.toggle('is-active', el.dataset.band === id));
+      railMsgs.forEach((el) => el.classList.toggle('is-active', el.dataset.msg === id));
+      rows.forEach((row) => row.classList.toggle('is-active', row.dataset.for === id));
+    };
+
+    const setCurrent = (id) => {
+      rows.forEach((row) => {
+        if (row.dataset.for === id) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+      });
+    };
+
+    const choose = (id) => {
+      if (!id) return;
+      pinned = id;
+      apply(id);
+      setCurrent(id);
+      const row = rows.find((r) => r.dataset.for === id);
+      const isMessage = !!row && row.dataset.kind === 'message';
+      const target = markTranscript(id, isMessage);
+      if (target) scrollTranscript(target, isMessage ? 'start' : 'center');
+    };
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => choose(row.dataset.for));
+      row.addEventListener('pointerenter', () => apply(row.dataset.for));
+      row.addEventListener('pointerleave', () => apply(pinned));
+      row.addEventListener('focus', () => apply(row.dataset.for));
+      row.addEventListener('blur', () => apply(pinned));
+    });
+
+    // Hovering the map previews the matching row; leaving restores the pinned row.
+    // 07's message block is pointer-transparent, so the gaps between bands land
+    // here with no target: keep the last band instead of falling back to a message.
+    let hovered = null;
+    rail.addEventListener('pointerover', (event) => {
+      const band = event.target.closest('[data-band]');
+      if (band) {
+        hovered = band.dataset.band;
+        apply(hovered);
+        return;
+      }
+      const msg = event.target.closest('[data-msg]');
+      if (msg) {
+        hovered = msg.dataset.msg;
+        apply(hovered);
+        return;
+      }
+      apply(hovered || pinned);
+    });
+    rail.addEventListener('pointerleave', () => {
+      hovered = null;
+      apply(pinned);
+    });
+
+    return { list, body, rows, msgRows, bandRows, activate: choose };
+  }
+
+  function addReadout(rail) {
+    const out = h('div', 'readout');
+    out.innerHTML = '<div class="readout-main"><i class="dot"></i><span class="type">shell</span><span class="sep">·</span><span class="st">run</span></div>' +
+      '<div class="readout-meta">assistant 01 · band 1 / 7</div>' +
+      '<div class="readout-hint">hover or focus a band · click to pin</div>';
+
+    const typeEl = out.querySelector('.type');
+    const stEl = out.querySelector('.st');
+    const dot = out.querySelector('.dot');
+    const meta = out.querySelector('.readout-meta');
+    const bandEls = [...rail.querySelectorAll('[data-band]')];
+    const msgEls = [...rail.querySelectorAll('[data-msg]')];
+    let pinned = 'a1-1';
+    let preview = null;
+    let hasPinned = false;
+
+    const apply = (id) => {
+      bandEls.forEach((el) => el.classList.toggle('is-active', el.dataset.band === id));
+      msgEls.forEach((el) => el.classList.toggle('is-active', el.dataset.msg === id && !BAND_BY_ID.has(id)));
+      if (!id) return;
+      const band = rail.querySelector(`[data-band="${id}"]`);
+      if (band) {
+        const b = BAND_BY_ID.get(id);
+        const t = TYPES[b.type];
+        typeEl.textContent = t.label;
+        typeEl.style.color = t.color;
+        dot.style.background = t.color;
+        stEl.textContent = b.status || 'attach';
+        stEl.style.color = b.status ? STATUS[b.status] : '#9dd3ff';
+        meta.textContent = band.dataset.meta || '';
+        return;
+      }
+      const msg = rail.querySelector(`[data-msg="${id}"]`);
+      if (msg) {
+        const m = MESSAGES.find((x) => x.id === id);
+        typeEl.textContent = m.role;
+        typeEl.style.color = m.role === 'user' ? '#73b7ff' : '#e5a84b';
+        dot.style.background = typeEl.style.color;
+        stEl.textContent = m.role === 'user' ? 'message' : 'message';
+        stEl.style.color = '#8c9bac';
+        meta.textContent = msg.dataset.meta || '';
+      }
+    };
+
+    const restore = () => {
+      preview = null;
+      apply(pinned);
+      out.querySelector('.readout-hint').textContent = hasPinned
+        ? 'pinned · click another band'
+        : 'hover or focus a band · click to pin';
+    };
+
+    const pick = (target) => {
+      const band = target.closest('[data-band]');
+      if (band) return band.dataset.band;
+      const msg = target.closest('[data-msg]');
+      if (msg) return msg.dataset.msg;
+      return null;
+    };
+
+    bandEls.forEach((el) => {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `${el.dataset.title}, ${el.dataset.meta}`);
+    });
+
+    rail.addEventListener('pointerover', (event) => {
+      const id = pick(event.target);
+      if (!id) return;
+      preview = id;
+      apply(id);
+      out.querySelector('.readout-hint').textContent = 'hover · click to pin';
+    });
+    rail.addEventListener('pointerleave', restore);
+    rail.addEventListener('focusin', (event) => {
+      const id = pick(event.target);
+      if (id) {
+        preview = id;
+        apply(id);
+      }
+    });
+    rail.addEventListener('focusout', restore);
+    rail.addEventListener('click', (event) => {
+      const id = pick(event.target);
+      if (!id) return;
+      pinned = id;
+      preview = null;
+      hasPinned = true;
+      apply(id);
+      out.querySelector('.readout-hint').textContent = 'pinned · click another band';
+    });
+    rail.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const id = pick(event.target);
+      if (!id) return;
+      event.preventDefault();
+      pinned = id;
+      preview = null;
+      hasPinned = true;
+      apply(id);
+      out.querySelector('.readout-hint').textContent = 'pinned · click another band';
+    });
+
+    apply(pinned);
+    return out;
+  }
+
+  const PANE_HTML = `
+    <div class="pane-head"><span>session 4f2a · transcript</span><span class="pane-live">live</span></div>
+    <div class="pane-body">
+      <div class="tx tx-user">
+        <div class="tx-meta"><span class="tx-role">you</span><span>·</span><span>2 attachments</span></div>
+        <p>The helpers ask for a plan of the lower block with the variety names on it.</p>
+        <div class="tx-chips"><span class="tx-chip"><i></i>field.png</span><span class="tx-chip"><i></i>rows.pdf</span></div>
+      </div>
+      <div class="tx tx-ai">
+        <div class="tx-meta"><span class="tx-role">assistant</span><span>·</span><span>7 bands</span></div>
+        <p>Two ways: a fixed column for the names, or names only in the long rows. The column keeps every variety; the short way keeps the plan clean.</p>
+        <div class="tx-tools">
+          <span class="tx-tool" style="--tc:var(--shell);--sc:var(--run)"><i></i>shell <span class="st">· run</span></span>
+          <span class="tx-tool" style="--tc:var(--file);--sc:var(--done)"><i></i>file <span class="st">· done</span></span>
+          <span class="tx-tool" style="--tc:var(--search);--sc:var(--fail)"><i></i>search <span class="st">· fail</span></span>
+          <span class="tx-tool" style="--tc:var(--agent);--sc:var(--async)"><i></i>agent <span class="st">· async</span></span>
+        </div>
+        <div class="tx-code">const long = rows.filter(r =&gt; r.trees &gt;= 12)</div>
+      </div>
+      <div class="tx tx-user">
+        <div class="tx-meta"><span class="tx-role">you</span><span>·</span><span>1 attachment</span></div>
+        <p>The upper block only has Boskoop, so one name will do.</p>
+      </div>
+      <div class="tx tx-ai">
+        <div class="tx-meta"><span class="tx-role">assistant</span><span>·</span><span>7 bands</span></div>
+        <p>The second list keeps the open jobs visible: two waiting rows come after the graft check.</p>
+        <div class="tx-tools">
+          <span class="tx-tool" style="--tc:var(--file);--sc:var(--queue)"><i></i>file <span class="st">· queue</span></span>
+          <span class="tx-tool" style="--tc:var(--search);--sc:var(--queue)"><i></i>search <span class="st">· queue</span></span>
+        </div>
+      </div>
+    </div>`;
+
+  const PANE_07_HTML = `
+    <div class="pane-head"><span>session 4f2a · transcript</span><span class="pane-live">live</span></div>
+    <div class="pane-body">
+      <div class="tx tx-user" data-tx-msg="u1">
+        <div class="tx-meta"><span class="tx-role">you</span><span>·</span><span>2 attachments</span></div>
+        <p>The helpers ask for a plan of the lower block with the variety names on it.</p>
+        <p>Every tree has its number painted on the trunk, so the plan has to use those numbers and the names on the posts.</p>
+        <p>A helper who reads “row 6, tree 11” should be able to find it alone, coming from the lower gate or the shed.</p>
+        <div class="tx-chips">
+          <span class="tx-chip" data-tx-band="u1-1"><i></i>field.png <span class="st">· image</span></span>
+          <span class="tx-chip" data-tx-band="u1-2"><i></i>rows.pdf <span class="st">· doc</span></span>
+        </div>
+      </div>
+      <div class="tx tx-ai" data-tx-msg="a1">
+        <div class="tx-meta"><span class="tx-role">assistant</span><span>·</span><span>7 bands</span></div>
+        <p>Two ways: a fixed column for the names, or names only in the long rows. The column keeps every variety; the short way keeps the plan clean.</p>
+        <p>The column takes 62 mm of the page. The short way keeps all 122 mm but leaves seven rows under 12 trees without a name.</p>
+        <p>I am keeping both on the sheet so the cost in space stays visible; neither is the final plan yet.</p>
+        <div class="tx-tools">
+          <span class="tx-tool" data-tx-band="a1-1" style="--tc:var(--shell);--sc:var(--run)"><i></i>shell <span class="st">· run</span></span>
+          <span class="tx-tool" data-tx-band="a1-2" style="--tc:var(--file);--sc:var(--done)"><i></i>file <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a1-3" style="--tc:var(--search);--sc:var(--fail)"><i></i>search <span class="st">· fail</span></span>
+          <span class="tx-tool" data-tx-band="a1-4" style="--tc:var(--file);--sc:var(--queue)"><i></i>file <span class="st">· queue</span></span>
+          <span class="tx-tool" data-tx-band="a1-5" style="--tc:var(--shell);--sc:var(--done)"><i></i>shell <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a1-6" style="--tc:var(--file);--sc:var(--done)"><i></i>file <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a1-7" style="--tc:var(--agent);--sc:var(--async)"><i></i>agent <span class="st">· async</span></span>
+        </div>
+        <div class="tx-code">const long = rows.filter(r =&gt; r.trees &gt;= 12)</div>
+      </div>
+      <div class="tx tx-user" data-tx-msg="u2">
+        <div class="tx-meta"><span class="tx-role">you</span><span>·</span><span>1 attachment</span></div>
+        <p>The upper block only has Boskoop, so one name will do.</p>
+        <p>Rows 14 and 15 are not planted yet. Please list them as open.</p>
+        <p>The longest row by the fence has 132 m.</p>
+        <div class="tx-chips">
+          <span class="tx-chip" data-tx-band="u2-1"><i></i>notes.md <span class="st">· doc</span></span>
+        </div>
+      </div>
+      <div class="tx tx-ai" data-tx-msg="a2">
+        <div class="tx-meta"><span class="tx-role">assistant</span><span>·</span><span>7 bands</span></div>
+        <p>The second list keeps the open jobs visible: two waiting rows come after the graft check.</p>
+        <p>The list below the plan now has four varieties and seventeen rows, so the orchard is the long side of the page.</p>
+        <p>Rows lead to their post in the field; the colour only shows the variety.</p>
+        <div class="tx-tools">
+          <span class="tx-tool" data-tx-band="a2-1" style="--tc:var(--shell);--sc:var(--done)"><i></i>shell <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a2-2" style="--tc:var(--search);--sc:var(--done)"><i></i>search <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a2-3" style="--tc:var(--file);--sc:var(--done)"><i></i>file <span class="st">· done</span></span>
+          <span class="tx-tool" data-tx-band="a2-4" style="--tc:var(--agent);--sc:var(--async)"><i></i>agent <span class="st">· async</span></span>
+          <span class="tx-tool" data-tx-band="a2-5" style="--tc:var(--file);--sc:var(--queue)"><i></i>file <span class="st">· queue</span></span>
+          <span class="tx-tool" data-tx-band="a2-6" style="--tc:var(--search);--sc:var(--queue)"><i></i>search <span class="st">· queue</span></span>
+          <span class="tx-tool" data-tx-band="a2-7" style="--tc:var(--shell);--sc:var(--done)"><i></i>shell <span class="st">· done</span></span>
+        </div>
+        <div class="tx-code">const next = rows.find(r =&gt; r.open)</div>
+      </div>
+    </div>`;
+
+  const LEGEND_HTML = `
+    <div class="legend-group">
+      <span class="legend-title">message</span>
+      <div class="legend-items">
+        <span class="legend-item"><i class="sw is-user"></i>user</span>
+        <span class="legend-item"><i class="sw is-assistant"></i>assistant</span>
+        <span class="legend-item"><i class="sw is-attachment"></i>attachment</span>
+      </div>
+    </div>
+    <div class="legend-group">
+      <span class="legend-title">type</span>
+      <div class="legend-items">
+        <span class="legend-item"><i class="sw is-shell"></i>shell</span>
+        <span class="legend-item"><i class="sw is-file"></i>file</span>
+        <span class="legend-item"><i class="sw is-search"></i>search</span>
+        <span class="legend-item"><i class="sw is-agent"></i>agent</span>
+      </div>
+    </div>
+    <div class="legend-group">
+      <span class="legend-title">status</span>
+      <div class="legend-items">
+        <span class="legend-item"><i class="sw is-edge is-run"></i>run</span>
+        <span class="legend-item"><i class="sw is-edge is-done"></i>done</span>
+        <span class="legend-item"><i class="sw is-edge is-fail"></i>fail</span>
+        <span class="legend-item"><i class="sw is-edge is-queue"></i>queue</span>
+        <span class="legend-item"><i class="sw is-edge is-async"></i>async</span>
+      </div>
+    </div>`;
+
+  const VARIANTS = [
+    {
+      id: 'v1',
+      index: '01',
+      title: 'Side gutter',
+      tag: 'collision-aware',
+      kicker: '58 map + 62 gutter',
+      solves: 'Every band gets a <b>type · status</b> label in one fixed right-hand column; leader lines take the crowded cluster.',
+      breaks: 'The map stays 58px wide — the doubled rail is almost all gutter — and the eye has two columns to scan.',
+      label: '132px',
+      crop: '2.4× · assistant 01',
+      cropMeta: 'bands 1–7 · labels + leaders',
+    },
+    {
+      id: 'v2',
+      index: '02',
+      title: 'Inline on tall bands',
+      tag: 'threshold 12px',
+      kicker: 'no gutter · full 122 map',
+      solves: 'Labels sit on the fill, so type and status are read in one place and the entire 122px surface belongs to the map.',
+      breaks: 'Seven bands under 12px stay silent; at 100% the labels are a scan aid, not comfortable body-size text.',
+      label: '132px',
+      crop: '2.4× · assistant 01',
+      cropMeta: 'bands 1–7 · short bands skipped',
+    },
+    {
+      id: 'v3',
+      index: '03',
+      title: 'Hover / selection readout',
+      tag: 'one at a time',
+      kicker: 'clean map · fixed readout',
+      solves: 'The map stays pure fill and 2px edge; one readout names the hovered or pinned band and the active band gets a single outline.',
+      breaks: 'Nothing is readable at a glance, and the readout is a second surface outside the map; hover is required for the rest.',
+      label: '132px',
+      crop: '2.4× · assistant 01',
+      cropMeta: 'bands 1–7 · active marker',
+    },
+    {
+      id: 'v4',
+      index: '04',
+      title: 'Two-lane labels',
+      tag: 'type left · status right',
+      kicker: '236px footprint',
+      solves: 'Type and status never share a line: two aligned lanes, one per side, so <b>shell</b> and <b>run</b> are read independently.',
+      breaks: 'At 236px it is the widest inline option; the two leader columns compete with the map and status is blank for attachments.',
+      label: '236px',
+      crop: '2.0× · assistant 01',
+      cropMeta: 'bands 1–7 · both lanes',
+    },
+    {
+      id: 'v5',
+      index: '05',
+      title: 'Mixed / collision-dodged',
+      tag: 'budget 10',
+      kicker: '64 map + 56 gutter',
+      solves: 'Tall bands carry the status inline; short bands borrow a 56px gutter for <b>type · status</b>; a hard 10-label budget keeps the rail from becoming a list.',
+      breaks: 'Two label treatments in one rail and seven bands deliberately unlabeled; inline labels drop the type word and rely on the fill.',
+      label: '132px',
+      crop: '2.4× · assistant 01',
+      cropMeta: 'bands 1–7 · inline + gutter',
+    },
+    {
+      id: 'v6',
+      index: '06',
+      title: 'Stacked compact list',
+      tag: 'adjacent · scroll-synced',
+      kicker: '300px footprint',
+      solves: 'All 17 labels at 7px in a compact ordered list, with hover sync and a rail outline; no collisions by construction.',
+      breaks: '300px total and the list reads order, not vertical position; it is a second scroller beside the map.',
+      label: '300px',
+      crop: '2.4× · assistant 01',
+      cropMeta: 'bands 1–7 · active marker',
+    },
+    {
+      id: 'v7',
+      index: '07',
+      title: 'Stacked compact list · under map',
+      tag: 'rail width · grouped',
+      kicker: '4 messages · 17 indented bands',
+      label: '132px',
+      crop: '2.4× · message list',
+      cropMeta: '4 messages · 17 bands',
+    },
+  ];
+
+  function buildSpecimen(v, host) {
+    const section = h('section', `specimen${v.id === 'v4' ? ' is-two' : ''}${v.id === 'v6' ? ' is-list' : ''}${v.id === 'v7' ? ' is-under' : ''}`);
+    section.id = v.id;
+    section.setAttribute('aria-labelledby', `${v.id}-title`);
+
+    const head = h('div', 'specimen-head');
+    const top = h('div', 'specimen-top');
+    top.innerHTML = `<span class="specimen-index">${v.index}</span><span class="specimen-tag">${v.tag}</span>`;
+    const title = h('h3', 'specimen-title', v.title);
+    title.id = `${v.id}-title`;
+    const kicker = h('p', 'specimen-kicker', v.kicker);
+    const note = h('div', 'specimen-note');
+    if (v.id !== 'v7') {
+      note.innerHTML = `<div class="note-line"><span class="note-tag">solves</span><span class="note-body">${v.solves}</span></div>` +
+        `<div class="note-line"><span class="note-tag">breaks</span><span class="note-body">${v.breaks}</span></div>`;
+    }
+    const metrics = h('div', 'metrics');
+    metrics.dataset.metrics = v.id;
+    head.append(top, title, kicker);
+    if (v.id !== 'v7') head.append(note);
+    head.append(metrics);
+
+    const body = h('div', 'specimen-body');
+    const railCol = h('div', 'rail-col');
+    const stage = h('div', 'stage-label');
+    stage.innerHTML = `<span>100%</span><b>${v.label}</b>`;
+    railCol.append(stage);
+
+    const paneFigure = h('figure', 'pane');
+    paneFigure.style.margin = '0';
+    paneFigure.innerHTML = v.id === 'v7' ? PANE_07_HTML : PANE_HTML;
+    if (v.id === 'v7') paneFigure.querySelector('.pane-body').classList.add('is-scroll');
+
+    const crop = h('figure', 'crop');
+    crop.style.margin = '0';
+    const cropStageLabel = h('div', 'stage-label');
+    cropStageLabel.innerHTML = `<span>crop</span><b>${v.crop.split(' · ')[0]}</b>`;
+    const cropStage = h('div', 'crop-stage');
+    const cropInner = h('div', 'crop-inner');
+    cropStage.append(cropInner);
+    const cropCaption = h('div', 'crop-caption');
+    cropCaption.innerHTML = `<span>${v.crop}</span><b>${v.cropMeta}</b>`;
+    crop.append(cropStageLabel, cropStage, cropCaption);
+
+    const wrap = h('div', 'rail-wrap');
+    let built;
+    let extra = null;
+
+    if (v.id === 'v4') {
+      wrap.classList.add('is-two');
+      built = buildRail('v4');
+    } else if (v.id === 'v6') {
+      wrap.classList.add('is-list');
+      built = buildRail('v6');
+    } else if (v.id === 'v7') {
+      wrap.classList.add('is-under');
+      built = buildRail('v7');
+    } else {
+      built = buildRail(v.id);
+    }
+    wrap.append(built.rail);
+    railCol.append(wrap);
+    if (v.id === 'v3') railCol.append(addReadout(built.rail));
+
+    body.append(railCol, paneFigure, crop);
+    const legend = h('div', 'legend-row');
+    legend.innerHTML = LEGEND_HTML;
+    section.append(head, body, legend);
+    host.append(section);
+
+    // Labels are laid out after the rail is in the document so offsetTop is real.
+    if (v.id === 'v1') {
+      extra = addGutter(built.surface, 'v1', ALL_BANDS.map((b) => b.id));
+    } else if (v.id === 'v2') {
+      extra = { total: TOTAL_BANDS };
+    } else if (v.id === 'v5') {
+      extra = addGutter(built.surface, 'v5', V5_GUTTER);
+    } else if (v.id === 'v4') {
+      extra = addTwoLanes(wrap);
+    } else if (v.id === 'v6') {
+      extra = addList(wrap, built.rail);
+    } else if (v.id === 'v7') {
+      extra = addUnderList(wrap, built.rail, paneFigure.querySelector('.pane-body'));
+    }
+
+    // Full-width crop rail. Clone after the labels and readout are final.
+    let cropClone;
+    if (v.id === 'v4' || v.id === 'v7') {
+      cropClone = wrap.cloneNode(true);
+      cropClone.removeAttribute('style');
+      if (v.id === 'v7') {
+        cropClone.inert = true;
+        cropClone.setAttribute('aria-hidden', 'true');
+        cropClone.querySelectorAll('button').forEach((el) => { el.tabIndex = -1; });
+      }
+    } else {
+      cropClone = built.rail.cloneNode(true);
+    }
+    cropInner.append(cropClone);
+
+    const activeId = v.id === 'v3' || v.id === 'v6' ? 'a1-1' : null;
+    if (activeId) {
+      const active = cropClone.querySelector(`[data-band="${activeId}"]`);
+      if (active) active.classList.add('is-active');
+    }
+
+    // Position the crop: assistant 01's first band for rails, the list for 07.
+    const scale = v.id === 'v4' ? 2 : 2.4;
+    if (v.id === 'v7') {
+      const cropList = cropClone.querySelector('.band-list');
+      if (cropList) {
+        const y = offsetIn(cropList, cropClone).y;
+        cropInner.style.top = `${-round((y - 10) * scale)}px`;
+      }
+    } else {
+      const cropBand = cropClone.querySelector('[data-band="a1-1"]');
+      if (cropBand) {
+        const y = offsetIn(cropBand, cropClone).y;
+        cropInner.style.top = `${-round((y - 12) * scale)}px`;
+      }
+    }
+
+    return { section, extra, built, metrics, crop };
+  }
+
+  // Build the comparison rails first.
+  const compareOne = document.querySelector('[data-compare="one"]');
+  const compareTwo = document.querySelector('[data-compare="two"]');
+  if (compareOne && compareTwo) {
+    const one = buildRail('plain', { plain: true });
+    compareOne.append(one.rail);
+    const two = buildRail('v1');
+    compareTwo.append(two.rail);
+    addGutter(two.surface, 'v1', ALL_BANDS.map((b) => b.id), { maxShift: MAX_SHIFT });
+  }
+
+  // Build specimens.
+  const specimenHost = document.getElementById('specimens');
+  const built = VARIANTS.map((v) => buildSpecimen(v, specimenHost));
+
+  // Metrics, filled from the real layout.
+  const byId = Object.fromEntries(VARIANTS.map((v, i) => [v.id, built[i]]));
+  const setMetrics = (id, html) => {
+    const el = document.querySelector(`[data-metrics="${id}"]`);
+    if (el) el.innerHTML = html;
+  };
+
+  const v1 = byId.v1.extra;
+  setMetrics('v1', `<span class="metric"><b>${v1.placed}/${v1.total}</b> labels</span>` +
+    `<span class="metric"><b>${v1.stacked}</b> stacked</span>` +
+    `<span class="metric"><b>${v1.skipped}</b> skipped</span>` +
+    `<span class="metric"><b>${v1.maxShift}px</b> max shift</span>`);
+
+  const v2Labeled = ALL_BANDS.filter((b) => b.h >= INLINE_MIN).length;
+  setMetrics('v2', `<span class="metric"><b>${v2Labeled}/${TOTAL_BANDS}</b> labeled</span>` +
+    `<span class="metric"><b>${TOTAL_BANDS - v2Labeled}</b> silent</span>` +
+    `<span class="metric"><b>12px</b> threshold</span>`);
+
+  setMetrics('v3', `<span class="metric"><b>${TOTAL_BANDS}</b> reachable</span>` +
+    `<span class="metric"><b>1</b> active</span>` +
+    `<span class="metric"><b>0</b> collisions by construction</span>`);
+
+  const v4 = byId.v4.extra;
+  setMetrics('v4', `<span class="metric"><b>${v4.type.placed}</b> type</span>` +
+    `<span class="metric"><b>${v4.status.placed}</b> status</span>` +
+    `<span class="metric"><b>${v4.skipped}</b> skipped</span>` +
+    `<span class="metric"><b>236px</b> footprint</span>`);
+
+  const v5 = byId.v5.extra;
+  const v5Inline = V5_INLINE.length;
+  const v5Skipped = TOTAL_BANDS - v5Inline - v5.placed;
+  setMetrics('v5', `<span class="metric"><b>${v5Inline + v5.placed}</b>/10 budget</span>` +
+    `<span class="metric"><b>${v5Inline}</b> inline</span>` +
+    `<span class="metric"><b>${v5.placed}</b> gutter</span>` +
+    `<span class="metric"><b>${v5Skipped}</b> skipped</span>`);
+
+  setMetrics('v6', `<span class="metric"><b>${TOTAL_BANDS}</b> rows</span>` +
+    `<span class="metric"><b>7px</b> labels</span>` +
+    `<span class="metric"><b>300px</b> footprint</span>`);
+
+  const v7 = byId.v7.extra;
+  setMetrics('v7', `<span class="metric"><b>${v7.rows.length}</b> rows</span>` +
+    `<span class="metric"><b>${v7.msgRows.length}</b> messages</span>` +
+    `<span class="metric"><b>${v7.bandRows.length}</b> bands</span>` +
+    `<span class="metric"><b>132px</b> rail-aligned</span>`);
+
+  // Rule cards.
+  const ruleCards = [
+    {
+      id: '01', title: 'side gutter', count: `${v1.placed}/${v1.total} placed`,
+      rows: [
+        ['label box', '7px / 8px'],
+        ['min pitch', '9px'],
+        ['max shift', '±5px'],
+        ['collision', `stack ${v1.stacked} · skip ${v1.skipped}`],
+        ['coverage', 'all bands'],
+        ['width', '58 map + 62 gutter'],
+      ],
+    },
+    {
+      id: '02', title: 'inline tall', count: `${v2Labeled}/${TOTAL_BANDS} labeled`,
+      rows: [
+        ['label box', '7px / 8px'],
+        ['inline min', '12px band'],
+        ['max shift', 'none'],
+        ['collision', 'n/a'],
+        ['coverage', `${TOTAL_BANDS - v2Labeled} silent`],
+        ['width', '122 map'],
+      ],
+    },
+    {
+      id: '03', title: 'hover readout', count: '1 active',
+      rows: [
+        ['readout box', '8px main · 7px meta'],
+        ['min pitch', 'n/a'],
+        ['max shift', 'none'],
+        ['collision', 'one at a time'],
+        ['coverage', `${TOTAL_BANDS} bands + messages`],
+        ['width', '132 total'],
+      ],
+    },
+    {
+      id: '04', title: 'two lanes', count: `${v4.placed} placed`,
+      rows: [
+        ['label box', '7px / 8px'],
+        ['min pitch', '9px per lane'],
+        ['max shift', '±5px'],
+        ['collision', `stack ${v4.stacked} · skip ${v4.skipped}`],
+        ['coverage', `${v4.type.placed} type · ${v4.status.placed} status`],
+        ['width', '46 + 132 + 46 + gaps'],
+      ],
+    },
+    {
+      id: '05', title: 'mixed budget', count: '10 labels max',
+      rows: [
+        ['label box', '6.4 gutter / 7 inline'],
+        ['min pitch', '9px'],
+        ['max shift', '±5px'],
+        ['collision', `stack ${v5.stacked}`],
+        ['budget skip', `${v5Skipped} bands`],
+        ['coverage', `${v5Inline} inline · ${v5.placed} gutter`],
+        ['budget pick', 'queue 3 · done 1'],
+        ['width', '64 map + 56 gutter'],
+      ],
+    },
+    {
+      id: '06', title: 'stacked list', count: `${TOTAL_BANDS} rows`,
+      rows: [
+        ['row box', '7px / 18px'],
+        ['min pitch', '18px'],
+        ['max shift', 'none'],
+        ['collision', 'none by construction'],
+        ['coverage', 'all bands, in order'],
+        ['width', '132 rail + 160 list'],
+      ],
+    },
+    {
+      id: '07', title: 'under-map list', count: `${v7.rows.length} rows`,
+      rows: [
+        ['message row', '7px / 15px'],
+        ['band row', '7px / 11px'],
+        ['message rows', `${v7.msgRows.length}`],
+        ['indented bands', `${v7.bandRows.length}`],
+        ['collision', 'none by construction'],
+        ['width', '132 rail = 132 list'],
+      ],
+    },
+  ];
+
+  const ruleHost = document.getElementById('rule-grid');
+  ruleCards.forEach((card) => {
+    const el = h('article', 'rule-card');
+    el.innerHTML = `<div class="rule-head"><span class="rule-index">${card.id}</span>` +
+      `<h3>${card.title}</h3><span class="rule-count">${card.count}</span></div>` +
+      `<dl class="rule-rows">${card.rows.map(([k, val]) =>
+        `<div class="rule-row"><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl>`;
+    ruleHost.append(el);
+  });
+
+  // The two comparison rails need labels only after they are in the document.
+  // (They are built above; the second rail gets its gutter in the same pass.)
+})();
+</script>
+</body>
+</html>

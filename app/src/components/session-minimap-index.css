@@ -1,0 +1,94 @@
+/* Turn index ---------------------------------------------------------------
+   A reserved lane on the left of the map, one decorative label per user
+   half-turn. The lane adds width to the rail while the track keeps its exact
+   x, width and right edge. Hover mode hides only the labels. */
+.session-minimap-turn-index {
+  position: absolute;
+  top: calc(var(--mm-pad-top) + 6px);
+  bottom: 13px;
+  left: 0;
+  width: calc(var(--mm-turn-index-w) + var(--mm-turn-index-pad) - 2px);
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast) var(--ease-base),
+    visibility var(--dur-fast);
+}
+
+.session-minimap-turn-page {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.session-minimap-turn-label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  color: #718398;
+  font-family: var(--mono);
+  font-size: var(--fs-8);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The prototype's short tick: 2 × 1px in the lane's 2px gap to the map. */
+.session-minimap-turn-label::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 2px;
+  height: 1px;
+  margin-top: -0.5px;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.session-minimap[data-minimap-turns='hover'] .session-minimap-turn-index {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.session-minimap[data-minimap-turns='hover']:hover
+  .session-minimap-turn-index {
+  opacity: 1;
+  visibility: visible;
+}
+
+.session-minimap[data-minimap-turns='visible'],
+.session-minimap[data-minimap-turns='hover'] {
+  flex: 0 0 calc(68px + var(--mm-turn-index-w));
+  width: calc(68px + var(--mm-turn-index-w));
+  padding-left: calc(4px + var(--mm-turn-index-w));
+}
+
+.session-minimap.is-wide[data-minimap-turns='visible'],
+.session-minimap.is-wide[data-minimap-turns='hover'] {
+  flex: 0 0 calc(132px + var(--mm-turn-index-w));
+  width: calc(132px + var(--mm-turn-index-w));
+  padding-left: calc(4px + var(--mm-turn-index-w));
+}
+
+@media (max-width: 1100px) {
+  .session-minimap[data-minimap-turns='visible'],
+  .session-minimap[data-minimap-turns='hover'],
+  .session-minimap.is-wide[data-minimap-turns='visible'],
+  .session-minimap.is-wide[data-minimap-turns='hover'] {
+    flex: 0 0 calc(64px + var(--mm-turn-index-w));
+    width: calc(64px + var(--mm-turn-index-w));
+    padding-left: calc(2px + var(--mm-turn-index-w));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-minimap-turn-index {
+    transition: none;
+  }
+}

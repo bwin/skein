@@ -1,0 +1,43 @@
+{
+  "name": "permission-deny",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-009000000000",
+  "mode": "default",
+  "extra": [
+    "--mcp-config",
+    "fixtures/mcp-permissions-deny.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-009000000000",
+    "--mcp-config",
+    "fixtures/mcp-permissions-deny.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "turns": [
+    "Create a file named row-13.txt with the line: plant here next year. Then tell me exactly how it went."
+  ],
+  "startedAt": "2026-03-02T11:40:00.000Z",
+  "durationMs": 6900,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-deny.jsonl",
+    "bytes": 23674,
+    "events": 52
+  }
+}

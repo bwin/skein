@@ -1,0 +1,27 @@
+/* Field shell shared by RangeField and Segmented: label, control, note. The
+   values are the Settings field's today. */
+
+.ui-field {
+  --ui-c-8da2b7: #8da2b7;
+  display: block;
+  margin-top: 16px;
+}
+
+.ui-field-label {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--ui-c-8da2b7);
+}
+
+.ui-field-note {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.55;
+  color: var(--faint);
+}

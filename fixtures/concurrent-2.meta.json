@@ -1,0 +1,35 @@
+{
+  "name": "concurrent-2",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-004000000000",
+  "mode": "default",
+  "extra": [
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-004000000000",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    "Start two subagents at once, in one message. The first counts the word 'row' in HARVEST.md, the second counts the word 'graft' in HARVEST.md. Do not open the notes yourself. Give me both numbers when they are back."
+  ],
+  "startedAt": "2026-03-02T10:00:00.000Z",
+  "durationMs": 19250,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\concurrent-2.jsonl",
+    "bytes": 82256,
+    "events": 164
+  }
+}

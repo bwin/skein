@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein favicon: the session-graph Sk with heavier lines and only the two subagent nodes">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A44F0"/><stop offset="1" stop-color="#4330D8"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#bg)"/>
+  <path d="M24.33 19.38 A7 7 0 1 0 15.04 29.42 L22.87 34.06 A7.6 7.6 0 1 1 12.77 44.96 M38.5 14 V50 M38.5 35.5 L50 22.5 M38.5 35.5 L50 48.5" fill="none" stroke="#FFFFFF" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="20.5" r="6.6" fill="#7DF3D0"/>
+  <circle cx="51" cy="50" r="6.6" fill="#FFB648"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein Racer, solid Sk favicon">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path transform="matrix(1 0 -.24 1 7.68 0)"
+        d="M30 20.5 H22.7 C17 20.5 13.9 23 14 26.5 C14.1 29.8 17.1 31.2 21.2 32.5 C25.7 33.9 28.1 35.6 28.1 39.2 C28.1 43.1 24.8 45.5 19.5 45.5 H10.7
+           M39.8 17 V47.5
+           M52.1 25 C50.4 30.3 46.7 33.6 40.6 35.4 C45.2 34.8 47.2 37.2 48.5 40.9 C49.6 44.1 51 45.2 55.8 45.2"
+        fill="none" stroke="#EAF4FF" stroke-width="6.6" stroke-linejoin="round"/>
+</svg>

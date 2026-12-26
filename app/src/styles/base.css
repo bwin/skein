@@ -1,0 +1,95 @@
+:root {
+  --bg: #080b0f;
+  --bg-raised: #0b0f14;
+  --panel: #0f141a;
+  --panel-2: #121922;
+  --line: #202933;
+  --line-strong: #2d3a48;
+  --text: #e8eef6;
+  --text-2: #c4d1df;
+  --muted: #8c9bac;
+  --faint: #627182;
+  --accent: #73b7ff;
+  --run: #e5a84b;
+  --done: #59c98b;
+  --fail: #f07171;
+  --async: #b39cff;
+  --queued: #8394a8;
+  --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+    Consolas, "Liberation Mono", monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #2b3745 transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-13);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+::selection {
+  background: #274763;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: var(--fs-code);
+  color: #d4e4f4;
+  background: #18212b;
+  padding: var(--sp-1) var(--sp-4);
+  border-radius: var(--r-2);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a3542;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4858;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.app {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}

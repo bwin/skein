@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Skein — Columns motion study</title>
+<style>
+  :root {
+    --bg: #080b0f;
+    --panel: #0b1015;
+    --panel-2: #0f141a;
+    --line: #202933;
+    --line-strong: #2d3a48;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --light: #eaf4ff;
+    --slate: #2a3948;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(115, 183, 255, .28); color: var(--light); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, select, input { font: inherit; }
+  button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 28px 40px 64px;
+  }
+  .topnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 28px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .topnav a { color: var(--muted); }
+  .topnav a:hover { color: var(--light); }
+  .topnav .tag { color: var(--faint); }
+  .head { max-width: 860px; }
+  .eyebrow {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 8px 0 8px;
+    font-size: 38px;
+    font-weight: 600;
+    letter-spacing: -.035em;
+    line-height: 1;
+  }
+  .lede {
+    margin: 0;
+    max-width: 780px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .lede strong { color: var(--text-2); font-weight: 500; }
+  .specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin-top: 18px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .specs span { padding: 9px 16px 9px 0; margin-right: 16px; position: relative; }
+  .specs span + span { padding-left: 0; }
+  .specs span + span::before {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: 11px;
+    width: 1px;
+    height: 8px;
+    background: var(--line-strong);
+  }
+  .specs span:last-child { margin-right: 0; }
+
+  .study { margin-top: 26px; }
+  .stage-panel {
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .stage {
+    --ar: 2;
+    position: relative;
+    display: block;
+    width: min(100%, calc(78vh * var(--ar)));
+    aspect-ratio: var(--ar);
+    margin: 0 auto;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  #canvas { display: block; width: 100%; height: 100%; opacity: 1; }
+
+  /* Center reading view: full-width field, 50% content box with 24px fades. */
+  .reading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .reading-overlay[hidden] { display: none; }
+  .reading-panel {
+    width: 50%;
+    height: 100%;
+    padding: 30px 38px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: hidden;
+    background: var(--bg);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+  .rp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rp-kicker {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .rp-chip {
+    padding: 3px 6px;
+    border: 1px solid #24455f;
+    border-radius: 2px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .rp-title { display: flex; flex-direction: column; gap: 7px; }
+  .rp-title span { height: 9px; border-radius: 2px; background: #33404d; }
+  .rp-title span:first-child { width: 64%; }
+  .rp-title span:last-child { width: 42%; height: 7px; background: #252f3a; }
+  .rp-meta { display: flex; gap: 9px; }
+  .rp-meta span { width: 52px; height: 6px; border-radius: 2px; background: #1c242d; }
+  .rp-rule { height: 1px; background: var(--line); }
+  .rp-lines { display: flex; flex-direction: column; gap: 8px; }
+  .rp-lines span { height: 6px; border-radius: 2px; background: #222c36; }
+  .rp-lines span:nth-child(1) { width: 94%; }
+  .rp-lines span:nth-child(2) { width: 88%; }
+  .rp-lines span:nth-child(3) { width: 71%; }
+  .rp-lines span:nth-child(4) { width: 91%; }
+  .rp-lines span:nth-child(5) { width: 63%; }
+  .rp-lines span:nth-child(6) { width: 80%; }
+  .rp-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .rp-card-head { display: flex; align-items: center; gap: 8px; }
+  .rp-card-head i { width: 6px; height: 6px; border-radius: 50%; background: #e5a84b; }
+  .rp-card-head i.is-agent { background: #b39cff; }
+  .rp-card-head b { width: 96px; height: 5px; border-radius: 2px; background: #2a3542; }
+  .rp-card-head em {
+    margin-left: auto;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 8px;
+    font-style: normal;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .rp-card-lines { display: flex; flex-direction: column; gap: 6px; }
+  .rp-card-lines span { height: 5px; border-radius: 2px; background: #1e2731; }
+  .rp-card-lines span:nth-child(1) { width: 96%; }
+  .rp-card-lines span:nth-child(2) { width: 74%; }
+  .rp-card-lines span:nth-child(3) { width: 86%; }
+  .rp-composer {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: #0b1015;
+  }
+  .rp-input { flex: 1; height: 6px; border-radius: 2px; background: #222c36; }
+  .rp-send { width: 38px; height: 18px; border: 1px solid #2b5a78; border-radius: 2px; background: #1b3b52; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 10px;
+    padding: 11px 13px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel-2);
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .btn:hover { border-color: #40536a; color: var(--light); background: #121922; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    min-width: 104px;
+    border-color: #2b4f6b;
+    background: #0e1923;
+    color: #cfe7ff;
+  }
+  .btn.primary:hover { background: #10202d; border-color: #3b6d92; }
+  .btn[aria-pressed="true"] {
+    border-color: #3b6d92;
+    background: #10202d;
+    color: var(--light);
+  }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--panel-2); border-color: var(--line); color: var(--text-2); }
+  .btn .icon { display: block; width: 10px; height: 10px; flex: 0 0 10px; }
+  .motion-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 2px 0 6px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .motion-state i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--faint);
+    box-shadow: 0 0 0 3px rgba(98,113,130,.08);
+  }
+  .motion-state.live { color: var(--accent); }
+  .motion-state.live i { background: var(--accent); box-shadow: 0 0 0 3px rgba(115,183,255,.12); }
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: var(--line);
+    margin: 0 1px;
+  }
+  .control {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .control output {
+    min-width: 42px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .04em;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 96px;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--line-strong);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 14px;
+    margin-top: -6px;
+    border: 1px solid #5d87ab;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  input[type="range"]:focus-visible { outline-offset: 5px; }
+  select {
+    height: 32px;
+    padding: 0 28px 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel-2);
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .04em;
+    cursor: pointer;
+  }
+  .spacer { flex: 1 1 24px; }
+  .stage-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .stage-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px 18px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .05em;
+    line-height: 1.5;
+  }
+  .stage-foot .note { color: var(--muted); }
+  .stage-foot .note.accent { color: var(--accent); }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 17px 18px 18px;
+    min-width: 0;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 15px;
+  }
+  .section-head h2 {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+  .section-head span {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-align: right;
+  }
+  .palette-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-bottom: 14px;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(var(--swatch-cols, 5), minmax(0, 1fr));
+    gap: 8px;
+  }
+  .swatch {
+    min-width: 0;
+  }
+  .chip {
+    height: 50px;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 2px;
+    margin-bottom: 8px;
+  }
+  .chip.field { border-color: var(--line-strong); }
+  .swatch-name {
+    display: block;
+    color: var(--text-2);
+    font-size: 10px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .swatch-hex {
+    display: block;
+    margin-top: 3px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+  }
+  .swatch-mix {
+    display: block;
+    margin-top: 1px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 8px;
+    opacity: .75;
+  }
+  .notes { display: grid; gap: 10px; align-content: start; }
+  .notes p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.62;
+  }
+  .notes p strong { color: var(--text-2); font-weight: 500; }
+  .notes code, .foot code {
+    color: var(--text-2);
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  .math {
+    margin-top: 2px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    background: #090e13;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .math b { color: var(--accent); font-weight: 500; }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px 28px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .04em;
+    line-height: 1.7;
+  }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .foot-links a { color: var(--muted); }
+  .foot-links a:hover { color: var(--light); }
+
+  html.export, html.export body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+  html.export .page { max-width: none; padding: 0; }
+  html.export .topnav,
+  html.export .head,
+  html.export .controls,
+  html.export .stage-foot,
+  html.export .meta-grid,
+  html.export .foot { display: none !important; }
+  html.export .study { margin: 0; }
+  html.export .stage-panel { border: 0; background: var(--bg); }
+  html.export .stage {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    aspect-ratio: auto;
+  }
+
+  @media (max-width: 1000px) {
+    .page { padding: 24px 28px 52px; }
+    .meta-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .reading-panel { padding: 22px 26px; gap: 12px; }
+    .rp-card.is-agent { display: none; }
+    .rp-lines span:nth-child(n+5) { display: none; }
+    .rp-card { padding: 8px 10px; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 20px 20px 44px; }
+    h1 { font-size: 32px; }
+    .topnav { padding-bottom: 22px; }
+    .controls { gap: 9px 10px; }
+    .spacer { display: none; }
+    .divider { display: none; }
+    .stage { width: 100%; }
+    .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .swatch:nth-child(n+4) { margin-top: 2px; }
+    .foot { flex-direction: column; }
+  }
+  @media (max-width: 520px) {
+    .rp-card { display: none; }
+    .rp-title span:last-child, .rp-meta { display: none; }
+    .rp-lines span:nth-child(n+4) { display: none; }
+    .reading-panel { padding: 18px 20px; gap: 10px; }
+  }
+  @media (max-width: 420px) {
+    .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btn { padding: 0 10px; }
+    input[type="range"] { width: 84px; }
+    .rp-lines span:nth-child(n+3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="topnav" aria-label="Brand">
+    <a href="../preview.html">← brand preview</a>
+    <span class="tag">motion study 01 · 2026</span>
+  </nav>
+
+  <header class="head">
+    <div class="eyebrow">skein · brand / motion</div>
+    <h1>Columns</h1>
+    <p class="lede">
+      A tileable field of vertical capsules. <strong>Thirty-two columns</strong> drift at
+      unique seeded speeds in both directions; every bar in a column moves together. One
+      constant <strong>6.3% gap</strong> separates capsules everywhere. The tile repeats on
+      both axes; the motion is continuous, with no temporal loop.
+    </p>
+    <div class="specs" aria-label="Animation specification">
+      <span>32 columns</span>
+      <span>6.3% global gap</span>
+      <span>32 unique speeds</span>
+      <span>deterministic seed</span>
+      <span>no external assets</span>
+    </div>
+  </header>
+
+  <main class="study">
+    <section class="stage-panel" aria-label="Columns animation">
+      <div class="stage" id="stage">
+        <canvas id="canvas" role="img" aria-label="Animated field of vertical rounded bars in blue-gray and cyan columns on a near-black field.">A field of vertical rounded capsules in slate, blue-gray, cyan and light tones on a near-black field.</canvas>
+        <div class="reading-overlay" id="readingOverlay" hidden>
+          <div class="reading-panel">
+            <div class="rp-head">
+              <span class="rp-kicker">session · local</span>
+              <span class="rp-chip">active</span>
+            </div>
+            <div class="rp-title"><span></span><span></span></div>
+            <div class="rp-meta"><span></span><span></span><span></span></div>
+            <div class="rp-rule"></div>
+            <div class="rp-lines" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="rp-card is-tool">
+              <div class="rp-card-head"><i></i><b></b><em>tool</em></div>
+              <div class="rp-card-lines"><span></span><span></span><span></span></div>
+            </div>
+            <div class="rp-card is-agent">
+              <div class="rp-card-head"><i class="is-agent"></i><b></b><em>agent</em></div>
+              <div class="rp-card-lines"><span></span><span></span></div>
+            </div>
+            <div class="rp-composer"><span class="rp-input"></span><span class="rp-send"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" role="group" aria-label="Animation controls">
+        <button class="btn primary" id="playBtn" type="button" aria-pressed="true" aria-label="Pause animation">
+          <span class="icon" id="playIcon" aria-hidden="true"></span>
+          <span id="playLabel">Pause</span>
+        </button>
+        <span class="motion-state live" id="motionState"><i aria-hidden="true"></i><span id="motionText">Live</span></span>
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="control" for="speed">Speed
+          <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1" aria-label="Speed multiplier"/>
+          <output id="speedOut" for="speed">1.00×</output>
+        </label>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="control" for="opacity">Opacity
+          <input id="opacity" type="range" min="0" max="100" step="1" value="100" aria-label="Animation opacity"/>
+          <output id="opacityOut" for="opacity">100%</output>
+        </label>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="control" for="tileSize">Tile
+          <select id="tileSize" aria-label="Tile size">
+            <option value="1024x512" selected>1024 × 512 · 2:1</option>
+            <option value="1280x720">1280 × 720 · 16:9</option>
+            <option value="960x960">960 × 960 · 1:1</option>
+          </select>
+        </label>
+
+        <span class="spacer"></span>
+
+        <div class="stage-actions">
+          <button class="btn" id="proofBtn" type="button" aria-pressed="false" aria-label="Toggle two by two tiled proof">2×2 proof</button>
+          <button class="btn" id="readingBtn" type="button" aria-pressed="false" aria-label="Toggle centered reading view">Center view</button>
+          <button class="btn ghost" id="staticBtn" type="button" aria-label="Pause and show the static first frame">Static frame</button>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <span id="stageMeta">1024 × 512 · 32 columns · single tile · continuous drift</span>
+        <span class="note" id="rmNote">Motion running · pause to inspect</span>
+      </div>
+    </section>
+
+    <section class="meta-grid">
+      <div class="panel">
+        <div class="section-head">
+          <h2>Palette</h2>
+          <span id="paletteSummary">field + four capsule tones · skein</span>
+        </div>
+        <div class="palette-controls">
+          <label class="control" for="paletteKey">Colors
+            <select id="paletteKey" aria-label="Capsule palette">
+              <option value="skein" selected>Skein</option>
+              <option value="original">Original</option>
+              <option value="ember">Ember</option>
+              <option value="iris">Iris</option>
+              <option value="moss">Moss</option>
+              <option value="rust">Rust</option>
+              <option value="pastel">Pastel</option>
+            </select>
+          </label>
+          <label class="control" for="fillMode">Fill
+            <select id="fillMode" aria-label="Colour assignment">
+              <option value="column" selected>Column</option>
+              <option value="bar">Per bar</option>
+            </select>
+          </label>
+        </div>
+        <div class="swatches" id="swatches" aria-live="polite"></div>
+      </div>
+
+      <div class="panel notes">
+        <div class="section-head">
+          <h2>How it works</h2>
+          <span>one canvas · no dependencies</span>
+        </div>
+        <p>
+          Each column is a seeded chain of two to five capsules. Heights fill the tile minus
+          one global gap — <code>17 / 269 = 6.3%</code> — so every capsule has the same
+          distance to the next, in every column and across the wrap. The whole chain is then
+          offset by <code>(phase + speed·t)</code>. Bars that cross the top or bottom are drawn
+          again one tile away and clipped, so the cut edges meet exactly when the tile repeats.
+        </p>
+        <p>
+          The 32-column grid divides the tile width exactly. Each column gets one of 32 unique
+          speeds from <code>0.035</code> to <code>0.365</code> cycles/s; neighbours differ by
+          at least two speed ranks, and directions/phases are independent. There is no
+          temporal loop, so no two columns fall back into sync. The layout is fixed at load;
+          no randomness runs per frame.
+        </p>
+        <div class="math">offset = ((phase + speed × <b>t</b>) mod 1) × tileH</div>
+        <p>
+          <strong>Colors</strong> switches among seven capsule sets — Skein, Original,
+          Ember, Iris, Moss, Rust and Pastel — all on the app's <code>#080b0f</code> field.
+          The original's teal field is not used. <strong>Fill</strong> chooses one colour per
+          column or one colour per capsule; the reference mixes capsule colours inside a
+          column. <strong>Opacity</strong> fades the whole field without touching the page.
+        </p>
+        <p>
+          <strong>Reduced motion:</strong> when the OS asks for it, the field opens paused at
+          frame zero. In the Skein palette, <strong>#111820 / #0b1015</strong> stay in the
+          wider brand palette but are not used as fills — near-black has too little separation
+          from the field at this scale.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Skein brand · motion study 01 · 32 columns · continuous drift · deterministic seed 0x5C3E17</span>
+    <span class="foot-links">
+      <a href="../../notes/COLUMNS-ANIMATION.md">notes</a>
+    </span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const COLS = 32;
+  const BAR_RATIO = 0.52;
+  // Measured from the supplied reference: 17 px gap on a 269 px tile.
+  const GAP = 17 / 269;
+  const SPEED_MIN = 0.035;
+  const SPEED_MAX = 0.365;
+  const SEED = 0x5C3E17;
+
+  const BG = '#080b0f';
+
+  // Two capsule sets, both on the app field. "original" is sampled from the
+  // supplied reference: its teal background is replaced by BG, the capsule
+  // tones are kept. Column counts scale the reference's 46 columns to 32.
+  const PALETTES = {
+    skein: {
+      label: 'Skein',
+      summary: 'field + four capsule tones · skein',
+      bg: BG,
+      tones: [
+        { name: 'Slate', hex: '#2a3948', cols: 21 },
+        { name: 'Blue-gray', hex: '#8c9bac', cols: 8 },
+        { name: 'Accent', hex: '#73b7ff', cols: 2, bright: true },
+        { name: 'Light', hex: '#eaf4ff', cols: 1, bright: true }
+      ]
+    },
+    original: {
+      label: 'Original',
+      summary: 'field + five capsule tones · original',
+      bg: BG,
+      tones: [
+        { name: 'Ink', hex: '#15212b', cols: 10 },
+        { name: 'Deep teal', hex: '#204651', cols: 8 },
+        { name: 'Green', hex: '#55c89d', cols: 6, bright: true },
+        { name: 'Mint', hex: '#8df9a2', cols: 5, bright: true },
+        { name: 'Teal', hex: '#309d8e', cols: 3 }
+      ]
+    },
+    ember: {
+      label: 'Ember',
+      summary: 'field + five amber tones · ember',
+      bg: BG,
+      tones: [
+        { name: 'Ember ink', hex: '#2b2014', cols: 10 },
+        { name: 'Deep amber', hex: '#6b451c', cols: 8 },
+        { name: 'Bronze', hex: '#b06a24', cols: 6 },
+        { name: 'Run amber', hex: '#e5a84b', cols: 5, bright: true },
+        { name: 'Sand', hex: '#f3d7a6', cols: 3, bright: true }
+      ]
+    },
+    iris: {
+      label: 'Iris',
+      summary: 'field + five violet tones · iris',
+      bg: BG,
+      tones: [
+        { name: 'Iris ink', hex: '#211b33', cols: 10 },
+        { name: 'Deep violet', hex: '#4c3d7a', cols: 8 },
+        { name: 'Iris', hex: '#7a63c4', cols: 6 },
+        { name: 'Async violet', hex: '#b39cff', cols: 5, bright: true },
+        { name: 'Lilac', hex: '#ddd2ff', cols: 3, bright: true }
+      ]
+    },
+    moss: {
+      label: 'Moss',
+      summary: 'field + five moss tones · moss',
+      bg: BG,
+      tones: [
+        { name: 'Moss ink', hex: '#1b2412', cols: 10 },
+        { name: 'Deep moss', hex: '#3f5520', cols: 8 },
+        { name: 'Fern', hex: '#6f8c33', cols: 6 },
+        { name: 'Moss', hex: '#a6c45a', cols: 5, bright: true },
+        { name: 'Pale moss', hex: '#d7e8a6', cols: 3, bright: true }
+      ]
+    },
+    rust: {
+      label: 'Rust',
+      summary: 'field + five rust tones · rust',
+      bg: BG,
+      tones: [
+        { name: 'Rust ink', hex: '#2a1515', cols: 10 },
+        { name: 'Deep rust', hex: '#5e2424', cols: 8 },
+        { name: 'Rust', hex: '#9c3b3b', cols: 6 },
+        { name: 'Brick red', hex: '#d96464', cols: 5, bright: true },
+        { name: 'Blush', hex: '#f0b0b0', cols: 3, bright: true }
+      ]
+    },
+    pastel: {
+      label: 'Pastel',
+      summary: 'field + five muted tones · pastel',
+      bg: BG,
+      tones: [
+        { name: 'Dusty rose', hex: '#c9a7ad', cols: 8 },
+        { name: 'Sage', hex: '#a9b8a3', cols: 7 },
+        { name: 'Lavender', hex: '#b3a8c9', cols: 6 },
+        { name: 'Butter', hex: '#d9c9a3', cols: 6 },
+        { name: 'Sky', hex: '#9fb8c9', cols: 5 }
+      ]
+    }
+  };
+
+  let paletteKey = 'skein';
+  let fillMode = 'column';
+  let view = 'full';
+
+  const TILES = {
+    '1024x512': { w: 1024, h: 512 },
+    '1280x720': { w: 1280, h: 720 },
+    '960x960': { w: 960, h: 960 }
+  };
+
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+  const playBtn = document.getElementById('playBtn');
+  const playLabel = document.getElementById('playLabel');
+  const playIcon = document.getElementById('playIcon');
+  const motionState = document.getElementById('motionState');
+  const motionText = document.getElementById('motionText');
+  const speedInput = document.getElementById('speed');
+  const speedOut = document.getElementById('speedOut');
+  const tileSelect = document.getElementById('tileSize');
+  const proofBtn = document.getElementById('proofBtn');
+  const readingBtn = document.getElementById('readingBtn');
+  const readingOverlay = document.getElementById('readingOverlay');
+  const staticBtn = document.getElementById('staticBtn');
+  const paletteSelect = document.getElementById('paletteKey');
+  const fillSelect = document.getElementById('fillMode');
+  const opacityInput = document.getElementById('opacity');
+  const opacityOut = document.getElementById('opacityOut');
+  const stageMeta = document.getElementById('stageMeta');
+  const rmNote = document.getElementById('rmNote');
+
+  const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const params = new URLSearchParams(location.search);
+  const exportMode = params.has('export');
+
+  let tile = TILES['1024x512'];
+  let proof = false;
+  let running = !reduceQuery.matches;
+  let phaseMs = 0;
+  let speed = 1;
+  let opacity = 100;
+  let rafId = 0;
+  let lastFrame = 0;
+  let cssW = 0;
+  let cssH = 0;
+  let dpr = 1;
+  let resizeQueued = false;
+
+  // ---- deterministic layout -------------------------------------------------
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(list, rng) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = list[i];
+      list[i] = list[j];
+      list[j] = tmp;
+    }
+    return list;
+  }
+
+  // Every column gets a unique speed level. The repair targets at least three
+  // ranks between neighbours and two between alternating columns; the shipped
+  // seed ends up with a minimum of two ranks either way, so no close pair reads
+  // as moving in sync.
+  function speedLevels(count) {
+    const rng = mulberry32(SEED ^ 0x51ed270b);
+    const levels = Array.from({ length: count }, (_, index) => index);
+    shuffle(levels, rng);
+    const minGap = 3;
+
+    for (let pass = 0; pass < 80; pass += 1) {
+      let moved = false;
+      for (let i = 1; i < count; i += 1) {
+        const prev = levels[i - 1];
+        const prev2 = i > 1 ? levels[i - 2] : null;
+        const next = i + 1 < count ? levels[i + 1] : null;
+        const ok =
+          Math.abs(levels[i] - prev) >= minGap &&
+          (prev2 === null || Math.abs(levels[i] - prev2) >= minGap - 1);
+        if (ok) continue;
+
+        for (let j = i + 1; j < count; j += 1) {
+          const candidate = levels[j];
+          if (Math.abs(candidate - prev) < minGap) continue;
+          if (prev2 !== null && Math.abs(candidate - prev2) < minGap - 1) continue;
+          if (next !== null && Math.abs(next - levels[i]) < minGap) continue;
+          const tmp = levels[i];
+          levels[i] = levels[j];
+          levels[j] = tmp;
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) break;
+    }
+
+    return levels;
+  }
+
+  function colorBag(palette, count) {
+    const total = palette.tones.reduce((n, tone) => n + tone.cols, 0);
+    const raw = palette.tones.map((tone) => (tone.cols / total) * count);
+    const counts = raw.map(Math.floor);
+    let remaining = count - counts.reduce((n, value) => n + value, 0);
+    const order = raw
+      .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+      .sort((a, b) => b.frac - a.frac);
+    for (let k = 0; k < remaining; k++) {
+      counts[order[k % order.length].index] += 1;
+    }
+
+    const bag = [];
+    palette.tones.forEach((tone, index) => {
+      for (let n = 0; n < counts[index]; n++) bag.push(tone.hex);
+    });
+    return bag;
+  }
+
+  function separateBright(colors, palette) {
+    const bright = new Set(palette.tones.filter((t) => t.bright).map((t) => t.hex));
+    const quiet = palette.tones.filter((t) => !t.bright).map((t) => t.hex);
+    for (let i = 1; i < colors.length; i++) {
+      if (!bright.has(colors[i]) || !bright.has(colors[i - 1])) continue;
+      const j = colors.findIndex((c, k) => k > i && quiet.includes(c));
+      if (j > -1) {
+        const tmp = colors[i];
+        colors[i] = colors[j];
+        colors[j] = tmp;
+      }
+    }
+    return colors;
+  }
+
+  function buildColumns() {
+    const rng = mulberry32(SEED);
+    const palette = PALETTES[paletteKey];
+    const levels = speedLevels(COLS);
+
+    const columns = [];
+    for (let i = 0; i < COLS; i++) {
+      const c = mulberry32(SEED ^ Math.imul(i + 1, 0x9e3779b1));
+
+      // 2–5 capsules per column, weighted toward the reference's 4–5.
+      const roll = c();
+      const count = roll < 0.05 ? 2 : roll < 0.22 ? 3 : roll < 0.7 ? 4 : 5;
+      const available = 1 - count * GAP;
+      const weights = [];
+      let weightSum = 0;
+      for (let b = 0; b < count; b++) {
+        const weight = 0.75 + c() * 0.5;
+        weights.push(weight);
+        weightSum += weight;
+      }
+
+      // One global gap. Heights take the rest of the column; the gap is the
+      // same between every pair of capsules in every column and across the wrap.
+      const bars = [];
+      let cursor = 0;
+      for (let b = 0; b < count; b++) {
+        const h = (available * weights[b]) / weightSum;
+        bars.push({ h, gap: GAP, start: cursor, color: null });
+        cursor += h + GAP;
+      }
+
+      const rank = levels[i];
+      const magnitude =
+        SPEED_MIN + (rank * (SPEED_MAX - SPEED_MIN)) / (COLS - 1);
+      const direction = c() < 0.5 ? -1 : 1;
+
+      columns.push({
+        color: null,
+        bars,
+        phase: c(),
+        speed: direction * magnitude
+      });
+    }
+
+    if (fillMode === 'bar') {
+      const totalBars = columns.reduce((n, column) => n + column.bars.length, 0);
+      const bag = colorBag(palette, totalBars);
+      shuffle(bag, rng);
+      let index = 0;
+      for (const column of columns) {
+        for (const bar of column.bars) bar.color = bag[index++];
+      }
+    } else {
+      const bag = colorBag(palette, COLS);
+      shuffle(bag, rng);
+      separateBright(bag, palette);
+      columns.forEach((column, index) => {
+        column.color = bag[index];
+      });
+    }
+
+    return columns;
+  }
+
+  let columns = buildColumns();
+
+  // ---- drawing --------------------------------------------------------------
+
+  function mod(n, m) {
+    return ((n % m) + m) % m;
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function capsule(x, y, w, h) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, w / 2);
+    ctx.fill();
+  }
+
+  function drawTile(x0, y0, w, h) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, w, h);
+    ctx.clip();
+
+    ctx.fillStyle = PALETTES[paletteKey].bg;
+    ctx.fillRect(x0, y0, w, h);
+
+    const pitch = w / COLS;
+    const barW = pitch * BAR_RATIO;
+    const t = phaseMs / 1000;
+
+    for (let i = 0; i < COLS; i++) {
+      const col = columns[i];
+      const offset = mod(col.phase + col.speed * t, 1);
+      const bx = x0 + (i + 0.5) * pitch - barW / 2;
+
+      for (const bar of col.bars) {
+        ctx.fillStyle = fillMode === 'bar' ? bar.color : col.color;
+        const start = mod(bar.start + offset, 1);
+        const bh = bar.h * h;
+        const by = y0 + start * h;
+
+        // The tile is periodic in Y: draw the previous copy too. The clip cuts both
+        // copies at the tile edge, so their flat cut edges meet in the neighbouring tile.
+        capsule(bx, by, barW, bh);
+        capsule(bx, by - h, barW, bh);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawSeamGuides(w, h) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(115, 183, 255, 0.42)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(w / 2 + 0.5, 0);
+    ctx.lineTo(w / 2 + 0.5, h);
+    ctx.moveTo(0, h / 2 + 0.5);
+    ctx.lineTo(w, h / 2 + 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Small corner ticks make the four tile bounds legible without a heavy frame.
+    ctx.strokeStyle = 'rgba(115, 183, 255, 0.26)';
+    const tick = Math.min(13, w * 0.025);
+    ctx.beginPath();
+    for (const [cx, cy, sx, sy] of [
+      [0, 0, 1, 1], [w, 0, -1, 1], [0, h, 1, -1], [w, h, -1, -1]
+    ]) {
+      ctx.moveTo(cx + sx * 0.5, cy + sy * 0.5 + sy * tick);
+      ctx.lineTo(cx + sx * 0.5, cy + sy * 0.5);
+      ctx.lineTo(cx + sx * 0.5 + sx * tick, cy + sy * 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render() {
+    if (!cssW || !cssH) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (view === 'reading') {
+      // Half-size capsules, matching the 2x2 proof, across the full stage.
+      const tw = cssW / 2;
+      const th = cssH / 2;
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          drawTile(col * tw, row * th, tw, th);
+        }
+      }
+    } else if (proof) {
+      const tw = cssW / 2;
+      const th = cssH / 2;
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          drawTile(col * tw, row * th, tw, th);
+        }
+      }
+      drawSeamGuides(cssW, cssH);
+    } else {
+      drawTile(0, 0, cssW, cssH);
+    }
+  }
+
+  // ---- sizing ---------------------------------------------------------------
+
+  function resizeCanvas() {
+    resizeQueued = false;
+    const rect = canvas.getBoundingClientRect();
+    const nextDpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+
+    if (w === cssW && h === cssH && nextDpr === dpr) {
+      render();
+      return;
+    }
+
+    cssW = w;
+    cssH = h;
+    dpr = nextDpr;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+
+  function queueResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(resizeCanvas);
+  }
+
+  const ro = new ResizeObserver(queueResize);
+  ro.observe(stage);
+  window.addEventListener('resize', queueResize, { passive: true });
+
+  // ---- animation -----------------------------------------------------------
+
+  function tick(now) {
+    rafId = 0;
+    if (!running) return;
+    if (!lastFrame) lastFrame = now;
+    let dt = now - lastFrame;
+    lastFrame = now;
+    if (dt > 100) dt = 100;
+    phaseMs += dt * speed;
+    render();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (rafId || !running) return;
+    lastFrame = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else if (running) start();
+  });
+
+  // ---- UI -------------------------------------------------------------------
+
+  function setIcon(isRunning) {
+    playIcon.innerHTML = isRunning
+      ? '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="3" height="8" fill="currentColor"/><rect x="6" y="1" width="3" height="8" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 1.4 8.5 5 2 8.6Z" fill="currentColor"/></svg>';
+  }
+
+  function updateMeta() {
+    const layout = view === 'reading'
+      ? 'center preview · half-size bars'
+      : proof
+        ? '2×2 proof · dashed lines mark seams'
+        : 'single tile';
+    stageMeta.textContent = `${tile.w} × ${tile.h} · ${COLS} columns · ${PALETTES[paletteKey].label} · ${fillMode === 'bar' ? 'per bar' : 'per column'} · ${opacity}% · ${layout} · continuous drift`;
+    if (reduceQuery.matches) {
+      rmNote.textContent = running
+        ? 'Reduced motion preference detected · playing on request'
+        : 'Reduced motion preference detected · static by default';
+      rmNote.classList.remove('accent');
+    } else if (!running) {
+      rmNote.textContent = phaseMs === 0 ? 'Static frame · first frame' : 'Paused · static frame';
+      rmNote.classList.remove('accent');
+    } else {
+      rmNote.textContent = 'Motion running · pause to inspect seams';
+      rmNote.classList.remove('accent');
+    }
+  }
+
+  function updateUI() {
+    playBtn.setAttribute('aria-pressed', String(running));
+    playBtn.setAttribute('aria-label', running ? 'Pause animation' : 'Play animation');
+    playLabel.textContent = running ? 'Pause' : 'Play';
+    setIcon(running);
+    motionState.classList.toggle('live', running);
+    motionText.textContent = running ? 'Live' : 'Static';
+    proofBtn.setAttribute('aria-pressed', String(proof));
+    updateMeta();
+  }
+
+  function toggleRunning() {
+    running = !running;
+    if (running) start();
+    else stop();
+    updateUI();
+  }
+
+  function setProof(next) {
+    proof = next;
+    proofBtn.setAttribute('aria-pressed', String(proof));
+    render();
+    updateMeta();
+  }
+
+  function setView(mode) {
+    if ((mode !== 'full' && mode !== 'reading') || mode === view) return view;
+    view = mode;
+    const reading = view === 'reading';
+    readingBtn.setAttribute('aria-pressed', String(reading));
+    readingOverlay.hidden = !reading;
+    proofBtn.disabled = reading;
+    render();
+    updateMeta();
+    return view;
+  }
+
+  function setStatic() {
+    running = false;
+    stop();
+    phaseMs = 0;
+    render();
+    updateUI();
+  }
+
+  function setTile(key) {
+    tile = TILES[key] || TILES['1024x512'];
+    columns = buildColumns();
+    stage.style.setProperty('--ar', String(tile.w / tile.h));
+    queueResize();
+    updateMeta();
+  }
+
+  playBtn.addEventListener('click', toggleRunning);
+  proofBtn.addEventListener('click', () => setProof(!proof));
+  readingBtn.addEventListener('click', () => setView(view === 'reading' ? 'full' : 'reading'));
+  staticBtn.addEventListener('click', setStatic);
+  paletteSelect.addEventListener('change', () => setPalette(paletteSelect.value));
+  fillSelect.addEventListener('change', () => setFillMode(fillSelect.value));
+  opacityInput.addEventListener('input', () => setOpacity(opacityInput.value));
+
+  speedInput.addEventListener('input', () => {
+    speed = Number(speedInput.value);
+    speedOut.textContent = speed.toFixed(2) + '×';
+  });
+
+  tileSelect.addEventListener('change', () => {
+    setTile(tileSelect.value);
+    updateMeta();
+  });
+
+  reduceQuery.addEventListener('change', (event) => {
+    if (event.matches) {
+      running = false;
+      stop();
+      phaseMs = 0;
+      render();
+    }
+    updateUI();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.code !== 'Space' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+    event.preventDefault();
+    toggleRunning();
+  });
+
+  // Swatches and counts follow the active palette and its assignment mode.
+  function renderPalette() {
+    const palette = PALETTES[paletteKey];
+    const counts = new Map();
+    if (fillMode === 'bar') {
+      for (const col of columns) {
+        for (const bar of col.bars) {
+          counts.set(bar.color, (counts.get(bar.color) || 0) + 1);
+        }
+      }
+    } else {
+      for (const col of columns) {
+        counts.set(col.color, (counts.get(col.color) || 0) + 1);
+      }
+    }
+    const unit = fillMode === 'bar' ? 'bars' : 'cols';
+
+    const wrap = document.getElementById('swatches');
+    wrap.style.setProperty('--swatch-cols', String(palette.tones.length + 1));
+    wrap.textContent = '';
+
+    const add = (name, hex, mix, field = false) => {
+      const item = document.createElement('div');
+      item.className = 'swatch';
+
+      const chip = document.createElement('div');
+      chip.className = field ? 'chip field' : 'chip';
+      chip.style.background = hex;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'swatch-name';
+      nameEl.textContent = name;
+
+      const hexEl = document.createElement('span');
+      hexEl.className = 'swatch-hex';
+      hexEl.textContent = hex.toUpperCase();
+
+      const mixEl = document.createElement('span');
+      mixEl.className = 'swatch-mix';
+      mixEl.textContent = mix;
+
+      item.append(chip, nameEl, hexEl, mixEl);
+      wrap.append(item);
+    };
+
+    add('Field', palette.bg, 'app --bg', true);
+    for (const tone of palette.tones) {
+      add(tone.name, tone.hex, `${counts.get(tone.hex) || 0} ${unit}`);
+    }
+
+    document.getElementById('paletteSummary').textContent = palette.summary;
+
+    const names = palette.tones.map((tone) => tone.name.toLowerCase());
+    const list = names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+      : names[0];
+    canvas.setAttribute(
+      'aria-label',
+      `Animated field of vertical rounded capsules in ${list} tones, ${fillMode === 'bar' ? 'one colour per capsule' : 'one colour per column'}, on a near-black field.`
+    );
+  }
+
+  function setPalette(key) {
+    if (!PALETTES[key] || key === paletteKey) return paletteKey;
+    paletteKey = key;
+    paletteSelect.value = key;
+    columns = buildColumns();
+    renderPalette();
+    render();
+    updateMeta();
+    return paletteKey;
+  }
+
+  function setFillMode(mode) {
+    if ((mode !== 'column' && mode !== 'bar') || mode === fillMode) return fillMode;
+    fillMode = mode;
+    fillSelect.value = mode;
+    columns = buildColumns();
+    renderPalette();
+    render();
+    updateMeta();
+    return fillMode;
+  }
+
+  function setOpacity(value) {
+    const next = Number(value);
+    opacity = clamp(Number.isFinite(next) ? Math.round(next) : 100, 0, 100);
+    opacityInput.value = String(opacity);
+    opacityOut.textContent = `${opacity}%`;
+    canvas.style.opacity = String(opacity / 100);
+    return opacity;
+  }
+
+  // ---- boot -----------------------------------------------------------------
+
+  if (exportMode) {
+    document.documentElement.classList.add('export');
+    running = false;
+    stop();
+    proof = params.get('proof') === '1';
+  }
+
+  stage.style.setProperty('--ar', String(tile.w / tile.h));
+  const paletteParam = params.get('palette');
+  if (paletteParam && PALETTES[paletteParam]) setPalette(paletteParam);
+  const fillParam = params.get('fill');
+  if (fillParam === 'bar' || fillParam === 'column') setFillMode(fillParam);
+  setOpacity(params.get('opacity') ?? 100);
+  if (params.get('view') === 'reading') setView('reading');
+  setIcon(running);
+  renderPalette();
+  updateUI();
+  resizeCanvas();
+  if (running) start();
+
+  // Small capture/verification API. Not used by the page itself.
+  window.__columns = {
+    seek(ms) {
+      running = false;
+      stop();
+      phaseMs = Math.max(0, Number(ms) || 0);
+      render();
+      updateUI();
+      return phaseMs;
+    },
+    play() {
+      running = true;
+      start();
+      updateUI();
+    },
+    pause() {
+      running = false;
+      stop();
+      updateUI();
+    },
+    proof(on = true) {
+      setProof(Boolean(on));
+    },
+    tile(key) {
+      setTile(key);
+      tileSelect.value = key;
+    },
+    palette(key) {
+      setPalette(key);
+      return paletteKey;
+    },
+    fill(mode) {
+      setFillMode(mode);
+      return fillMode;
+    },
+    view(mode) {
+      setView(mode);
+      return view;
+    },
+    opacity(value) {
+      return setOpacity(value);
+    },
+    setSpeed(value) {
+      speed = Number(value) || 1;
+      speedInput.value = String(speed);
+      speedOut.textContent = speed.toFixed(2) + '×';
+    },
+    state() {
+      return {
+        exportMode,
+        proof,
+        running,
+        phaseMs,
+        speed,
+        opacity,
+        palette: paletteKey,
+        paletteLabel: PALETTES[paletteKey].label,
+        paletteTones: PALETTES[paletteKey].tones.map((tone) => ({
+          name: tone.name,
+          hex: tone.hex,
+          cols: tone.cols
+        })),
+        fill: fillMode,
+        view,
+        tile: { w: tile.w, h: tile.h },
+        canvas: { w: cssW, h: cssH, dpr },
+        drift: true,
+        columns: columns.map((c) => ({
+          speed: c.speed,
+          color: c.color,
+          phase: c.phase,
+          bars: c.bars.length,
+          colors: c.bars.map((b) => b.color),
+          gaps: c.bars.map((b) => Number(b.gap.toFixed(4))),
+          starts: c.bars.map((b) => Number(b.start.toFixed(4))),
+          heights: c.bars.map((b) => Number(b.h.toFixed(4)))
+        }))
+      };
+    },
+    render
+  };
+})();
+</script>
+</body>
+</html>

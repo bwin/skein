@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: overlapping indigo S and coral K on a light tile">
+  <defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path d="M28.27 23.06 A7.7 7.4 0 1 0 18.69 30.87 L23.51 32.06 A8.53 8.2 0 1 1 12.9 40.71" fill="none" stroke="#fff" stroke-width="8.5"/></mask></defs>
+  <rect width="64" height="64" rx="14.5" fill="#F5F6FA"/>
+  <g transform="translate(5.52 4.92) scale(0.84)">
+    <path d="M28.27 23.06 A7.7 7.4 0 1 0 18.69 30.87 L23.51 32.06 A8.53 8.2 0 1 1 12.9 40.71" fill="none" stroke="#4F46E5" stroke-width="8.5"/>
+    <path d="M36.75 36.66 L44.96 52.45 L54.54 52.45 L36.75 18.23 Z" fill="#FF6B57"/>
+    <path d="M36.75 46.88 L53.99 12.05 L44.51 12.05 L36.75 27.72 Z" fill="#FF6B57"/>
+    <path d="M33.5 12.05 V52.45" fill="none" stroke="#FF6B57" stroke-width="8.5"/>
+    <g mask="url(#m)">
+    <path d="M36.75 36.66 L44.96 52.45 L54.54 52.45 L36.75 18.23 Z" fill="#2A1F7A"/>
+    <path d="M36.75 46.88 L53.99 12.05 L44.51 12.05 L36.75 27.72 Z" fill="#2A1F7A"/>
+    <path d="M33.5 12.05 V52.45" fill="none" stroke="#2A1F7A" stroke-width="8.5"/>
+    </g>
+  </g>
+</svg>

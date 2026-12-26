@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "fixture-files": {
+      "command": "node",
+      "args": [
+        "-e",
+        "process.exit(0)"
+      ]
+    },
+    "fixture-search": {
+      "type": "http",
+      "url": "http://fixture-search.invalid/mcp"
+    }
+  }
+}

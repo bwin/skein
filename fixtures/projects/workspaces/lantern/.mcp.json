@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "fixture-notes": {
+      "command": "node",
+      "args": [
+        "-e",
+        "process.exit(0)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,263 @@
+/* Split button: attached primary panel ---------------------------------- */
+
+.split-button {
+  --split-primary: var(--accent);
+  --split-primary-hover: #96cbff;
+  --split-primary-press: #4f9ae8;
+  --split-primary-fg: #06121f;
+  --split-divider: #0b1016;
+  --split-focus-on-fill: var(--focus-ring-on-fill);
+  --split-focus-in-fill: #06121f;
+  --split-h: 25px;
+  --split-chev-w: 30px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  height: var(--split-h);
+  min-width: 0;
+  border-radius: var(--r-btn);
+  background: var(--split-primary);
+  color: var(--split-primary-fg);
+}
+
+.split-button-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  height: var(--split-h);
+  min-width: 30px;
+  padding: 0 var(--sp-9);
+  border: 0;
+  border-radius: var(--r-4) 0 0 var(--r-4);
+  background: var(--split-primary);
+  color: var(--split-primary-fg);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.split-button--icon-only .split-button-main {
+  width: var(--split-chev-w);
+  min-width: var(--split-chev-w);
+  padding: 0;
+}
+
+.split-button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.split-button-icon svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.split-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.split-button-chev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--split-chev-w);
+  height: var(--split-h);
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--split-divider);
+  border-radius: 0 var(--r-4) var(--r-4) 0;
+  background: var(--split-primary);
+  color: var(--split-primary-fg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.split-button-main:hover:not(:disabled),
+.split-button-chev:hover:not(:disabled),
+.split-button.is-open .split-button-main,
+.split-button.is-open .split-button-chev {
+  background: var(--split-primary-hover);
+  color: var(--split-primary-fg);
+}
+
+.split-button-main:active:not(:disabled),
+.split-button-chev:active:not(:disabled) {
+  background: var(--split-primary-press);
+  color: var(--split-primary-fg);
+}
+
+.split-button-main:focus-visible,
+.split-button-chev:focus-visible {
+  outline: 1px solid var(--split-focus-on-fill);
+  outline-offset: var(--focus-offset-in);
+}
+
+/* A disabled main is inert on its own; the chevron stays fully available. */
+.split-button.is-main-disabled .split-button-main {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* The open menu is flush: the split loses the corners that meet the panel. */
+.split-button.is-menu-below .split-button-main {
+  border-bottom-left-radius: 0;
+}
+
+.split-button.is-menu-below .split-button-chev {
+  border-bottom-right-radius: 0;
+}
+
+.split-button.is-menu-above .split-button-main {
+  border-top-left-radius: 0;
+}
+
+.split-button.is-menu-above .split-button-chev {
+  border-top-right-radius: 0;
+}
+
+/* Attached panel: the shared popover surface. */
+.split-button-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+  overflow-y: auto;
+  padding: var(--sp-5);
+  border: 1px solid var(--pop-border);
+  border-radius: var(--pop-radius);
+  background: var(--pop-bg);
+  color: #eef5fc;
+  box-shadow: var(--pop-shadow);
+  outline: none;
+}
+
+.split-button-menu.is-below {
+  border-top-right-radius: 0;
+}
+
+.split-button-menu.is-above {
+  border-bottom-right-radius: 0;
+}
+
+.split-button-menu:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.split-button-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: var(--sp-9);
+  align-items: center;
+  width: 100%;
+  padding: var(--sp-7) var(--sp-8);
+  border: 0;
+  border-radius: var(--r-3);
+  background: transparent;
+  color: #eef5fc;
+  font-family: var(--sans);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.split-button-item:hover:not(:disabled),
+.split-button-item:focus-visible {
+  background-image: var(--row-hover-layer);
+  color: #eef5fc;
+}
+
+.split-button-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.split-button-item:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.split-button-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.split-button-item-icon svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+
+.split-button-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.split-button-item-label {
+  white-space: nowrap;
+}
+
+.split-button-item-desc {
+  font-family: var(--sans);
+  font-size: var(--fs-9-5);
+  font-weight: 400;
+  line-height: 1.4;
+  color: #aebdcc;
+  white-space: normal;
+}
+
+.split-button-item-hint {
+  align-self: center;
+  padding: var(--sp-1) var(--sp-4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--r-2);
+  background: transparent;
+  color: #aebdcc;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.split-button-item.is-danger {
+  color: #ffb4b4;
+}
+
+.split-button-item.is-danger .split-button-item-desc {
+  color: #d99a9e;
+}
+
+.split-button-item.is-danger:hover:not(:disabled),
+.split-button-item.is-danger:focus-visible {
+  background: rgba(240, 113, 113, 0.12);
+  color: #ffb4b4;
+}
+
+.split-button-sep {
+  height: 1px;
+  margin: var(--sp-4) var(--sp-6);
+  background: rgba(255, 255, 255, 0.12);
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein Margin favicon, with an enlarged raised k">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <path fill="none" stroke="#EAF4FF" stroke-width="7" stroke-linecap="square" d="M29 20
+        C26.7 18.5 24.4 18 22 18 C16.9 18 13.5 20.7 13.5 25
+        C13.5 28.7 16 30.4 22.5 32.9 C28.1 35.1 31.2 37.3 31.2 41.9
+        C31.2 46.7 27.3 49.5 22.2 49.5 Q16.8 49.5 12.7 46.4"/>
+  <path fill="#6FC3FF" d="M36 12 H42 V27 L49.6 19 H56.4 L46.6 29.3 L56.8 41 H49.3 L42 32 V41 H36 Z"/>
+</svg>

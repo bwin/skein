@@ -1,0 +1,318 @@
+/* Crew rail -------------------------------------------------------------- */
+/* Card states, tones, the peek overlay and the narrow layout load before the
+   base card rules below, which win ties: .crew-card:hover and [data-tone] over
+   .crew-main, .is-selected and .is-hotkey-exact; .crew-stats over .crew-main-stats. */
+
+.crew-card[data-depth],
+.crew-card.crew-main {
+  position: relative;
+}
+
+.crew-card[data-depth] {
+  padding-left: calc(9px + var(--crew-depth, 0px));
+}
+
+.crew-card.crew-main {
+  margin-bottom: var(--sp-10);
+  border-left-color: #35506a;
+  background: #0c131a;
+}
+
+.crew-main .crew-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.crew-card.is-selected {
+  border-color: #35506a;
+  border-left-color: var(--accent);
+  background: #101a24;
+  box-shadow: inset 0 0 0 1px rgba(115, 183, 255, 0.08);
+}
+
+.crew-card.is-selected .crew-open {
+  color: var(--accent);
+}
+
+.crew-card[data-depth] .crew-status-line,
+.crew-card[data-depth] .crew-title,
+.crew-card[data-depth] .crew-progress,
+.crew-card[data-depth] .crew-summary,
+.crew-card[data-depth] .crew-stats {
+  position: relative;
+}
+
+.crew-main-stats {
+  color: var(--muted);
+}
+
+/* One tone per status word: the word's colour, and the edge of a card at work
+   (crew-rail.css). */
+.crew-status-text[data-tone='idle'] {
+  --crew-tone: var(--status-idle);
+}
+
+.crew-card[data-tone='working'],
+.crew-status-text[data-tone='working'] {
+  --crew-tone: var(--status-working);
+}
+
+.crew-status-text[data-tone='active'] {
+  --crew-tone: var(--status-active);
+}
+
+.crew-status-text[data-tone='stopped'] {
+  --crew-tone: var(--status-stopped);
+}
+
+.crew-status-text[data-tone='error'] {
+  --crew-tone: var(--status-error);
+}
+
+.crew-card[data-tone='queued'],
+.crew-status-text[data-tone='queued'] {
+  --crew-tone: var(--status-queued);
+}
+
+.crew-card[data-tone='launched'],
+.crew-status-text[data-tone='launched'] {
+  --crew-tone: var(--status-launched);
+}
+
+.crew-status-text[data-tone] {
+  color: var(--crew-tone);
+}
+
+.session-workspace.is-crew-peek > .rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--crew-w, 300px), 90vw);
+  max-height: none;
+  /* Above the ring tooltip (45), below portalled split/agent menus (80). */
+  z-index: var(--z-drawer);
+  border-left: 1px solid #2a3948;
+  border-bottom: 0;
+  box-shadow: -18px 0 60px rgba(0, 0, 0, 0.55);
+}
+
+/* The left-edge handle must still work while the rail floats over the pane. */
+.session-workspace.is-crew-peek > .rail > .pane-resizer {
+  display: block;
+}
+
+/* The number takes the slot already used by view/open; opacity keeps it. */
+.crew-card.is-hotkey-row .crew-open {
+  opacity: 0;
+}
+
+.crew-card.is-hotkey-exact {
+  border-color: var(--accent);
+  background: #12202d;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.crew-card.is-hotkey-exact .crew-title {
+  color: #f1f8ff;
+}
+
+@media (max-width: 900px) {
+  .crew-card.crew-main {
+    margin-bottom: 0;
+  }
+
+  /* The compact horizontal rail keeps only the status line, title and stats. */
+  .rail .crew-progress,
+  .rail .crew-summary {
+    display: none;
+  }
+
+  /* The stacked layout turns the rail list into a horizontal strip. A peek is
+     a right-hand overlay, so restore the normal vertical list there and make
+     sure the single grid row is not an empty auto row above main. */
+  .session-workspace.is-crew-peek > .rail .rail-list {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--sp-9);
+  }
+
+  .session-workspace.is-crew-peek > .rail .crew-card {
+    flex: 0 0 auto;
+    margin: var(--sp-2) 0;
+  }
+
+  .session-workspace.is-crew-peek > .rail .crew-card.crew-main {
+    margin-bottom: var(--sp-10);
+  }
+}
+
+.rail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: #090d12;
+}
+
+.rail-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: 11px 12px 9px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-title {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.rail-subtitle {
+  margin-top: var(--sp-3);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.05em;
+  color: var(--faint);
+}
+
+.rail-counts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.rail-count {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.rail-count.is-active {
+  color: var(--status-working);
+}
+
+.rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-9);
+}
+
+.crew-card {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--sp-7);
+  padding: var(--sp-8) var(--sp-9);
+  border: 1px solid var(--line);
+  border-left: 2px solid #232c37;
+  border-radius: var(--r-2);
+  background: #0d1218;
+  text-align: left;
+  cursor: pointer;
+}
+
+.crew-card:hover {
+  border-color: #3b4a5c;
+  border-left-color: #4d6177;
+  background-image: var(--row-hover-layer);
+}
+
+.crew-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.crew-card[data-tone] {
+  border-left-color: var(--crew-tone);
+}
+
+.crew-status-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.crew-depth {
+  color: #536273;
+}
+
+.crew-status-spacer {
+  flex: 1;
+}
+
+.crew-open {
+  color: #536273;
+}
+
+.crew-card:hover .crew-open {
+  color: var(--accent);
+}
+
+.crew-title {
+  margin: var(--sp-5) 0 var(--sp-4);
+  color: var(--text);
+  font-size: var(--fs-12-5);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.crew-progress {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: var(--sp-4);
+  color: #a2b2c4;
+  font-size: var(--fs-11);
+  line-height: 1.42;
+}
+
+.crew-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-7);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: var(--faint);
+}
+
+.crew-stats-final {
+  color: var(--muted);
+}
+
+.crew-type {
+  color: #58697b;
+}
+
+.crew-id {
+  color: #52667a;
+}
+
+.crew-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: var(--sp-5);
+  color: #a8b7c7;
+  font-size: var(--fs-10-5);
+  line-height: 1.45;
+}

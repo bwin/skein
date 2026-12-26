@@ -1,0 +1,348 @@
+/*
+ * Compact effort picker shared by the composer and Settings.
+ *
+ * The pill matches the chips of SessionSettingsGroup beside it: same height, border, background, mono size
+ * and horizontal padding. Inside it are the reset key, five bars and a short
+ * value. The reset key is a separate button, so the five bars stay exactly
+ * low/med/high/xhigh/max and CLI default remains reachable.
+ *
+ * The selected bar is graded (lo/med/hi/xhi/max); the compact track is 13px so
+ * max can grow 1px above and 1px below the 11px footprint, and hover previews
+ * the height a bar would have when active. The value slot is measured in the
+ * control's own font so the compact pill stays tight.
+ */
+
+.effort-control {
+  --effort-value-w: 16px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+  flex: none;
+  width: fit-content;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 var(--sp-7);
+  border: 1px solid rgba(232, 238, 246, 0.1);
+  border-radius: var(--r-6);
+  background: rgba(17, 24, 32, 0.6);
+  color: #c8d9e8;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* CLI reset key ------------------------------------------------------------ */
+
+.effort-key {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7f93a6;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.effort-key:hover:not(:disabled, [aria-disabled='true']) {
+  color: #c8d9e8;
+}
+
+.effort-key:focus-visible {
+  border-radius: var(--r-2);
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+/* Five bars --------------------------------------------------------------- */
+
+.effort-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  flex: none;
+  height: 12px;
+}
+
+.effort-bar {
+  display: grid;
+  place-items: end center;
+  width: 8px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.effort-bar i {
+  display: block;
+  width: 3px;
+  height: 7px;
+  background: #3a4858;
+  transition: background-color var(--dur-fast) linear;
+}
+
+.effort-bar.is-selected i {
+  height: 11px;
+  background: var(--accent);
+}
+
+/* Tiered selected heights: only the selected bar moves. */
+.effort-control--tiered[data-selected="lo"] .effort-bar.is-selected i {
+  height: 7px;
+}
+
+.effort-control--tiered[data-selected="med"] .effort-bar.is-selected i {
+  height: 9px;
+}
+
+.effort-control--tiered[data-selected="hi"] .effort-bar.is-selected i,
+.effort-control--tiered[data-selected="xhi"] .effort-bar.is-selected i,
+.effort-control--tiered[data-selected="max"] .effort-bar.is-selected i {
+  height: 11px;
+}
+
+/* Hover is colour plus a height preview: the bar keeps its 3px width and the
+   pill width. The selected bar already carries its active height, so hovering
+   it is a no-op beyond the existing hover colour. */
+.effort-bar:hover:not(:disabled, [aria-disabled='true']) i {
+  background: #6f8294;
+}
+
+.effort-bar.is-selected:hover:not(:disabled, [aria-disabled='true']) i {
+  background: var(--accent);
+}
+
+.effort-bar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+/* 01b · max +2px, hover previews the active height ----------------------- */
+/* The track grows to 13px but its 1px top margin keeps the 11px bars on
+   exactly the same baseline as before. The bottom 1px padding reserves the
+   extra pixel below that baseline, so nothing clips and the max bar grows
+   1px above and 1px below the 11px footprint. */
+.effort-control--compact.effort-control--max-tall .effort-bars {
+  height: 13px;
+  margin-top: var(--sp-1);
+}
+
+.effort-control--compact.effort-control--max-tall .effort-bar {
+  height: 13px;
+  padding-bottom: var(--sp-1);
+}
+
+.effort-control--max-tall.effort-control--tiered[data-selected="max"]
+  .effort-bar.is-selected
+  i,
+.effort-control--hover-tier .effort-bar:nth-child(5):hover:not(:disabled, [aria-disabled='true']) i {
+  height: 13px;
+}
+
+/* Hover previews the active height: lo 7 · med 9 · hi 11 · xhi 11 · max 13. */
+.effort-control--hover-tier .effort-bar:nth-child(1):hover:not(:disabled, [aria-disabled='true']) i {
+  height: 7px;
+}
+
+.effort-control--hover-tier .effort-bar:nth-child(2):hover:not(:disabled, [aria-disabled='true']) i {
+  height: 9px;
+}
+
+.effort-control--hover-tier .effort-bar:nth-child(3):hover:not(:disabled, [aria-disabled='true']) i,
+.effort-control--hover-tier .effort-bar:nth-child(4):hover:not(:disabled, [aria-disabled='true']) i {
+  height: 11px;
+}
+
+/* Value ------------------------------------------------------------------- */
+
+.effort-value {
+  display: block;
+  flex: none;
+  width: max-content;
+  min-width: var(--effort-value-w);
+  max-width: none;
+  overflow: visible;
+  color: #c8d9e8;
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.effort-value.is-warn {
+  color: var(--run);
+}
+
+/* Hidden, absolutely positioned measurement probe: the compact pill reserves
+   the wider of `xhi` and `max` in the control's own font. */
+.effort-probe {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Announce the full label while the visible value stays short. */
+.effort-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Disabled / pending ------------------------------------------------------ */
+
+.effort-control.is-disabled {
+  opacity: var(--disabled-opacity);
+}
+
+.effort-control.is-disabled .effort-key,
+.effort-control.is-disabled .effort-bar,
+.effort-key[aria-disabled='true'] {
+  cursor: default;
+}
+
+.effort-control:not(.is-disabled) .effort-key[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+}
+
+/* #13 bounce: quick rise, compress and rebound; 0.1s phase, 1.3s beat. The
+   neutral colour stays visible inside the disabled pill. */
+.effort-control.is-pending .effort-bar i {
+  height: 6px;
+  background: #3a4858;
+  animation: effort-bounce 1.3s ease-in-out infinite;
+}
+
+.effort-control.is-pending .effort-bar:nth-child(1) i {
+  animation-delay: 0s;
+}
+
+.effort-control.is-pending .effort-bar:nth-child(2) i {
+  animation-delay: 0.1s;
+}
+
+.effort-control.is-pending .effort-bar:nth-child(3) i {
+  animation-delay: 0.2s;
+}
+
+.effort-control.is-pending .effort-bar:nth-child(4) i {
+  animation-delay: 0.3s;
+}
+
+.effort-control.is-pending .effort-bar:nth-child(5) i {
+  animation-delay: 0.4s;
+}
+
+@keyframes effort-bounce {
+  0%,
+  46%,
+  100% {
+    height: 6px;
+  }
+  10% {
+    height: 11px;
+  }
+  24% {
+    height: 3px;
+  }
+  36% {
+    height: 8px;
+  }
+}
+
+/* Settings ---------------------------------------------------------------- */
+
+.effort-control--settings {
+  --effort-value-w: 58px;
+  gap: var(--sp-6);
+  height: 30px;
+  padding: 0 var(--sp-9);
+  font-size: var(--fs-10);
+}
+
+.effort-control--settings .effort-bars {
+  gap: var(--sp-3);
+  height: 14px;
+}
+
+.effort-control--settings .effort-bar {
+  width: 9px;
+  height: 14px;
+}
+
+.effort-control--settings .effort-bar i {
+  width: 4px;
+  height: 8px;
+}
+
+.effort-control--settings .effort-bar.is-selected i {
+  height: 12px;
+}
+
+/* Settings keeps the original fixed 58px slot. */
+.effort-control--settings .effort-value {
+  width: var(--effort-value-w);
+  min-width: var(--effort-value-w);
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.effort-control--settings.effort-control--tiered[data-selected="lo"]
+  .effort-bar.is-selected
+  i {
+  height: 8px;
+}
+
+.effort-control--settings.effort-control--tiered[data-selected="med"]
+  .effort-bar.is-selected
+  i {
+  height: 10px;
+}
+
+.effort-control--settings.effort-control--tiered[data-selected="hi"]
+  .effort-bar.is-selected
+  i,
+.effort-control--settings.effort-control--tiered[data-selected="xhi"]
+  .effort-bar.is-selected
+  i,
+.effort-control--settings.effort-control--tiered[data-selected="max"]
+  .effort-bar.is-selected
+  i {
+  height: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effort-bar i {
+    transition: none;
+  }
+
+  /* The … readout and aria-busy remain the busy cue; no bounce. */
+  .effort-control.is-pending .effort-bar i {
+    animation: none;
+    height: 7px;
+  }
+}

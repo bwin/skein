@@ -1,0 +1,11 @@
+/* Composer lane. */
+@import '../../components/context-status.css';
+@import '../../components/composer-dock.css';
+@import '../../components/composer-compaction.css';
+@import '../../components/composer-mini.css';
+@import '../../components/composer-queue.css';
+@import '../../components/composer-queue-actions.css';
+@import '../../components/composer-prompt.css';
+@import '../live-composer.css';
+@import '../dictation-setup.css';
+@import '../attachment-thumb.css';

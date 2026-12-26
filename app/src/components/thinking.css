@@ -1,0 +1,102 @@
+/* Assistant thinking ------------------------------------------------------ */
+/* A subordinate block inside one assistant turn: one quiet rail and a fixed
+   24px disclosure header. The expanded body grows to its full content height;
+   the transcript scrolls, never the thought. The header is a normal sticky
+   block header, so the shared manager stacks it below a group head or task
+   head without any thought-specific positioning. */
+
+.thinking-block {
+  position: relative;
+  --thinking-surface: var(--bg);
+  min-width: 0;
+  margin: var(--sp-5) 0 var(--sp-6);
+  padding-left: var(--sp-12);
+  border-left: 1px solid #27323e;
+}
+
+.task-body .thinking-block {
+  --thinking-surface: var(--bg-raised);
+}
+
+.tool-group-body .thinking-block {
+  --thinking-surface: #0b1015;
+}
+
+.thinking-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  width: 100%;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 var(--sp-7) 0 var(--sp-1);
+  border: 0;
+  border-radius: var(--r-3);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.thinking-head:hover {
+  background: #0e151d;
+}
+
+.thinking-head:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-in);
+}
+
+.thinking-label {
+  flex: none;
+  color: #74889b;
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+/* Full-height prose. There is no cap, no inner scrollbar and no hint: a long
+   thought makes the transcript taller, exactly like an expanded tool result. */
+.thinking-body {
+  padding: 0 var(--sp-10) 0 var(--sp-1);
+  color: #93a5b7;
+  font-size: var(--fs-12);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Sticky header ----------------------------------------------------------- */
+/* The shared manager only sets top/z-index. These surfaces stay opaque while
+   pinned and match the container the thought lives in. */
+
+.thinking-head.is-sticky {
+  background: var(--thinking-surface);
+  background-image: none;
+}
+
+.thinking-head.is-sticky:hover {
+  background: #0e141b;
+}
+
+.thinking-head.is-sticky.is-stuck {
+  box-shadow:
+    0 6px 10px -8px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(115, 183, 255, 0.12);
+}
+
+.task-body .thinking-head.is-sticky:hover {
+  background: #0f151c;
+}
+
+.tool-group-body .thinking-head:hover {
+  background: #101923;
+}
+
+.tool-group-body .thinking-head.is-sticky:hover {
+  background: #111a24;
+}

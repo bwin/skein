@@ -1,0 +1,3835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein attachment-caption study: the filename-only attachment strip today, plus per-chip notes, prompt-text references, baked annotations and an inline block-in-prompt editor with drag, keyboard moves and receipts.">
+<title>Skein / attachment notes, four ways</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light.
+     Only --chrome-* tokens belong at page level. The product palette is scoped
+     to .stage-app further down.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: light; scrollbar-color: #c7beae transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    min-height: 100%;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #c4baa9;
+    border-bottom-color: #a99e8c;
+    border-radius: 2px;
+    background: #f0ece3;
+    color: var(--chrome-ink-soft);
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1420px, 100%);
+    margin: 0 auto;
+    padding: 28px clamp(14px, 3.2vw, 44px) 64px;
+  }
+
+  /* Masthead — study chrome ------------------------------------------------ */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Hero — study chrome ---------------------------------------------------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: end;
+    padding: 54px 0 38px;
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker .k-sep { width: 28px; height: 1px; background: #c8ad82; }
+  .kicker .k-tag { color: var(--chrome-faint); letter-spacing: .12em; }
+  h1 {
+    margin: 20px 0 0;
+    max-width: 22ch;
+    font-size: clamp(38px, 5.2vw, 64px);
+    line-height: .96;
+    letter-spacing: -.045em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .h1-dim { color: var(--chrome-accent); }
+  .lede {
+    max-width: 72ch;
+    margin: 22px 0 0;
+    color: var(--chrome-muted);
+    font-size: 15px;
+    line-height: 1.68;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px 18px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: #b3aa9b; }
+  .study-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-top: 20px;
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .study-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--chrome-accent);
+    text-decoration: none;
+    border-bottom: 1px solid #a9c3d6;
+    padding-bottom: 2px;
+  }
+  .study-links a:hover { color: var(--chrome-ink); border-bottom-color: var(--chrome-rule-strong); }
+  .study-links a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 2px; }
+  .study-links span { color: var(--chrome-faint); }
+
+  .spec {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { flex: 1; padding: 7px 12px 10px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.4 var(--mono);
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; overflow-wrap: anywhere; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 0;
+    padding: 9px 12px 11px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 9.5px;
+    line-height: 1.55;
+  }
+  .spec-note b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Primer — light study note --------------------------------------------- */
+  .primer {
+    margin-top: 22px;
+    padding: 13px 15px 14px;
+    border: 1px solid var(--chrome-rule);
+    border-left: 2px solid var(--chrome-amber);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .primer-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .primer-top b { color: var(--chrome-accent); font-weight: 500; letter-spacing: .12em; }
+  .primer-top .sep { color: var(--chrome-rule-strong); }
+  .primer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 22px;
+    margin-top: 11px;
+  }
+  .primer-item { min-width: 0; }
+  .primer-item h3 {
+    margin: 0 0 4px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .primer-item p { margin: 0; color: var(--chrome-muted); font-size: 10.5px; line-height: 1.55; }
+  .primer-wire {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 11px;
+    padding: 7px 8px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-deep);
+    font: 8px/1.5 var(--mono);
+    color: var(--chrome-muted);
+  }
+  .wire-node {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .wire-node.is-text { color: var(--chrome-accent); border-color: #a9c3d6; background: var(--chrome-accent-soft); }
+  .wire-node.is-image { color: var(--chrome-amber); border-color: #d8c39d; background: #f3ead8; }
+  .wire-arrow { color: var(--chrome-rule-strong); }
+
+  /* Sticky study nav — light chrome --------------------------------------- */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+  }
+  .jump a {
+    flex: 1 1 160px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 11px 12px;
+    border-right: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: color .12s ease, background .12s ease;
+  }
+  .jump a:last-child { border-right: 0; }
+  .jump a b { color: var(--chrome-muted); font-weight: 500; }
+  .jump a:hover, .jump a:focus-visible { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .jump a.is-current-anchor b { color: var(--chrome-amber); }
+
+  /* Study head — light chrome --------------------------------------------- */
+  .study {
+    padding-top: 46px;
+    scroll-margin-top: calc(var(--jump-offset, 74px) + 10px);
+  }
+  .study-head {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: start;
+    padding-bottom: 14px;
+  }
+  .study-num {
+    padding-top: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: var(--chrome-amber);
+  }
+  .study-num::after {
+    content: "";
+    display: block;
+    width: 22px;
+    height: 1px;
+    margin-top: 9px;
+    background: var(--chrome-rule-strong);
+  }
+  .study-head h2 {
+    margin: 0;
+    font-size: clamp(20px, 2.3vw, 28px);
+    line-height: 1.16;
+    letter-spacing: -.022em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .study-tests {
+    max-width: 88ch;
+    margin: 7px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.58;
+  }
+  .study-tests .label {
+    margin-right: 8px;
+    color: var(--chrome-faint);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .study-tests b { color: var(--chrome-ink); font-weight: 520; }
+  .study-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+    max-width: 270px;
+    padding-top: 3px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    border: 1px solid #cfc6b7;
+    background: #f0ebe1;
+    color: var(--chrome-muted);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tag.is-accent { color: var(--chrome-accent); border-color: #a9c3d6; background: var(--chrome-accent-soft); }
+  .tag.is-run { color: var(--chrome-amber); border-color: #d8c39d; background: #f3ead8; }
+  .tag.is-fail { color: var(--chrome-fail); border-color: #dfb6b3; background: #f5e6e4; }
+  .tag.is-done { color: var(--chrome-done); border-color: #b6d2bf; background: #e8f1e9; }
+  .tag.is-async { color: var(--chrome-async); border-color: #c8bfdf; background: #eeeaf5; }
+  .study-source {
+    margin: 9px 0 0;
+    color: var(--chrome-faint);
+    font: 8px/1.65 var(--mono);
+    letter-spacing: .03em;
+  }
+  .study-source code {
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: 8px;
+  }
+
+  /* Stage — light canvas around the dark app ------------------------------ */
+  .stage {
+    position: relative;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+    scroll-margin-top: calc(var(--jump-offset, 74px) + 10px);
+  }
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    min-height: 36px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-faint);
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .stage-title { color: var(--chrome-ink-soft); letter-spacing: .12em; white-space: nowrap; }
+  .stage-divider { width: 1px; height: 12px; background: var(--chrome-rule); }
+  .stage-active { color: var(--chrome-accent); letter-spacing: .06em; white-space: nowrap; }
+  .stage-active.is-fail { color: var(--chrome-fail); }
+  .stage-hint { color: var(--chrome-faint); letter-spacing: .04em; }
+  .stage-spacer { flex: 1; min-width: 8px; }
+  .stage-state { color: var(--chrome-faint); letter-spacing: .05em; white-space: nowrap; }
+  .stage-tools { display: inline-flex; align-items: center; gap: 4px; }
+  .stage-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-accent);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stage-btn:hover { background: var(--chrome-paper-deep); border-color: #a99e8c; color: var(--chrome-ink); }
+  .stage-btn:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .local-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--chrome-faint);
+    letter-spacing: .1em;
+    white-space: nowrap;
+  }
+  .local-badge::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #a49b8b;
+  }
+  .stage-canvas {
+    padding: clamp(9px, 1.5vw, 18px);
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+  }
+  .stage-feedback {
+    margin: 0;
+    padding: 7px 12px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font: 8px/1.55 var(--mono);
+    letter-spacing: .03em;
+  }
+  .stage-feedback.is-active { color: var(--chrome-accent); }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten.
+     App tokens are scoped to .stage-app. The light page never reads them.
+     ========================================================================== */
+  .stage-app {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-line: #1d2833;
+    --app-text: #e8eef6;
+    --app-muted: #8c9bac;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-panel-2: #101721;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text-2: #c4d1df;
+    --app-faint: #627182;
+
+    --bg: var(--app-bg);
+    --panel: var(--app-panel);
+    --line: var(--app-line);
+    --text: var(--app-text);
+    --muted: var(--app-muted);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+    --panel-2: var(--app-panel-2);
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --text-2: var(--app-text-2);
+    --faint: var(--app-faint);
+
+    color-scheme: dark;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--sans);
+  }
+  .stage-app ::selection { background: #274763; color: var(--app-text); }
+  .stage-app code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #111922;
+    color: #c9d9e8;
+    font-size: .92em;
+  }
+  .stage-app kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #33424f;
+    border-bottom-color: #1a242e;
+    border-radius: 2px;
+    background: #111a23;
+    color: var(--app-text-2);
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  .stage-app :where(a, button, select, textarea, input):focus-visible {
+    outline-color: var(--app-accent);
+  }
+  .stage-app ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .stage-app ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  /* Session shell --------------------------------------------------------- */
+  .mock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 660px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 15px 9px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { flex: 1 1 300px; min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    margin-bottom: 3px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    border-radius: 2px;
+    background: #18140d;
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .status-pill.is-idle { border-color: #2b3540; background: #0c1116; color: #8394a8; }
+  .status-pill.is-idle i { animation: none; box-shadow: none; }
+  .status-pill.is-accent { border-color: #315b8c; background: #0d1620; color: var(--accent); }
+  .status-pill.is-accent i { animation: none; box-shadow: none; }
+  .status-pill.is-done { border-color: #2b4a38; background: #0b1a12; color: var(--done); }
+  .status-pill.is-done i { animation: none; box-shadow: none; }
+  .status-pill.is-fail { border-color: #5b2b2f; background: #1d1113; color: var(--fail); }
+  .status-pill.is-fail i { animation: none; box-shadow: none; }
+  @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .head-provider, .head-id {
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin-top: 4px;
+    font: 8.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .head-cwd {
+    max-width: 245px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .model-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 8px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .model-button:hover { border-color: #3b5269; color: #d2e8fb; }
+  .model-button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .model-button .chev { color: #5c7288; }
+  .effort-group { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+  .effort-label {
+    color: #627182;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .effort-rail {
+    --effort-fill: 50%;
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(6, 25px);
+    height: 22px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #090d12;
+    overflow: hidden;
+    flex: none;
+  }
+  .effort-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--effort-fill, 0%);
+    background: linear-gradient(180deg, rgba(115, 183, 255, .2), rgba(115, 183, 255, .11));
+    pointer-events: none;
+    transition: width 130ms ease;
+  }
+  .effort-step {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7d8d9e;
+    font: 7.5px/1 var(--mono);
+    text-align: center;
+    cursor: pointer;
+  }
+  .effort-step + .effort-step::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: #1b242e;
+    pointer-events: none;
+  }
+  .effort-step:hover:not([aria-checked="true"]) { background: rgba(255, 255, 255, .05); color: #c3d6e9; }
+  .effort-step[aria-checked="true"] {
+    background: rgba(115, 183, 255, .2);
+    color: #f1f8ff;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .effort-step:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .effort-readout {
+    min-width: 38px;
+    color: #d7e6f5;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px 11px;
+    min-width: 0;
+    padding-top: 2px;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 2px; min-width: 36px; }
+  .stat-label {
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .stat-value { font: 9px/1.2 var(--mono); color: #d2e1f0; }
+  .stat-ring .stat-value { display: inline-flex; align-items: center; gap: 4px; }
+  .ring-svg { flex: none; }
+
+  /* Shell body ------------------------------------------------------------ */
+  .mock-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+  }
+  .mock-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+    outline: none;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .6); }
+  .mock-thread {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 20px 20px;
+  }
+  .tx { margin: 0 0 13px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font: 8px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx-time { color: #445363; letter-spacing: .04em; }
+  .tx p {
+    margin: 0 0 7px;
+    color: #c4d1df;
+    font-size: 12px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx p b { color: #eaf3fc; font-weight: 550; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 11px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-note { color: #8c9bac !important; font: 9.5px/1.55 var(--mono) !important; }
+  .caret {
+    display: inline-block;
+    width: 5px;
+    height: 11px;
+    margin-left: 2px;
+    vertical-align: -1px;
+    background: var(--run);
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  .msg-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .msg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 220px;
+    padding: 2px 5px 2px 2px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .msg-chip .thumb { width: 30px; height: 20px; flex: none; }
+  .msg-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9fb3c6;
+    font: 7.5px/1.3 var(--mono);
+  }
+
+  .tool-call {
+    margin: 4px 0 10px;
+    border: 1px solid var(--line);
+    border-left: 2px solid #46576a;
+    background: #0b1117;
+    min-width: 0;
+  }
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 8px;
+    font: 9px/1.35 var(--mono);
+    color: #aebdcc;
+  }
+  .tool-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #526373;
+  }
+  .tool-name { flex: none; color: #dbe7f3; }
+  .tool-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .tool-result {
+    flex: none;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .turn-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 12px 0 3px;
+    padding-top: 6px;
+    border-top: 1px dashed #18222c;
+    color: #526373;
+    font: 6.5px/1.4 var(--mono);
+    letter-spacing: .04em;
+  }
+  .turn-footer .tf-sep { color: #2c3947; }
+  .turn-footer .tf-cost { color: #7f8fa1; }
+
+  /* Minimap --------------------------------------------------------------- */
+  .mock-minimap {
+    flex: 0 0 50px;
+    width: 50px;
+    min-width: 0;
+    display: flex;
+    padding: 8px 6px 7px 2px;
+    border: 0;
+    border-left: 1px solid #121a23;
+    background: #070a0d;
+  }
+  .mock-minimap:hover { background: #090f15; }
+  .mock-minimap:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-block {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+    pointer-events: none;
+  }
+  .mm-block.is-user { left: auto; right: 5px; width: 72%; background: rgba(115, 183, 255, .3); }
+  .mm-block.is-assistant { width: 86%; background: rgba(229, 168, 75, .27); }
+  .mm-block.is-tool { left: 10px; right: 10px; background: rgba(89, 201, 139, .62); }
+  .mm-window {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 14px;
+    height: 56px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  /* Shell footer ---------------------------------------------------------- */
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 8px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #c3d5e7; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-legend { display: flex; gap: 10px; overflow: hidden; }
+  .foot-legend .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .foot-legend b { color: #4f5e6e; font-weight: 400; }
+  .sw { width: 6px; height: 6px; border-radius: 1px; }
+  .sw-user { background: #73b7ff; }
+  .sw-assistant { background: #e5a84b; }
+  .sw-tool { background: #59c98b; }
+
+  /* Composer -------------------------------------------------------------- */
+  .composer {
+    flex: none;
+    min-width: 0;
+    padding: 8px 13px 7px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+    font-family: var(--mono);
+  }
+  .composer-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .composer-label {
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .composer-state {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .composer-state.is-ready { color: #6f9f82; }
+  .composer-stop {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #3a2a2c;
+    border-radius: 2px;
+    background: #150f11;
+    color: #c98d8d;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .composer-stop:disabled { opacity: .35; }
+  .composer-stop:hover:not(:disabled) { background: #1d1315; border-color: #5b383c; color: #ffb0b0; }
+  .composer-stop:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .composer-stop .stop-sq { width: 6px; height: 6px; background: currentColor; }
+  .composer-attachments { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; min-width: 0; }
+  .attach-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .attach-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 300px;
+    padding: 3px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .attach-mark {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 26px;
+    overflow: hidden;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0e141b;
+    color: #627182;
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .attach-mark .thumb { display: block; width: 100%; height: 100%; }
+  .attach-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .attach-name {
+    max-width: 178px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 9px/1.25 var(--mono);
+  }
+  .attach-meta { color: #627182; font: 7.5px/1.25 var(--mono); white-space: nowrap; }
+  .attach-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+  }
+  .attach-remove:hover { background: #1a1012; color: #ffb0b0; }
+  .attach-remove:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .attach-empty {
+    margin: 0;
+    padding: 4px 6px;
+    border: 1px dashed #22303c;
+    border-radius: 2px;
+    color: #627182;
+    font: 8px/1.5 var(--mono);
+  }
+  .attach-empty b { color: #9fb3c6; font-weight: 500; }
+  .composer-input {
+    width: 100%;
+    min-height: 44px;
+    max-height: 86px;
+    margin-top: 5px;
+    padding: 7px 9px;
+    resize: vertical;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    color: var(--text);
+    font: 10.5px/1.55 var(--mono);
+    outline: none;
+  }
+  .composer-input:focus-visible { border-color: var(--accent); }
+  .composer-input::placeholder { color: #526373; }
+  .composer-input.is-tall { min-height: 104px; max-height: 124px; }
+  .composer-input.is-compact { min-height: 36px; }
+  .composer-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 6px;
+    min-width: 0;
+    margin-top: 5px;
+  }
+  .composer-hint {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .composer-spacer { flex: 1; }
+  .attach-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 23px;
+    padding: 0 7px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0d151d;
+    color: #a9cce9;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .attach-btn:hover:not(:disabled) { background: #111c26; border-color: #3e5c74; color: #d7ecff; }
+  .attach-btn:disabled { opacity: .38; }
+  .attach-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .attach-btn svg { width: 10px; height: 10px; }
+  .model-select {
+    flex: none;
+    height: 23px;
+    max-width: 108px;
+    padding: 0 4px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 7.5px/1 var(--mono);
+    outline: none;
+  }
+  .model-select:focus-visible { border-color: var(--accent); }
+  .composer-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 23px;
+    min-width: 54px;
+    justify-content: center;
+    padding: 0 9px;
+    border: 1px solid #a9d4ff;
+    border-radius: 2px;
+    background: #a9d4ff;
+    color: #07121e;
+    font: 700 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .composer-send:hover { background: #c4e3ff; border-color: #c4e3ff; }
+  .composer-send:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .composer-notice {
+    min-height: 13px;
+    margin: 3px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7d8fa1;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .composer-notice.is-live { color: #9fc3e2; }
+  .composer-notice.is-warn { color: #d0a45c; }
+  .composer-notice.is-ok { color: #7fbd99; }
+
+  /* 00 · baseline --------------------------------------------------------- */
+  .baseline-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 5px 0 0;
+    padding: 5px 7px;
+    border: 1px solid #3d3222;
+    border-left: 2px solid var(--run);
+    background: #130f0a;
+    color: #b79a6e;
+    font: 7.5px/1.5 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .baseline-note b { color: #e2bd82; font-weight: 500; }
+  .baseline-note .note-mark { color: #8c7048; }
+
+  /* 01 · per-chip note ---------------------------------------------------- */
+  .attach-list.is-notes { gap: 6px; align-items: flex-start; }
+  .attach-card {
+    flex: 1 1 300px;
+    min-width: 0;
+    max-width: 380px;
+    padding: 4px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .attach-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .attach-card .attach-mark { width: 34px; height: 28px; }
+  .attach-card .attach-body { flex: 1; }
+  .attach-card .attach-name { max-width: 148px; }
+  .note-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 46px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0e1620;
+    color: #93a7ba;
+    font: 7px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .note-btn:hover { border-color: #3e5c74; color: #d7ecff; background: #111c26; }
+  .note-btn[aria-expanded="true"] { border-color: #3e5c74; background: #12202b; color: #d7ecff; }
+  .note-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .note-btn svg { width: 8px; height: 8px; }
+  .chip-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+    margin: 3px 0 0;
+    padding: 2px 1px 1px 3px;
+    color: #a9cce9;
+    font: 8.5px/1.45 var(--mono);
+  }
+  .chip-caption::before { content: "↳"; color: #4f6f8c; flex: none; }
+  .chip-caption span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note-edit {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 3px;
+    min-width: 0;
+  }
+  .note-input {
+    flex: 1;
+    min-width: 0;
+    height: 22px;
+    padding: 2px 5px;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #080d12;
+    color: var(--text);
+    font: 9px/1.4 var(--mono);
+    outline: none;
+  }
+  .note-input:focus-visible { border-color: var(--accent); }
+  .note-input::placeholder { color: #526373; }
+  .note-action {
+    flex: none;
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0e1620;
+    color: #a9cce9;
+    font: 7px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .note-action:hover { border-color: #3e5c74; color: #d7ecff; }
+  .note-action.is-save { border-color: #315b8c; background: #10202f; color: #cfe7ff; }
+  .note-action:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .wire {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px dashed #22303c;
+    border-radius: 2px;
+    background: #080d12;
+    color: #718193;
+    font: 7px/1.5 var(--mono);
+  }
+  .wire-key {
+    color: #526373;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .wire-flow { color: #8394a8; }
+  .wire code {
+    background: #101820;
+    color: #a9cce9;
+    font-size: 7px;
+    overflow-wrap: anywhere;
+  }
+
+  /* 04 · block editor ----------------------------------------------------- */
+  .block-editor {
+    position: relative;
+    min-width: 0;
+    max-height: 236px;
+    margin-top: 5px;
+    padding: 7px 8px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    font: 11px/1.6 var(--mono);
+    scrollbar-color: #2b3745 transparent;
+  }
+  .block-editor:focus-within { border-color: #3b5269; }
+  .ed-text {
+    position: relative;
+    min-height: 17px;
+    padding: 1px 3px;
+    color: #d6e3f1;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .ed-text:focus { background: rgba(115, 183, 255, .035); }
+  .ed-text:empty::before {
+    content: attr(data-placeholder);
+    color: #526373;
+    pointer-events: none;
+  }
+  .ed-unit {
+    position: relative;
+    margin: 4px 0 5px;
+    min-width: 0;
+    transition: opacity .12s ease, background .12s ease;
+  }
+  .ed-unit.is-dragging { opacity: .28; }
+  .ed-unit.is-entering { animation: blockIn .18s ease; }
+  .ed-unit.is-moved .ed-block { animation: blockFlash .42s ease; }
+  @keyframes blockIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes blockFlash {
+    0% { box-shadow: 0 0 0 1px rgba(115, 183, 255, .65); }
+    100% { box-shadow: 0 0 0 1px rgba(115, 183, 255, 0); }
+  }
+  .ed-block {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 3px 4px;
+    border: 1px solid #2a3d4e;
+    border-left: 2px solid #3d6a92;
+    border-radius: 2px;
+    background: #0d151d;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .ed-unit:hover .ed-block { border-color: #35516a; background: #0f1922; }
+  .ed-thumb { width: 28px; height: 20px; flex: none; overflow: hidden; border: 1px solid #26333f; background: #0e141b; }
+  .ed-thumb svg { display: block; width: 100%; height: 100%; }
+  .ed-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d6e3f1;
+    font: 9px/1.3 var(--mono);
+  }
+  .ed-size { flex: none; color: #627182; font: 7px/1.3 var(--mono); white-space: nowrap; }
+  .ed-grip {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: #526373;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+  }
+  .ed-grip:hover { color: #a9cce9; border-color: #2b3d4d; background: #101820; }
+  .ed-grip:active { cursor: grabbing; }
+  .ed-grip:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; color: #cfe7ff; }
+  .ed-grip svg { width: 8px; height: 12px; }
+  .ed-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 12px/1 var(--mono);
+  }
+  .ed-remove:hover { background: #1a1012; color: #ffb0b0; }
+  .ed-remove:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .ed-ann {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 5px;
+    align-items: center;
+    width: calc(100% - 12px);
+    max-width: 780px;
+    min-width: 0;
+    margin: 2px 0 0 12px;
+    padding: 1px 0 1px 7px;
+    border-left: 1px dashed #26333f;
+  }
+  .ann-key {
+    color: #5c7288;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .ann-input {
+    width: 100%;
+    min-width: 0;
+    height: 22px;
+    padding: 2px 5px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #090e13;
+    color: #b7c7d8;
+    font: 9px/1.4 var(--mono);
+    outline: none;
+  }
+  .ann-input:focus-visible { border-color: var(--accent); background: #0b1117; }
+  .ann-input::placeholder { color: #526373; }
+  .ed-drop-before::before,
+  .ed-drop-after::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(115, 183, 255, .45);
+    pointer-events: none;
+  }
+  .ed-drop-before::before { top: -2px; }
+  .ed-drop-after::after { bottom: -2px; }
+  .drag-ghost {
+    position: fixed;
+    z-index: 80;
+    margin: 0;
+    padding: 3px 5px;
+    border: 1px solid #46647f;
+    border-radius: 2px;
+    background: #0e1923;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .55);
+    opacity: .96;
+    pointer-events: none;
+    transform: rotate(.35deg);
+  }
+  .drag-ghost .ed-block { border-left-color: var(--accent); }
+  body.is-block-dragging { user-select: none; cursor: grabbing; }
+  .editor-wire {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px dashed #22303c;
+    border-radius: 2px;
+    background: #080d12;
+    color: #718193;
+    font: 7.5px/1.5 var(--mono);
+  }
+  .editor-wire b { color: #9fc3e2; font-weight: 500; }
+  .editor-receipt {
+    min-height: 13px;
+    margin: 4px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7d8fa1;
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .editor-receipt.is-live { color: #9fc3e2; }
+  .ed-help {
+    margin: 4px 0 0;
+    color: #526373;
+    font: 7px/1.5 var(--mono);
+    letter-spacing: .03em;
+  }
+
+
+  /* 02 · prompt compare — light chrome ----------------------------------- */
+  .compare-wrap {
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .compare-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 7px;
+    color: var(--chrome-faint);
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .compare-head b { color: var(--chrome-accent); font-weight: 500; letter-spacing: .1em; }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .compare-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-ink-soft);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .compare-card:hover { border-color: var(--chrome-rule-strong); background: var(--chrome-paper-deep); }
+  .compare-card:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .compare-card[aria-pressed="true"] {
+    border-color: var(--chrome-accent);
+    background: var(--chrome-accent-soft);
+    box-shadow: inset 2px 0 0 var(--chrome-accent);
+  }
+  .compare-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .compare-tag {
+    color: var(--chrome-amber);
+    font: 6.5px/1.4 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .compare-card[aria-pressed="true"] .compare-tag { color: var(--chrome-accent); }
+  .compare-load {
+    color: var(--chrome-faint);
+    font: 6.5px/1.4 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .compare-card[aria-pressed="true"] .compare-load { color: var(--chrome-accent); }
+  .compare-prompt {
+    display: block;
+    min-height: 50px;
+    color: var(--chrome-ink-soft);
+    font: 8.5px/1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .compare-gap {
+    display: block;
+    margin-top: auto;
+    padding-top: 5px;
+    border-top: 1px dashed #d8c39d;
+    color: var(--chrome-amber);
+    font: 7.5px/1.55 var(--mono);
+    line-height: 1.55;
+  }
+  .compare-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .compare-files span {
+    padding: 1px 4px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f0ece3;
+    color: var(--chrome-faint);
+    font: 6.5px/1.3 var(--mono);
+    white-space: nowrap;
+  }
+  .compare-note {
+    margin: 7px 0 0;
+    color: var(--chrome-muted);
+    font: 7.5px/1.55 var(--mono);
+    line-height: 1.55;
+  }
+  .compare-note b { color: var(--chrome-accent); font-weight: 500; }
+
+  /* 03 · baked marks — light frame around dark pixels --------------------- */
+  .shot-wrap {
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .shot-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 7px;
+    color: var(--chrome-faint);
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .shot-head b { color: var(--chrome-fail); font-weight: 500; }
+  .shot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shot-figure { margin: 0; min-width: 0; }
+  .shot-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 360 / 210;
+    overflow: hidden;
+    border: 1px solid var(--chrome-rule-strong);
+    background: #06090d;
+  }
+  .shot-media .shot-svg { display: block; width: 100%; height: 100%; }
+  .mark-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .shot-cap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 8px;
+    border: 1px solid var(--chrome-rule);
+    border-top: 0;
+    background: #f7f4ed;
+  }
+  .shot-tag {
+    color: var(--chrome-faint);
+    font: 6.5px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .shot-tag.is-mark { color: var(--chrome-fail); }
+  .shot-caption {
+    color: var(--chrome-muted);
+    font: 8.5px/1.5 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .shot-caption b { color: var(--chrome-ink); font-weight: 500; }
+  .shot-note {
+    margin: 7px 0 0;
+    color: var(--chrome-muted);
+    font: 7.5px/1.6 var(--mono);
+    line-height: 1.6;
+  }
+  .shot-note b { color: var(--chrome-amber); font-weight: 500; }
+  .shot-note code { background: #e7e0d3; color: #3a342b; font-size: 7px; }
+
+
+  /* Recommendation — light chrome ----------------------------------------- */
+  .recommendation {
+    position: relative;
+    margin-top: 52px;
+    padding: clamp(18px, 3vw, 34px);
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .1);
+    scroll-margin-top: calc(var(--jump-offset, 74px) + 10px);
+  }
+  .recommendation::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(42, 98, 143, .48), transparent);
+  }
+  .rec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .rec-kicker {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .rec-head h2 {
+    max-width: 28ch;
+    margin: 6px 0 0;
+    font-size: clamp(24px, 3vw, 38px);
+    line-height: 1.1;
+    letter-spacing: -.03em;
+    font-weight: 540;
+    color: var(--chrome-ink);
+  }
+  .rec-verdict {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 8px;
+    border: 1px solid #a9c3d6;
+    border-radius: 2px;
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 382px;
+    gap: 28px;
+    align-items: start;
+    padding-top: 16px;
+  }
+  .rec-copy { min-width: 0; }
+  .rec-copy p {
+    max-width: 80ch;
+    margin: 0 0 10px;
+    color: var(--chrome-muted);
+    font-size: 13px;
+    line-height: 1.68;
+  }
+  .rec-copy p b { color: var(--chrome-ink); font-weight: 550; }
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 20px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rec-list li {
+    position: relative;
+    min-width: 0;
+    padding-left: 14px;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .rec-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--chrome-accent);
+    font: 9px/1.85 var(--mono);
+  }
+  .rec-list b { color: var(--chrome-ink-soft); font-weight: 520; }
+  .rec-card {
+    border: 1px solid var(--chrome-rule);
+    background: #f6f2ea;
+  }
+  .rec-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .rec-card-head b { color: var(--chrome-accent); font-weight: 500; letter-spacing: .06em; }
+  .rec-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 11px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .rec-row:last-child { border-bottom: 0; }
+  .rec-row-num { font: 8px/1.4 var(--mono); color: var(--chrome-faint); }
+  .rec-row-name { min-width: 0; color: var(--chrome-muted); font-size: 10px; line-height: 1.45; }
+  .rec-row-name b { display: block; color: var(--chrome-ink); font-weight: 550; font-size: 11px; }
+  .rec-row-name span { color: var(--chrome-faint); font-size: 9.5px; }
+  .rec-row-tag {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .rec-row.is-pick { background: var(--chrome-accent-soft); }
+  .rec-row.is-pick .rec-row-tag { color: var(--chrome-done); }
+  .rec-row.is-hold .rec-row-tag { color: var(--chrome-amber); }
+  .rec-row.is-fallback .rec-row-tag { color: var(--chrome-faint); }
+  .protocol {
+    margin-top: 12px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-deep);
+  }
+  .protocol-head {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .protocol pre {
+    margin: 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    color: var(--chrome-ink-soft);
+    font: 8px/1.7 var(--mono);
+  }
+  .protocol .tok-key { color: var(--chrome-accent); }
+  .protocol .tok-str { color: var(--chrome-done); }
+  .protocol .tok-dim { color: var(--chrome-faint); }
+
+  /* Footer — light chrome -------------------------------------------------- */
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 34px;
+    padding-top: 14px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: .04em;
+    line-height: 1.6;
+  }
+  .page-foot a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .page-foot a:hover { color: var(--chrome-ink); }
+
+
+  /* Responsive ------------------------------------------------------------- */
+  @media (max-width: 1180px) {
+    .primer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .attach-card { max-width: none; }
+  }
+  @media (max-width: 1040px) {
+    .hero { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 30px; padding-top: 44px; }
+    .spec { align-self: start; max-width: 620px; }
+    .rec-grid { grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; }
+  }
+  @media (max-width: 900px) {
+    .rec-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .rec-card { max-width: 640px; }
+    .jump a { flex-basis: 33.333%; }
+  }
+  @media (max-width: 860px) {
+    .study-head { grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
+    .study-tags { grid-column: 2; justify-content: flex-start; max-width: none; padding-top: 4px; }
+  }
+  @media (max-width: 760px) {
+    .primer-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .compare-grid, .shot-grid { grid-template-columns: minmax(0, 1fr); }
+    .rec-list { grid-template-columns: minmax(0, 1fr); }
+    .mock-head { flex-wrap: wrap; }
+    .head-main { flex-basis: 100%; }
+    .head-stats {
+      width: 100%;
+      justify-content: flex-start;
+      padding-top: 7px;
+      margin-top: 2px;
+      border-top: 1px solid #121a22;
+    }
+  }
+  @media (max-width: 620px) {
+    .page { padding: 20px 14px 48px; }
+    .masthead-top { align-items: flex-start; gap: 14px; }
+    .brand small { display: none; }
+    .top-nav { gap: 12px; font-size: 7.5px; }
+    .hero { padding: 36px 0 28px; gap: 24px; }
+    h1 { max-width: none; font-size: clamp(34px, 8vw, 42px); }
+    .lede { font-size: 13.5px; }
+    .hero-meta { margin-top: 18px; }
+    .study-links { margin-top: 16px; }
+    .jump a { flex-basis: 33.333%; padding: 9px 10px; font-size: 7px; }
+    .study { padding-top: 36px; }
+    .study-head { grid-template-columns: 1fr; gap: 6px; }
+    .study-num { padding-top: 0; }
+    .study-num::after { display: none; }
+    .study-tags { grid-column: 1; padding-top: 2px; }
+    .study-tests { font-size: 11.5px; }
+    .stage-bar { padding: 6px 9px; font-size: 6.5px; gap: 6px; }
+    .stage-state { white-space: normal; }
+    .stage-canvas { padding: 7px; }
+    .local-badge { display: none; }
+    .mock { height: 700px; }
+    .mock-head { padding: 9px 11px 8px; }
+    .head-title { font-size: 14px; }
+    .head-cwd { max-width: 180px; }
+    .mock-thread { padding: 12px 12px 16px; }
+    .mock-minimap { flex-basis: 38px; width: 38px; padding-right: 5px; }
+    .mock-foot { padding: 0 10px; gap: 6px; }
+    .foot-legend { display: none; }
+    .composer { padding: 6px 10px 5px; }
+    .composer-attachments { margin-top: 4px; }
+    .attach-mark { width: 26px; height: 24px; }
+    .attach-name { max-width: 150px; font-size: 8px; }
+    .attach-meta { font-size: 6.5px; }
+    .composer-input { font-size: 9.5px; }
+    .composer-hint { display: none; }
+    .rec-head { padding-bottom: 10px; }
+    .rec-list { grid-template-columns: minmax(0, 1fr); }
+    .shot-cap { padding: 5px 6px; }
+    .stage-feedback { white-space: normal; }
+  }
+  @media (max-width: 520px) {
+    .stage-state { white-space: normal; }
+    .stage-divider { display: none; }
+    .head-provider, .head-id { display: none; }
+    .head-sub { font-size: 8px; }
+    .head-cwd { max-width: 100%; flex-basis: 100%; }
+    .effort-rail { grid-template-columns: repeat(6, 20px); }
+    .effort-readout, .effort-label { display: none; }
+    .head-stats { gap: 4px 9px; }
+    .head-stat.is-tokens, .head-stat.is-cost { display: none; }
+    .stat-label { font-size: 6.5px; }
+    .stat-value { font-size: 8.5px; }
+    .attach-card { flex-basis: 100%; }
+    .attach-card .attach-name { max-width: 112px; }
+    .attach-card .attach-meta { display: none; }
+    .composer-state { flex-basis: 120px; }
+    .composer-foot { gap: 4px; }
+    .model-select { max-width: 88px; font-size: 7px; }
+    .attach-btn { font-size: 7px; padding: 0 6px; }
+    .composer-send { min-width: 48px; padding: 0 7px; font-size: 7.5px; }
+    .block-editor { max-height: 216px; padding: 6px; }
+    .ed-block { gap: 4px; max-width: 100%; }
+    .ed-thumb { width: 26px; height: 18px; }
+    .ed-name { max-width: 156px; font-size: 8.5px; }
+    .ed-grip, .ed-remove { width: 18px; height: 18px; }
+    .ed-ann { width: calc(100% - 8px); max-width: none; margin-left: 8px; padding-left: 5px; }
+    .ann-input { font-size: 9px; }
+    .rec-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .rec-head h2 { font-size: 24px; }
+    .shot-grid { gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="index.html" aria-label="Skein brand studies">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+          <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+          <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <span>SKEIN</span>
+        <small>brand studies</small>
+      </a>
+      <nav class="top-nav" aria-label="Study links">
+        <a href="composer-styles.html">Composer styles <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+
+    <div class="hero">
+      <div>
+        <div class="kicker">
+          <span>ATTACHMENT NOTES · 2026-12-05</span>
+          <span class="k-sep" aria-hidden="true"></span>
+          <span class="k-tag">study chrome / app</span>
+        </div>
+        <h1>Say what to look at.<br><span class="h1-dim">Four places for the note.</span></h1>
+        <p class="lede">
+          Two screenshots land in the composer as filenames. The thing you actually mean —
+          <b>the header overlaps at 800 px</b> — has to live somewhere. Today it goes in the prompt.
+          These four studies give it a place of its own: a caption on the chip, a precise sentence,
+          a mark burned into the pixels, or a block that travels with the image.
+        </p>
+        <div class="hero-meta">
+          <span><b>5</b> surfaces</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>2</b> layers · paper + product</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>0</b> network calls</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span>1440 / 900 / 800 / 480</span>
+        </div>
+        <div class="study-links">
+          <a href="index.html">all prototypes →</a>
+          <a href="composer-styles.html">composer styles</a>
+          <a href="permission-ask.html">permission study</a>
+          <span>live 1× mocks · file://</span>
+        </div>
+      </div>
+
+      <aside class="spec" aria-label="Study specification">
+        <div class="spec-head"><span>study card</span><b>05 surfaces</b></div>
+        <div class="spec-body">
+          <dl class="spec-row"><dt>input</dt><dd>2 PNG screenshots</dd></dl>
+          <dl class="spec-row"><dt>today</dt><dd>filename only · no note</dd></dl>
+          <dl class="spec-row"><dt>unit</dt><dd>one note per file</dd></dl>
+          <dl class="spec-row"><dt>store</dt><dd>localStorage · local DOM</dd></dl>
+          <dl class="spec-row"><dt>wire</dt><dd>text block before image</dd></dl>
+          <dl class="spec-row"><dt>checks</dt><dd>1440 · 900 · 800 · 480</dd></dl>
+          <dl class="spec-row"><dt>mocks</dt><dd>5 shells · local only</dd></dl>
+          <dl class="spec-row"><dt>network</dt><dd><b>none</b></dd></dl>
+        </div>
+        <p class="spec-note">
+          Each variant is a live shell: chips remove, prompts edit, notes persist and blocks move.
+          Nothing is uploaded and no model call is made.
+        </p>
+      </aside>
+    </div>
+  </header>
+
+  <!-- STICKY STUDY NAV — light chrome. Direct child of .page so it can stay
+       fixed over the scrolling studies; the masthead is not sticky. -->
+  <nav class="jump" aria-label="Jump to a study">
+    <a href="#current" class="is-current-anchor"><b>00</b> Current</a>
+    <a href="#v01"><b>01</b> Chip note</a>
+    <a href="#v02"><b>02</b> Prompt text</a>
+    <a href="#v03"><b>03</b> Baked marks</a>
+    <a href="#v04"><b>04</b> Block prompt</a>
+    <a href="#recommendation"><b>05</b> Recommendation</a>
+  </nav>
+
+  <main>
+    <section class="primer" aria-labelledby="primer-title">
+      <div class="primer-top" id="primer-title">
+        <b>the gap</b>
+        <span class="sep" aria-hidden="true">/</span>
+        <span>a filename is not a request</span>
+      </div>
+      <div class="primer-grid">
+        <div class="primer-item">
+          <h3>Filename only</h3>
+          <p>A chip carries name, size and a remove button. The model sees the pixels but not the reason they were sent.</p>
+        </div>
+        <div class="primer-item">
+          <h3>Order is the only key</h3>
+          <p>The prompt and the image blocks arrive in array order. “The second one” is the only reference the wire guarantees.</p>
+        </div>
+        <div class="primer-item">
+          <h3>Prose is the fallback</h3>
+          <p>Today the note has to be repeated in the prompt. Precise prose works; a one-word ask does not.</p>
+        </div>
+      </div>
+      <div class="primer-wire" aria-label="Today's attachment wire">
+        <span class="wire-node is-text">prompt text</span>
+        <span class="wire-arrow" aria-hidden="true">→</span>
+        <span class="wire-node is-image">image header-800.png</span>
+        <span class="wire-arrow" aria-hidden="true">→</span>
+        <span class="wire-node is-image">image sidebar-720.png</span>
+        <span class="wire-arrow" aria-hidden="true">→</span>
+        <span>the note has to be in the text, or it is missing</span>
+      </div>
+    </section>
+
+    <!-- 00 · current ------------------------------------------------------- -->
+    <section class="study" id="current" aria-labelledby="current-title">
+      <div class="study-head">
+        <div class="study-num">00</div>
+        <div>
+          <h2 id="current-title">A filename and a guess.</h2>
+          <p class="study-tests"><span class="label">What it tests</span>The attachment strip holds file chips, a thumbnail and a remove button. There is no note field. The prompt is the only place to say <b>which image shows what</b>, and the strip forgets it as soon as the turn is sent.</p>
+          <p class="study-source">Baseline · today's composer<br><code>name · size · remove</code> · no note field.</p>
+        </div>
+        <div class="study-tags"><span class="tag is-fail">baseline</span><span class="tag">filename only</span><span class="tag">no note field</span></div>
+      </div>
+      <div class="stage" data-stage="current">
+        <header class="stage-bar">
+          <span class="stage-title">00 · current shell</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-active is-fail">CURRENT · chip + prompt text only</span>
+          <span class="stage-spacer"></span>
+          <span class="stage-state" data-stage-state>2 images · no note field</span>
+          <span class="local-badge">local mock</span>
+        </header>
+        <div class="stage-canvas">
+          <div class="stage-app"><div class="mock" data-mock="current" aria-label="Current session with two screenshot chips and no per-file note field"></div></div>
+        </div>
+        <p class="stage-feedback" data-feedback aria-live="polite">
+          Remove and attach work locally. The note has to be typed into the prompt; the chip cannot hold it.
+        </p>
+      </div>
+    </section>
+
+    <!-- 01 · per-chip caption ---------------------------------------------- -->
+    <section class="study" id="v01" aria-labelledby="v01-title">
+      <div class="study-head">
+        <div class="study-num">01</div>
+        <div>
+          <h2 id="v01-title">The note rides on the chip.</h2>
+          <p class="study-tests"><span class="label">What it tests</span>Every chip gets a small <b>note</b> affordance and one line of text. The note is editable, persists locally and is shown as a caption on the chip. The wire line below the strip shows the serialization: the note becomes a <b>text block before its image block</b>.</p>
+          <p class="study-source">Note button is always in layout.<br>Save with <kbd>Enter</kbd>, cancel with <kbd>Esc</kbd>.</p>
+        </div>
+        <div class="study-tags"><span class="tag is-accent">per-file</span><span class="tag">persists</span><span class="tag">wire: text → image</span></div>
+      </div>
+      <div class="stage" data-stage="v01">
+        <header class="stage-bar">
+          <span class="stage-title">01 · per-chip caption</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-hint">note · save · persists locally</span>
+          <span class="stage-tools"><button type="button" class="stage-btn" data-clear-notes>clear notes</button></span>
+          <span class="stage-spacer"></span>
+          <span class="stage-state" data-stage-state>1 note · 2 images</span>
+          <span class="local-badge">local mock</span>
+        </header>
+        <div class="stage-canvas">
+          <div class="stage-app"><div class="mock" data-mock="v01" aria-label="Session where each screenshot chip carries an editable note caption"></div></div>
+        </div>
+        <p class="stage-feedback" data-feedback aria-live="polite">
+          Notes save to this browser only. The wire line shows the text block that would precede the image.
+        </p>
+      </div>
+    </section>
+
+    <!-- 02 · prompt text --------------------------------------------------- -->
+    <section class="study" id="v02" aria-labelledby="v02-title">
+      <div class="study-head">
+        <div class="study-num">02</div>
+        <div>
+          <h2 id="v02-title">Say it in the prompt.</h2>
+          <p class="study-tests"><span class="label">What it tests</span>No per-chip field. A well-written prompt references each screenshot by <b>position and filename</b> and says what to look at. This works today and needs no protocol change; the cost is that the reference is fragile prose, not file metadata.</p>
+          <p class="study-source">Zero serialization change.<br>Text and image blocks stay in array order.</p>
+        </div>
+        <div class="study-tags"><span class="tag">prompt text</span><span class="tag is-run">zero change</span><span class="tag">fallback</span></div>
+      </div>
+      <div class="stage" data-stage="v02">
+        <header class="stage-bar">
+          <span class="stage-title">02 · prompt-text caption</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-hint">before / after · load into the composer</span>
+          <span class="stage-spacer"></span>
+          <span class="stage-state" data-stage-state>after loaded · 2 refs</span>
+          <span class="local-badge">local mock</span>
+        </header>
+        <div class="stage-canvas">
+          <div class="compare-wrap" aria-label="Before and after prompt examples">
+            <div class="compare-head"><b>one ask, two prompts</b><span>choose either to load it into the composer</span></div>
+            <div class="compare-grid">
+              <button type="button" class="compare-card" data-load-prompt="before" aria-pressed="false">
+                <span class="compare-top"><span class="compare-tag">BEFORE · filename only</span><span class="compare-load">load</span></span>
+                <span class="compare-prompt">two pictures, what is off here?</span>
+                <span class="compare-gap">No target, no width, no per-file note. The model has to guess which image and which region.</span>
+                <span class="compare-files"><span>header-800.png</span><span>sidebar-720.png</span></span>
+              </button>
+              <button type="button" class="compare-card" data-load-prompt="after" aria-pressed="true">
+                <span class="compare-top"><span class="compare-tag">AFTER · position + name + target</span><span class="compare-load">loaded</span></span>
+                <span class="compare-prompt">Two screenshots, in order:
+1. header-800.png — at 800 px the title row overlaps the card below it.
+2. sidebar-720.png — the nav labels clip at the right edge.
+
+Compare each against its own baseline; don't restyle anything else.</span>
+                <span class="compare-files"><span>header-800.png</span><span>sidebar-720.png</span></span>
+              </button>
+            </div>
+            <p class="compare-note">
+              <b>No protocol change.</b> The attachment is still a filename plus an image block; the text
+              before it does the work. The prompt is the only place the note exists.
+            </p>
+          </div>
+          <div class="stage-app"><div class="mock" data-mock="v02" aria-label="Session whose composer holds a precise prompt referencing two screenshots"></div></div>
+        </div>
+        <p class="stage-feedback" data-feedback aria-live="polite">
+          Load the before or after example, edit the prompt, then send locally. No network call is made.
+        </p>
+      </div>
+    </section>
+
+    <!-- 03 · baked annotation ---------------------------------------------- -->
+    <section class="study" id="v03" aria-labelledby="v03-title">
+      <div class="study-head">
+        <div class="study-num">03</div>
+        <div>
+          <h2 id="v03-title">Bake the mark into the pixels.</h2>
+          <p class="study-tests"><span class="label">What it tests</span>A red box and arrow are drawn onto the screenshot itself, with a short caption saying what they mean. The marks survive copy, paste and model restarts because they are <b>part of the image</b>; the caption is still separate text and can drift.</p>
+          <p class="study-source">Original vs annotated, side by side.<br>Marks are immutable; a new width means a re-shot.</p>
+        </div>
+        <div class="study-tags"><span class="tag is-run">pixels</span><span class="tag">original + annotated</span><span class="tag">immutable</span></div>
+      </div>
+      <div class="stage" data-stage="v03">
+        <header class="stage-bar">
+          <span class="stage-title">03 · baked annotation</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-hint">annotated + original in the same turn</span>
+          <span class="stage-spacer"></span>
+          <span class="stage-state" data-stage-state>annotated + original · 2 images</span>
+          <span class="local-badge">local mock</span>
+        </header>
+        <div class="stage-canvas">
+          <div class="shot-wrap" aria-label="Original and annotated screenshots side by side">
+            <div class="shot-head"><b>same pixels, one has a mark</b><span>the red box is burned into the annotated file</span></div>
+            <div class="shot-grid">
+              <figure class="shot-figure">
+                <div class="shot-media" data-shot="original"></div>
+                <figcaption class="shot-cap">
+                  <span class="shot-tag">ORIGINAL · header-800.png</span>
+                  <span class="shot-caption">No marks. The note has to live in the prompt: “the title row overlaps the card.”</span>
+                </figcaption>
+              </figure>
+              <figure class="shot-figure">
+                <div class="shot-media" data-shot="annotated"></div>
+                <figcaption class="shot-cap">
+                  <span class="shot-tag is-mark">ANNOTATED · MARKS IN THE PIXELS</span>
+                  <span class="shot-caption"><b>Red box</b> = the header overlaps the card here. The caption names the meaning; the box names the spot.</span>
+                </figcaption>
+              </figure>
+            </div>
+            <p class="shot-note">
+              <b>Cost:</b> the mark is not editable metadata. Every width or theme needs a new screenshot,
+              and the caption can go stale while the pixels stay red. Use it for an unambiguous visual
+              callout, not for a paragraph of context.
+            </p>
+          </div>
+          <div class="stage-app"><div class="mock" data-mock="v03" aria-label="Session with annotated and original screenshots attached"></div></div>
+        </div>
+        <p class="stage-feedback" data-feedback aria-live="polite">
+          The annotated file is 188 KB and already contains the red mark. Remove or attach screenshots locally.
+        </p>
+      </div>
+    </section>
+
+    <!-- 04 · block in prompt ----------------------------------------------- -->
+    <section class="study" id="v04" aria-labelledby="v04-title">
+      <div class="study-head">
+        <div class="study-num">04</div>
+        <div>
+          <h2 id="v04-title">Make the image a block in the prompt.</h2>
+          <p class="study-tests"><span class="label">What it tests</span>Attachments become compact file-chip blocks on their own line, inserted at the cursor from the attach control. Each block is followed by its annotation line. Drag the whole block between lines, or focus its grip and use <kbd>↑</kbd><kbd>↓</kbd>. Order is the instruction.</p>
+          <p class="study-source">Block + note move together.<br>Pointer drag · keyboard move · local receipts.</p>
+        </div>
+        <div class="study-tags"><span class="tag is-accent">inline blocks</span><span class="tag">drag + keyboard</span><span class="tag">480</span></div>
+      </div>
+      <div class="stage" data-stage="v04">
+        <header class="stage-bar">
+          <span class="stage-title">04 · block-in-prompt</span>
+          <span class="stage-divider" aria-hidden="true"></span>
+          <span class="stage-hint">attach at caret · drag or ↑↓ · 480-safe</span>
+          <span class="stage-tools"><button type="button" class="stage-btn" data-reset-editor>reset editor</button></span>
+          <span class="stage-spacer"></span>
+          <span class="stage-state" data-stage-state>2 blocks · 2 text lines</span>
+          <span class="local-badge">local mock</span>
+        </header>
+        <div class="stage-canvas">
+          <div class="stage-app"><div class="mock" data-mock="v04" aria-label="Session whose composer is a block editor with two screenshot blocks and inline annotations"></div></div>
+        </div>
+        <p class="stage-feedback" data-feedback aria-live="polite">
+          Drag a block by its grip, or press ↑/↓ while the grip has focus. The annotation line travels with it.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <section class="recommendation" id="recommendation" aria-labelledby="rec-title">
+    <div class="rec-head">
+      <div>
+        <div class="rec-kicker">recommendation</div>
+        <h2 id="rec-title">Ship 01. Build 04. Keep 02 close.</h2>
+      </div>
+      <span class="rec-verdict">01 per-file · 04 inline · 03 marks · 02 fallback</span>
+    </div>
+    <div class="rec-grid">
+      <div class="rec-copy">
+        <p>
+          Use <b>01 (per-chip caption)</b> when the question is about one file. It is the smallest
+          change that gives the note a home: one editable string on the attachment record, persisted
+          per file, rendered as a caption on the chip and serialized as a text block immediately before
+          its image. Keyboard and focus are ordinary; there is no drag model to learn.
+        </p>
+        <p>
+          Use <b>04 (block-in-prompt)</b> when screenshots are woven into instructions. The block is
+          the attachment and the annotation line is its note; moving the block moves the meaning.
+          It is more editor work, but it is the only variant where <b>order and annotation are one
+          object</b>. 03 is for an unambiguous visual callout, not for prose. 02 is the zero-change
+          fallback and the honest default until a note field ships.
+        </p>
+        <ul class="rec-list">
+          <li><b>01 for per-file notes:</b> caption on the chip, wire as text-before-image, local persistence.</li>
+          <li><b>04 for inline annotated screenshots:</b> chip block + note line, drag and keyboard move.</li>
+          <li><b>03 for unambiguous callouts:</b> red box and arrow in the pixels, caption for meaning.</li>
+          <li><b>02 is the fallback:</b> works today, no protocol change, prose does all the work.</li>
+          <li><b>One note per file, not per chip occurrence:</b> removing and re-attaching restores the note.</li>
+          <li><b>Do not ship a hover-only field:</b> the note button stays in layout; editing is an explicit action.</li>
+        </ul>
+        <div class="protocol" aria-label="Serialization sketch">
+          <div class="protocol-head">serialization sketch · local study</div>
+          <pre><span class="tok-dim">// note becomes a text block before its image</span>
+<span class="tok-key">wire</span>: <span class="tok-str">"text: the header overlaps the card here"</span>
+      → <span class="tok-str">"image: header-800.png"</span>
+      → <span class="tok-str">"text: the nav labels clip at the right edge"</span>
+      → <span class="tok-str">"image: sidebar-720.png"</span></pre>
+        </div>
+      </div>
+      <aside class="rec-card" aria-label="Variant ranking">
+        <div class="rec-card-head"><span>ranking</span><b>01 + 04</b></div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">01</span>
+          <span class="rec-row-name"><b>Per-chip caption</b><span>one note per file · persists · easiest to ship</span></span>
+          <span class="rec-row-tag">ship</span>
+        </div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">04</span>
+          <span class="rec-row-name"><b>Block-in-prompt</b><span>inline annotated screenshots · order travels</span></span>
+          <span class="rec-row-tag">build</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">03</span>
+          <span class="rec-row-name"><b>Baked annotation</b><span>unambiguous callout · immutable pixels</span></span>
+          <span class="rec-row-tag">when precise</span>
+        </div>
+        <div class="rec-row is-fallback">
+          <span class="rec-row-num">02</span>
+          <span class="rec-row-name"><b>Prompt-text caption</b><span>zero protocol change · prose only</span></span>
+          <span class="rec-row-tag">fallback</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <span>05 surfaces · baseline + four variants · local only</span>
+    <span>1440 / 900 / 800 / 480 · <a href="index.html">back to index</a></span>
+  </footer>
+</div>
+<noscript>
+  <p style="max-width:70ch;margin:20px auto;padding:0 20px;color:#5f5a51;font:12px/1.6 monospace">
+    The five session mocks need JavaScript to build their shells and local interactions. No network calls are made.
+  </p>
+</noscript>
+<script>
+(() => {
+  'use strict';
+
+  /* Sticky study nav ----------------------------------------------------- */
+  const jumpBar = document.querySelector('.jump');
+  if (jumpBar) {
+    const syncJumpOffset = () => {
+      document.documentElement.style.setProperty(
+        '--jump-offset',
+        Math.round(jumpBar.getBoundingClientRect().height) + 'px',
+      );
+    };
+    syncJumpOffset();
+    window.addEventListener('resize', syncJumpOffset, { passive: true });
+    window.addEventListener('load', syncJumpOffset, { once: true });
+    if (window.ResizeObserver) new ResizeObserver(syncJumpOffset).observe(jumpBar);
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /* Data                                                                */
+  /* ------------------------------------------------------------------ */
+
+  const MODELS = [
+    { short: 'sonnet', full: 'claude-sonnet-4.6', display: 'sonnet 4.6' },
+    { short: 'opus', full: 'claude-opus-4.5', display: 'opus 4.5' },
+    { short: 'haiku', full: 'claude-haiku-4.5', display: 'haiku 4.5' },
+  ];
+
+  const EFFORTS = [
+    { short: 'CLI', full: 'CLI default' },
+    { short: 'Low', full: 'Low' },
+    { short: 'Med', full: 'Medium' },
+    { short: 'High', full: 'High' },
+    { short: 'Xhigh', full: 'Xhigh' },
+    { short: 'Max', full: 'Max' },
+  ];
+
+  const FIXTURES = {
+    'header-800.png': { size: '184 KB', meta: '184 KB · PNG · 800×900', kind: 'header', marked: false },
+    'sidebar-720.png': { size: '96 KB', meta: '96 KB · PNG · 720×900', kind: 'sidebar', marked: false },
+    'settings-1180.png': { size: '212 KB', meta: '212 KB · PNG · 1180×900', kind: 'settings', marked: false },
+    'header-800-annotated.png': { size: '188 KB', meta: '188 KB · PNG · 800×900', kind: 'header', marked: true },
+  };
+
+  const ATTACH_ORDER = ['header-800.png', 'sidebar-720.png', 'settings-1180.png', 'header-800-annotated.png'];
+
+  const NAMES = {
+    current: { title: 'Settings header, 800 px wide', status: 'no note field', tone: 'is-idle', msgs: '9', tokens: '22.1k', context: '31%', cost: '$0.14' },
+    v01: { title: 'Settings header, 800 px wide', status: 'note ready', tone: 'is-accent', msgs: '11', tokens: '24.7k', context: '34%', cost: '$0.16' },
+    v02: { title: 'Settings header, 800 px wide', status: 'prompt only', tone: 'is-idle', msgs: '9', tokens: '22.4k', context: '31%', cost: '$0.14' },
+    v03: { title: 'Header overlap at 800 px', status: 'pixels marked', tone: '', msgs: '10', tokens: '23.2k', context: '32%', cost: '$0.15' },
+    v04: { title: 'Settings page, two shots', status: 'blocks live', tone: 'is-accent', msgs: '12', tokens: '25.1k', context: '35%', cost: '$0.17' },
+  };
+
+  const INITIAL_FILES = {
+    current: ['header-800.png', 'sidebar-720.png'],
+    v01: ['header-800.png', 'sidebar-720.png'],
+    v02: ['header-800.png', 'sidebar-720.png'],
+    v03: ['header-800-annotated.png', 'header-800.png'],
+  };
+
+  const PROMPTS = {
+    current: "Here are two screenshots. What's wrong with the header?",
+    v01: 'Two settings shots at 800 px. Fix the layout, not the copy.',
+    v02: "Two screenshots, in order:\n1. header-800.png — at 800 px the title row overlaps the card below it.\n2. sidebar-720.png — the nav labels clip at the right edge.\n\nCompare each against its own baseline; don't restyle anything else.",
+    v03: 'Annotated is header-800-annotated.png; original is header-800.png. The red box marks the overlap at 800 px. Match the spacing around the title row.',
+    v04: '',
+  };
+
+  const PROMPT_EXAMPLES = {
+    before: "two pictures, what is off here?",
+    after: "Two screenshots, in order:\n1. header-800.png — at 800 px the title row overlaps the card below it.\n2. sidebar-720.png — the nav labels clip at the right edge.\n\nCompare each against its own baseline; don't restyle anything else.",
+  };
+
+  const NOTE_STORE = 'skein.attachment-notes.v01';
+  const DEFAULT_NOTE = 'header overlaps at 800px';
+
+  const CHECK_SVG = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M1.6 5.2 4 7.5 8.4 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHEV_SVG = '<svg class="chev" width="7" height="7" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.5 3 4 5.5 6.5 3" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const RING_SVG = '<svg class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="7" fill="none" stroke="#26333f" stroke-width="2"/><circle cx="9" cy="9" r="7" fill="none" stroke="#73b7ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="23.4" transform="rotate(-90 9 9)"/></svg>';
+  const PENCIL_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M1.5 8.5 2 6.6l4.7-4.7 1.4 1.4L3.4 8l-1.9.5Z" fill="none" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/><path d="m6 2.7 1.3 1.3" fill="none" stroke="currentColor" stroke-width=".9"/></svg>';
+  const CLIP_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M6.8 2.1H4.9a1.6 1.6 0 0 0-1.6 1.6v.4H2.1v4h3.9V3.7H4.9v-.2c0-.3.2-.5.5-.5h1.4V2.1Z" fill="none" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/></svg>';
+  const GRIP_SVG = '<svg viewBox="0 0 8 12" aria-hidden="true" focusable="false"><circle cx="2" cy="2" r="1" fill="currentColor"/><circle cx="6" cy="2" r="1" fill="currentColor"/><circle cx="2" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="6" r="1" fill="currentColor"/><circle cx="2" cy="10" r="1" fill="currentColor"/><circle cx="6" cy="10" r="1" fill="currentColor"/></svg>';
+
+  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
+
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------------ */
+  /* Inline vector screenshots                                           */
+  /* ------------------------------------------------------------------ */
+
+  let svgUid = 0;
+
+  function thumbSVG(kind, marked) {
+    const mark = marked
+      ? '<rect x="19" y="10" width="17" height="10" fill="none" stroke="#ff5f57" stroke-width="1.4"/><path d="M27.5 6.5v2" stroke="#ff5f57" stroke-width="1.2"/>'
+      : '';
+    const sidebar = kind === 'sidebar'
+      ? '<rect x="4" y="11" width="10" height="17" fill="#0e151d"/><rect x="5.5" y="14" width="7" height="1.4" fill="#8c7048"/><rect x="5.5" y="17" width="5.5" height="1.4" fill="#526373"/><rect x="5.5" y="20" width="7.5" height="1.4" fill="#526373"/>'
+      : '<rect x="4" y="11" width="7" height="17" fill="#0e151d"/>';
+    return '<svg class="thumb" viewBox="0 0 44 32" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="43" height="31" rx="2" fill="#080d12" stroke="#2a3947"/>' +
+      '<rect x="4" y="4" width="36" height="4" fill="#111a23"/>' +
+      sidebar +
+      '<rect x="14" y="11" width="26" height="7" fill="#0f1820" stroke="#22303c"/>' +
+      '<rect x="14" y="21" width="26" height="7" fill="#0b1219" stroke="#1d2833"/>' +
+      mark +
+      '</svg>';
+  }
+
+  function shotSVG(kind) {
+    svgUid += 1;
+    const clip = 'shotclip' + svgUid;
+    if (kind === 'sidebar') {
+      return '<svg class="shot-svg" viewBox="0 0 360 210" role="img" aria-label="Settings screenshot at 720 pixels: the navigation labels clip at the right edge of the sidebar">' +
+        '<defs><clipPath id="' + clip + '"><rect x="8" y="29" width="58" height="174"/></clipPath></defs>' +
+        '<rect width="360" height="210" fill="#06090d"/>' +
+        '<rect x="6.5" y="6.5" width="347" height="197" rx="3" fill="#0a0f14" stroke="#22303d"/>' +
+        '<rect x="7" y="7" width="346" height="21" fill="#0e151d"/>' +
+        '<circle cx="18" cy="17.5" r="2.2" fill="#4a3422"/><circle cx="26" cy="17.5" r="2.2" fill="#263a33"/><circle cx="34" cy="17.5" r="2.2" fill="#2a3542"/>' +
+        '<rect x="44" y="12" width="158" height="11" rx="2" fill="#0b1117" stroke="#1b2530"/>' +
+        '<text x="51" y="20" fill="#627182" font-family="ui-monospace,monospace" font-size="6">skein.local/settings</text>' +
+        '<rect x="7" y="28" width="346" height="176" fill="#080d12"/>' +
+        '<rect x="7" y="28" width="66" height="176" fill="#0a1016"/>' +
+        '<text x="15" y="44" fill="#8394a8" font-family="ui-monospace,monospace" font-size="6.5">SETTINGS</text>' +
+        '<g clip-path="url(#' + clip + ')">' +
+        '<text x="15" y="65" fill="#718193" font-family="ui-monospace,monospace" font-size="6.5">General</text>' +
+        '<text x="15" y="83" fill="#9fc3e2" font-family="ui-monospace,monospace" font-size="6.5">Appearance</text>' +
+        '<text x="15" y="101" fill="#718193" font-family="ui-monospace,monospace" font-size="6.5">Notifications</text>' +
+        '<text x="15" y="119" fill="#718193" font-family="ui-monospace,monospace" font-size="6.5">Permissions</text>' +
+        '</g>' +
+        '<rect x="73" y="38" width="3" height="158" fill="#0a1016"/>' +
+        '<text x="88" y="52" fill="#d6e3f1" font-family="ui-monospace,monospace" font-size="9">Notifications</text>' +
+        '<rect x="88" y="62" width="256" height="70" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+        '<rect x="97" y="72" width="70" height="6" rx="1" fill="#526373"/>' +
+        '<rect x="97" y="84" width="222" height="1" fill="#1b2530"/>' +
+        '<rect x="97" y="92" width="128" height="5" rx="1" fill="#22303c"/>' +
+        '<rect x="97" y="102" width="166" height="5" rx="1" fill="#1b2530"/>' +
+        '<rect x="88" y="140" width="256" height="54" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+        '<rect x="97" y="150" width="80" height="5" fill="#22303c"/>' +
+        '<rect x="97" y="162" width="198" height="5" fill="#1b2530"/>' +
+        '<rect x="97" y="174" width="142" height="5" fill="#1b2530"/>' +
+        '</svg>';
+    }
+    if (kind === 'settings') {
+      return '<svg class="shot-svg" viewBox="0 0 360 210" role="img" aria-label="Settings screenshot at 1180 pixels: a wide two-column settings page">' +
+        '<rect width="360" height="210" fill="#06090d"/>' +
+        '<rect x="6.5" y="6.5" width="347" height="197" rx="3" fill="#0a0f14" stroke="#22303d"/>' +
+        '<rect x="7" y="7" width="346" height="21" fill="#0e151d"/>' +
+        '<circle cx="18" cy="17.5" r="2.2" fill="#4a3422"/><circle cx="26" cy="17.5" r="2.2" fill="#263a33"/><circle cx="34" cy="17.5" r="2.2" fill="#2a3542"/>' +
+        '<rect x="44" y="12" width="158" height="11" rx="2" fill="#0b1117" stroke="#1b2530"/>' +
+        '<text x="51" y="20" fill="#627182" font-family="ui-monospace,monospace" font-size="6">skein.local/settings</text>' +
+        '<rect x="7" y="28" width="346" height="176" fill="#080d12"/>' +
+        '<text x="20" y="48" fill="#d6e3f1" font-family="ui-monospace,monospace" font-size="10">Settings</text>' +
+        '<rect x="20" y="58" width="150" height="80" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+        '<rect x="29" y="68" width="74" height="5" fill="#526373"/>' +
+        '<rect x="29" y="80" width="124" height="4" fill="#1b2530"/>' +
+        '<rect x="29" y="90" width="108" height="4" fill="#1b2530"/>' +
+        '<rect x="29" y="104" width="60" height="14" rx="2" fill="#0d1620" stroke="#315b8c"/>' +
+        '<rect x="20" y="146" width="150" height="48" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+        '<rect x="29" y="156" width="88" height="5" fill="#22303c"/>' +
+        '<rect x="29" y="168" width="120" height="4" fill="#1b2530"/>' +
+        '<rect x="180" y="58" width="164" height="136" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+        '<rect x="190" y="68" width="60" height="5" fill="#22303c"/>' +
+        '<rect x="190" y="80" width="138" height="4" fill="#1b2530"/>' +
+        '<rect x="190" y="90" width="118" height="4" fill="#1b2530"/>' +
+        '<rect x="190" y="100" width="132" height="4" fill="#1b2530"/>' +
+        '<rect x="190" y="116" width="140" height="30" rx="2" fill="#090e13" stroke="#1d2833"/>' +
+        '<rect x="190" y="156" width="140" height="26" rx="2" fill="#090e13" stroke="#1d2833"/>' +
+        '</svg>';
+    }
+    return '<svg class="shot-svg" viewBox="0 0 360 210" role="img" aria-label="Settings screenshot at 800 pixels: the header title row and its save button overlap the card below">' +
+      '<rect width="360" height="210" fill="#06090d"/>' +
+      '<rect x="6.5" y="6.5" width="347" height="197" rx="3" fill="#0a0f14" stroke="#22303d"/>' +
+      '<rect x="7" y="7" width="346" height="21" fill="#0e151d"/>' +
+      '<circle cx="18" cy="17.5" r="2.2" fill="#4a3422"/><circle cx="26" cy="17.5" r="2.2" fill="#263a33"/><circle cx="34" cy="17.5" r="2.2" fill="#2a3542"/>' +
+      '<rect x="44" y="12" width="158" height="11" rx="2" fill="#0b1117" stroke="#1b2530"/>' +
+      '<text x="51" y="20" fill="#627182" font-family="ui-monospace,monospace" font-size="6">skein.local/settings</text>' +
+      '<rect x="7" y="28" width="346" height="176" fill="#080d12"/>' +
+      '<rect x="7" y="28" width="50" height="176" fill="#0a1016"/>' +
+      '<rect x="15" y="44" width="28" height="4" fill="#22303c"/>' +
+      '<rect x="15" y="56" width="22" height="4" fill="#1b2530"/>' +
+      '<rect x="15" y="68" width="26" height="4" fill="#1b2530"/>' +
+      '<text x="60" y="48" fill="#d6e3f1" font-family="ui-monospace,monospace" font-size="10">Profile</text>' +
+      '<rect x="60" y="56" width="280" height="36" rx="2" fill="#101923" stroke="#2a3947"/>' +
+      '<text x="70" y="70" fill="#a9cce9" font-family="ui-monospace,monospace" font-size="6.5">Profile settings</text>' +
+      '<rect x="70" y="76" width="76" height="4" fill="#1b2530"/>' +
+      '<rect x="254" y="64" width="76" height="16" rx="2" fill="#0d1620" stroke="#315b8c"/>' +
+      '<text x="262" y="74.5" fill="#cfe7ff" font-family="ui-monospace,monospace" font-size="5.5">SAVE CHANGES</text>' +
+      '<rect x="60" y="78" width="280" height="92" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+      '<rect x="70" y="88" width="70" height="5" fill="#526373"/>' +
+      '<rect x="70" y="99" width="176" height="4" fill="#1b2530"/>' +
+      '<rect x="70" y="109" width="148" height="4" fill="#1b2530"/>' +
+      '<rect x="70" y="124" width="258" height="1" fill="#16202a"/>' +
+      '<rect x="70" y="134" width="88" height="4" fill="#22303c"/>' +
+      '<rect x="70" y="144" width="196" height="4" fill="#1b2530"/>' +
+      '<rect x="70" y="154" width="154" height="4" fill="#1b2530"/>' +
+      '<rect x="60" y="180" width="280" height="28" rx="2" fill="#0b1117" stroke="#1d2833"/>' +
+      '<rect x="70" y="190" width="64" height="4" fill="#22303c"/>' +
+      '<rect x="70" y="200" width="150" height="4" fill="#1b2530"/>' +
+      '</svg>';
+  }
+
+  function markSVG(kind) {
+    if (kind === 'sidebar') {
+      return '<svg class="mark-layer" viewBox="0 0 360 210" aria-hidden="true" focusable="false">' +
+        '<rect x="71" y="90" width="30" height="22" rx="1" fill="none" stroke="#ff5f57" stroke-width="2.2"/>' +
+        '<rect x="76" y="60" width="66" height="14" rx="1" fill="#1d0d0e" stroke="#ff5f57" stroke-width="1"/>' +
+        '<text x="109" y="69.5" text-anchor="middle" fill="#ffb0b0" font-family="ui-monospace,monospace" font-size="6.5">CLIPPED</text>' +
+        '<path d="M109 74v14" stroke="#ff5f57" stroke-width="1.6"/>' +
+        '<path d="m105 84 4 6 4-6" fill="none" stroke="#ff5f57" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '</svg>';
+    }
+    return '<svg class="mark-layer" viewBox="0 0 360 210" aria-hidden="true" focusable="false">' +
+      '<rect x="250" y="66" width="88" height="40" rx="1" fill="none" stroke="#ff5f57" stroke-width="2.4"/>' +
+      '<rect x="272" y="36" width="68" height="15" rx="1" fill="#1d0d0e" stroke="#ff5f57" stroke-width="1"/>' +
+      '<text x="306" y="46" text-anchor="middle" fill="#ffb0b0" font-family="ui-monospace,monospace" font-size="6.5">OVERLAP</text>' +
+      '<path d="M306 51v12" stroke="#ff5f57" stroke-width="1.8"/>' +
+      '<path d="m301 59 5 7 5-7" fill="none" stroke="#ff5f57" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '</svg>';
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Shell HTML                                                          */
+  /* ------------------------------------------------------------------ */
+
+  function effortHTML(selected) {
+    return EFFORTS.map((effort, index) => (
+      '<button type="button" class="effort-step" role="radio" aria-checked="' + (index === selected ? 'true' : 'false') + '" tabindex="' + (index === selected ? '0' : '-1') + '" data-effort-index="' + index + '" aria-label="Effort ' + escapeHTML(effort.full) + '">' + escapeHTML(effort.short) + '</button>'
+    )).join('');
+  }
+
+  function headerHTML(variant) {
+    const cfg = NAMES[variant];
+    return (
+      '<header class="mock-head">' +
+        '<div class="head-main">' +
+          '<div class="head-kicker">' +
+            '<span class="status-pill ' + cfg.tone + '"><i aria-hidden="true"></i>' + escapeHTML(cfg.status) + '</span>' +
+            '<span class="head-provider">claude · sonnet 4.6</span>' +
+            '<span class="head-id">ses_000002</span>' +
+          '</div>' +
+          '<h2 class="head-title">' + escapeHTML(cfg.title) + '</h2>' +
+          '<div class="head-sub">' +
+            '<span class="head-cwd">~/skein/playground/settings</span>' +
+            '<span class="head-dot" aria-hidden="true">·</span>' +
+            '<button type="button" class="model-button" data-model aria-label="Model sonnet. Activate to cycle the model."><span data-model-text>sonnet</span> ' + CHEV_SVG + '</button>' +
+            '<span class="effort-group"><span class="effort-label">effort</span><span class="effort-rail" role="radiogroup" aria-label="Effort level" style="--effort-fill:50%">' + effortHTML(2) + '</span><span class="effort-readout" data-effort-readout>Med</span></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="head-stats" role="group" aria-label="Session stats">' +
+          '<span class="head-stat"><span class="stat-label">msgs</span><span class="stat-value">' + cfg.msgs + '</span></span>' +
+          '<span class="head-stat is-tokens"><span class="stat-label">tokens</span><span class="stat-value">' + cfg.tokens + '</span></span>' +
+          '<span class="head-stat stat-ring"><span class="stat-label">context</span><span class="stat-value">' + RING_SVG + cfg.context + '</span></span>' +
+          '<span class="head-stat is-cost"><span class="stat-label">cost</span><span class="stat-value">' + cfg.cost + '</span></span>' +
+        '</div>' +
+      '</header>'
+    );
+  }
+
+  function msgAttachmentHTML(file) {
+    if (!file) return '';
+    const fixture = FIXTURES[file];
+    return '<span class="msg-chip">' + thumbSVG(fixture.kind, fixture.marked) + '<span>' + escapeHTML(file) + '</span></span>';
+  }
+
+  function transcriptHTML(variant) {
+    const welcome = {
+      current: 'Two screenshots from the settings page. What\'s wrong with the header?',
+      v01: 'At 800 px the header covers the card. Two shots.',
+      v02: "two pictures, what is off here?",
+      v03: 'This is what I mean at 800 px — the red box is the overlap.',
+      v04: 'Two settings shots. The notes are inline with each block.',
+    }[variant];
+    const reply = {
+      current: 'I can see <b>header-800.png</b> and <b>sidebar-720.png</b>, but not what to check. Which element should I look at, and at what width?',
+      v01: 'The note on <b>header-800.png</b> pins it: the title row overlaps the card at 800 px. I\'ll check the title row first and leave the copy alone.',
+      v02: 'I can see two images, but not the target. Reference each one by position and filename and say what to look at; then I can compare without guessing.',
+      v03: 'The red box marks where the title row covers the card. I\'ll fix that spacing and leave the sidebar alone.',
+      v04: 'I have the block order and both annotations. I\'ll fix the header overlap first, then the clipped nav labels.',
+    }[variant];
+    const files = variant === 'current' ? ['header-800.png', 'sidebar-720.png']
+      : variant === 'v03' ? ['header-800-annotated.png', 'header-800.png']
+      : ['header-800.png', 'sidebar-720.png'];
+    const fileStrip = files.map(msgAttachmentHTML).join('');
+    const toolFile = variant === 'v03' ? 'src/settings/header.css' : 'src/settings/layout.css';
+    const foot = variant === 'v03' ? '2 images · 1 mark · 3.8s' : '2 images · 4.2s';
+    return (
+      '<div class="tx tx-user">' +
+        '<div class="tx-role">you<span class="tx-rule"></span><span class="tx-time">13:42</span></div>' +
+        '<div class="tx-user-block"><p>' + welcome + '</p>' +
+        '<div class="msg-attachments">' + fileStrip + '</div></div>' +
+      '</div>' +
+      '<div class="tx tx-agent">' +
+        '<div class="tx-role">claude<span class="tx-rule"></span><span class="tx-time">13:42</span></div>' +
+        '<p>' + reply + '</p>' +
+      '</div>' +
+      '<div class="tool-call"><div class="tool-row"><span class="tool-dot" aria-hidden="true"></span><span class="tool-name">Read</span><span class="tool-summary">' + toolFile + '</span><span class="tool-result">ok</span></div></div>' +
+      '<div class="turn-footer"><span>' + foot + '</span><span class="tf-sep">·</span><span>context +2.1k</span><span class="tf-sep">·</span><span class="tf-cost">$0.02</span></div>'
+    );
+  }
+
+  function minimapHTML() {
+    return (
+      '<button type="button" class="mock-minimap" data-minimap aria-label="Scroll the transcript to the newest output" title="Scroll transcript to newest">' +
+        '<span class="mm-track">' +
+          '<span class="mm-block is-user" style="top:8px;height:8px"></span>' +
+          '<span class="mm-block is-assistant" style="top:22px;height:13px"></span>' +
+          '<span class="mm-block is-tool" style="top:40px;height:5px"></span>' +
+          '<span class="mm-block is-user" style="top:52px;height:5px"></span>' +
+          '<span class="mm-window"></span>' +
+        '</span>' +
+      '</button>'
+    );
+  }
+
+  function shellFootHTML(variant) {
+    const fixture = variant === 'v03' ? 'annotated-header-800' : 'settings-800';
+    return (
+      '<footer class="mock-foot">' +
+        '<span class="foot-fixture">' + fixture + '</span>' +
+        '<span class="foot-dot" aria-hidden="true">/</span>' +
+        '<span>1× · dark</span>' +
+        '<span class="foot-dot" aria-hidden="true">/</span>' +
+        '<span>local</span>' +
+        '<span class="foot-spacer"></span>' +
+        '<span class="foot-legend"><span class="legend-item"><i class="sw sw-user"></i><b>you</b></span><span class="legend-item"><i class="sw sw-assistant"></i><b>claude</b></span><span class="legend-item"><i class="sw sw-tool"></i><b>tool</b></span></span>' +
+      '</footer>'
+    );
+  }
+
+  function modelSelectHTML() {
+    return '<select class="model-select" data-model-select aria-label="Model"><option value="0">sonnet</option><option value="1">opus</option><option value="2">haiku</option></select>';
+  }
+
+  function baseAttachHTML() {
+    return '<div class="composer-attachments"><div class="attach-list" data-attachments></div></div>';
+  }
+
+  function composerFootHTML() {
+    return (
+      '<div class="composer-foot">' +
+        '<button type="button" class="attach-btn" data-attach aria-label="Attach a screenshot">' + CLIP_SVG + ' attach</button>' +
+        modelSelectHTML() +
+        '<span class="composer-spacer"></span>' +
+        '<span class="composer-hint">local only · no upload</span>' +
+        '<button type="button" class="composer-send" data-send>send ↵</button>' +
+      '</div>'
+    );
+  }
+
+  function composerHTML(variant) {
+    const notice = {
+      current: 'Local only · no note field exists · notes must go in the prompt.',
+      v01: 'Local only · notes stored in this browser · one text block per note.',
+      v02: 'Local only · text-only caption · no protocol change.',
+      v03: 'Local only · marks are baked into the image · caption is separate text.',
+      v04: 'Local only · 2 blocks · drag a grip or press ↑↓.',
+    }[variant];
+    const head = (
+      '<div class="composer-head">' +
+        '<span class="composer-label">composer</span>' +
+        '<span class="composer-state is-ready" data-composer-state>ready</span>' +
+        '<span class="composer-spacer"></span>' +
+        '<button type="button" class="composer-stop" disabled title="No turn is running"><span class="stop-sq" aria-hidden="true"></span>stop</button>' +
+      '</div>'
+    );
+    let body = baseAttachHTML();
+    if (variant === 'current') {
+      body +=
+        '<p class="baseline-note"><span class="note-mark" aria-hidden="true">note</span> filename only; notes have to go in the prompt.</p>' +
+        '<label class="sr-only" for="prompt-current">Prompt</label>' +
+        '<textarea class="composer-input" id="prompt-current" data-prompt rows="2" spellcheck="false"></textarea>';
+    } else if (variant === 'v01') {
+      body +=
+        '<div class="wire" data-wire><span class="wire-key">wire</span><span class="wire-flow">note → text block before the image</span><code data-wire-example>[image header-800.png] no note</code></div>' +
+        '<label class="sr-only" for="prompt-v01">Prompt</label>' +
+        '<textarea class="composer-input" id="prompt-v01" data-prompt rows="2" spellcheck="false"></textarea>';
+    } else if (variant === 'v02') {
+      body +=
+        '<label class="sr-only" for="prompt-v02">Prompt</label>' +
+        '<textarea class="composer-input is-tall" id="prompt-v02" data-prompt rows="4" spellcheck="false"></textarea>';
+    } else if (variant === 'v03') {
+      body +=
+        '<label class="sr-only" for="prompt-v03">Prompt</label>' +
+        '<textarea class="composer-input" id="prompt-v03" data-prompt rows="2" spellcheck="false"></textarea>';
+    } else if (variant === 'v04') {
+      body =
+        '<div class="editor-wire"><span class="wire-key">wire</span><span class="wire-flow">each block is one image; its note line follows it</span><b>order = instruction</b></div>' +
+        '<div class="block-editor" data-editor role="group" aria-label="Prompt editor with attachment blocks">' +
+          '<div class="ed-text" data-text contenteditable="true" role="textbox" aria-multiline="true" aria-label="Prompt text line" aria-placeholder="Write the prompt…" data-placeholder="Write the prompt…">Two shots from the settings page. Fix the layout, not the copy.</div>' +
+          blockUnitHTML('header-800.png', 'the header overlaps the card here') +
+          blockUnitHTML('sidebar-720.png', 'the nav labels clip at 720 px') +
+          '<div class="ed-text" data-text contenteditable="true" role="textbox" aria-multiline="true" aria-label="Prompt text line" aria-placeholder="Write the prompt…" data-placeholder="Write the prompt…">Leave the copy alone.</div>' +
+        '</div>' +
+        '<p class="editor-receipt" data-editor-receipt>2 blocks · 2 text lines · local only</p>' +
+        '<p class="ed-help">Drag a block by its grip, or focus the grip and use ↑ / ↓. Enter adds a text line.</p>';
+    }
+    return (
+      '<section class="composer" aria-label="Composer">' +
+        head + body + composerFootHTML() +
+        '<p class="composer-notice" data-notice role="status">' + escapeHTML(notice) + '</p>' +
+      '</section>'
+    );
+  }
+
+  function blockUnitHTML(file, note) {
+    const fixture = FIXTURES[file];
+    return (
+      '<div class="ed-unit" data-unit data-file="' + escapeHTML(file) + '">' +
+        '<div class="ed-block">' +
+          '<span class="ed-thumb" aria-hidden="true">' + thumbSVG(fixture.kind, fixture.marked) + '</span>' +
+          '<span class="ed-name" title="' + escapeHTML(file) + '">' + escapeHTML(file) + '</span>' +
+          '<span class="ed-size">' + escapeHTML(fixture.size) + '</span>' +
+          '<button type="button" class="ed-grip" data-grip aria-label="Move ' + escapeHTML(file) + ' block with the arrow keys" title="Drag, or press ↑ / ↓" aria-keyshortcuts="ArrowUp ArrowDown">' + GRIP_SVG + '</button>' +
+          '<button type="button" class="ed-remove" data-unit-remove aria-label="Remove ' + escapeHTML(file) + '">×</button>' +
+        '</div>' +
+        '<div class="ed-ann"><span class="ann-key">note</span><input type="text" class="ann-input" data-ann value="' + escapeHTML(note) + '" aria-label="Annotation for ' + escapeHTML(file) + '" placeholder="Say what to look at…" spellcheck="false"></div>' +
+      '</div>'
+    );
+  }
+
+  function shellHTML(variant) {
+    return (
+      headerHTML(variant) +
+      '<div class="mock-body"><div class="mock-main"><div class="mock-transcript"><div class="mock-scroll" tabindex="0" data-transcript>' +
+        '<div class="mock-thread">' + transcriptHTML(variant) + '</div>' +
+      '</div></div></div>' + minimapHTML() + '</div>' +
+      composerHTML(variant) +
+      shellFootHTML(variant)
+    );
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Local note storage                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function readNotes() {
+    try {
+      const raw = window.localStorage.getItem(NOTE_STORE);
+      if (raw === null) return { 'header-800.png': DEFAULT_NOTE };
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return {};
+      return parsed;
+    } catch (error) {
+      return { 'header-800.png': DEFAULT_NOTE };
+    }
+  }
+
+  function writeNotes(notes) {
+    try {
+      window.localStorage.setItem(NOTE_STORE, JSON.stringify(notes));
+    } catch (error) {
+      /* localStorage can be unavailable on file://; the page still works in memory. */
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Composer rendering                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function noteFor(mock, file) {
+    return (mock._state.notes && mock._state.notes[file]) || '';
+  }
+
+  function simpleChipHTML(file) {
+    const fixture = FIXTURES[file];
+    return (
+      '<div class="attach-chip" data-chip="' + escapeHTML(file) + '">' +
+        '<span class="attach-mark" aria-hidden="true">' + thumbSVG(fixture.kind, fixture.marked) + '</span>' +
+        '<span class="attach-body"><span class="attach-name" title="' + escapeHTML(file) + '">' + escapeHTML(file) + '</span><span class="attach-meta">' + escapeHTML(fixture.meta) + '</span></span>' +
+        '<button type="button" class="attach-remove" data-remove="' + escapeHTML(file) + '" aria-label="Remove ' + escapeHTML(file) + '">×</button>' +
+      '</div>'
+    );
+  }
+
+  function noteChipHTML(file, note) {
+    const fixture = FIXTURES[file];
+    const hasNote = !!note;
+    const editorId = 'note-editor-' + file.replace(/[^a-z0-9]+/gi, '-');
+    return (
+      '<div class="attach-card" data-chip="' + escapeHTML(file) + '">' +
+        '<div class="attach-card-top">' +
+          '<span class="attach-mark" aria-hidden="true">' + thumbSVG(fixture.kind, fixture.marked) + '</span>' +
+          '<span class="attach-body"><span class="attach-name" title="' + escapeHTML(file) + '">' + escapeHTML(file) + '</span><span class="attach-meta">' + escapeHTML(fixture.meta) + '</span></span>' +
+          '<button type="button" class="note-btn" data-note-open aria-expanded="false" aria-controls="' + editorId + '" aria-label="' + (hasNote ? 'Edit note' : 'Add note') + ' for ' + escapeHTML(file) + '">' + PENCIL_SVG + ' note</button>' +
+          '<button type="button" class="attach-remove" data-remove="' + escapeHTML(file) + '" aria-label="Remove ' + escapeHTML(file) + '">×</button>' +
+        '</div>' +
+        '<p class="chip-caption" data-caption' + (hasNote ? '' : ' hidden') + '><span title="' + escapeHTML(note) + '">' + escapeHTML(note) + '</span></p>' +
+        '<div class="note-edit" id="' + editorId + '" data-note-editor hidden>' +
+          '<input type="text" class="note-input" data-note-input value="' + escapeHTML(note) + '" aria-label="Note for ' + escapeHTML(file) + '" placeholder="e.g. header overlaps at 800px" spellcheck="false">' +
+          '<button type="button" class="note-action is-save" data-note-save>save</button>' +
+          '<button type="button" class="note-action" data-note-cancel>cancel</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderAttachments(mock) {
+    const list = mock.querySelector('[data-attachments]');
+    if (!list) return;
+    const state = mock._state;
+    const variant = state.variant;
+    list.classList.toggle('is-notes', variant === 'v01');
+    if (!state.attached.length) {
+      list.innerHTML = '<p class="attach-empty">No screenshots attached. Use <b>attach</b> below to add one.</p>';
+    } else if (variant === 'v01') {
+      list.innerHTML = state.attached.map((file) => noteChipHTML(file, noteFor(mock, file))).join('');
+    } else {
+      list.innerHTML = state.attached.map(simpleChipHTML).join('');
+    }
+    if (variant === 'v01') updateWire(mock);
+    refreshState(mock);
+  }
+
+  function updateWire(mock) {
+    const example = mock.querySelector('[data-wire-example]');
+    if (!example) return;
+    const file = mock._state.attached.find((name) => noteFor(mock, name));
+    if (file) {
+      example.textContent = 'text "' + noteFor(mock, file) + '" → [image ' + file + ']';
+    } else {
+      const first = mock._state.attached[0];
+      example.textContent = first ? '[image ' + first + '] no note' : 'no images';
+    }
+  }
+
+  function nextFixture(mock) {
+    const variant = mock._state.variant;
+    const attached = variant === 'v04'
+      ? Array.from(mock.querySelectorAll('[data-unit]')).map((unit) => unit.dataset.file)
+      : mock._state.attached;
+    const order = variant === 'v03'
+      ? ATTACH_ORDER
+      : ['header-800.png', 'sidebar-720.png', 'settings-1180.png'];
+    return order.find((file) => !attached.includes(file)) || null;
+  }
+
+  function refreshState(mock) {
+    const state = mock._state;
+    const variant = state.variant;
+    const counts = variant === 'v04'
+      ? Array.from(mock.querySelectorAll('[data-unit]')).length
+      : state.attached.length;
+    const composerState = mock.querySelector('[data-composer-state]');
+    if (composerState) {
+      composerState.textContent = counts ? 'ready · ' + counts + (counts === 1 ? ' image' : ' images') : 'ready · no images';
+    }
+    const stage = mock.closest('.stage');
+    const stageState = stage && stage.querySelector('[data-stage-state]');
+    if (stageState) {
+      if (variant === 'current') stageState.textContent = counts + ' images · no note field';
+      else if (variant === 'v01') {
+        const notes = state.attached.filter((file) => noteFor(mock, file)).length;
+        stageState.textContent = notes + (notes === 1 ? ' note' : ' notes') + ' · ' + counts + ' images';
+      } else if (variant === 'v02') stageState.textContent = (mock._promptMode || 'after') + ' loaded · ' + counts + ' refs';
+      else if (variant === 'v03') stageState.textContent = 'annotated + original · ' + counts + ' images';
+      else {
+        const lines = mock.querySelectorAll('[data-text]').length;
+        stageState.textContent = counts + ' blocks · ' + lines + ' text lines';
+      }
+    }
+    const attach = mock.querySelector('[data-attach]');
+    if (attach) {
+      const next = nextFixture(mock);
+      attach.disabled = !next;
+      attach.title = next ? 'Attach ' + next : 'All fixture screenshots are attached';
+    }
+  }
+
+  function fitTextarea(textarea) {
+    if (!textarea) return;
+    const style = window.getComputedStyle(textarea);
+    const min = parseFloat(style.minHeight) || 0;
+    const max = parseFloat(style.maxHeight) || 10000;
+    textarea.style.height = 'auto';
+    const height = Math.max(min, Math.min(max, textarea.scrollHeight));
+    textarea.style.height = height + 'px';
+  }
+
+  function setReceipt(mock, message, tone) {    const notice = mock.querySelector('[data-notice]');
+    if (notice) {
+      notice.textContent = message;
+      notice.classList.toggle('is-live', tone === 'live');
+      notice.classList.toggle('is-warn', tone === 'warn');
+      notice.classList.toggle('is-ok', tone === 'ok');
+    }
+    const stage = mock.closest('.stage');
+    const feedback = stage && stage.querySelector('[data-feedback]');
+    if (feedback) {
+      feedback.textContent = message;
+      feedback.classList.add('is-active');
+    }
+    const editorReceipt = mock.querySelector('[data-editor-receipt]');
+    if (editorReceipt && tone !== 'editor') {
+      editorReceipt.textContent = message;
+      editorReceipt.classList.add('is-live');
+    }
+  }
+
+  function setModel(mock, index) {
+    mock._model = index;
+    const model = MODELS[index];
+    const label = mock.querySelector('[data-model-text]');
+    const select = mock.querySelector('[data-model-select]');
+    const button = mock.querySelector('[data-model]');
+    if (label) label.textContent = model.short;
+    if (select) select.value = String(index);
+    if (button) button.setAttribute('aria-label', 'Model ' + model.short + '. Activate to cycle the model.');
+    const provider = mock.querySelector('.head-provider');
+    if (provider) provider.textContent = 'claude · ' + model.display;
+  }
+
+  function setEffort(mock, index) {
+    const steps = Array.from(mock.querySelectorAll('.effort-step'));
+    const readout = mock.querySelector('[data-effort-readout]');
+    const rail = mock.querySelector('.effort-rail');
+    steps.forEach((step, stepIndex) => {
+      const on = stepIndex === index;
+      step.setAttribute('aria-checked', on ? 'true' : 'false');
+      step.tabIndex = on ? 0 : -1;
+    });
+    if (readout) readout.textContent = EFFORTS[index].short;
+    if (rail) rail.style.setProperty('--effort-fill', ((index + 1) / EFFORTS.length * 100) + '%');
+  }
+
+  function cycleModel(mock) {
+    const next = ((mock._model || 0) + 1) % MODELS.length;
+    setModel(mock, next);
+    setReceipt(mock, 'model → ' + MODELS[next].short + ' · local only', 'live');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Note editing                                                        */
+  /* ------------------------------------------------------------------ */
+
+  function closeNoteEditors(mock, except) {
+    mock.querySelectorAll('[data-note-editor]').forEach((editor) => {
+      if (editor === except) return;
+      editor.hidden = true;
+      const button = editor.closest('[data-chip]').querySelector('[data-note-open]');
+      if (button) button.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function commitNoteEditor(chip) {
+    const mock = chip.closest('[data-mock]');
+    const editor = chip.querySelector('[data-note-editor]');
+    if (!mock || !editor || editor.hidden) return;
+    const input = editor.querySelector('[data-note-input]');
+    const file = chip.dataset.chip;
+    const value = input.value.trim();
+    if (value) mock._state.notes[file] = value;
+    else delete mock._state.notes[file];
+    writeNotes(mock._state.notes);
+    updateNoteChip(mock, chip, file);
+  }
+
+  function commitOpenNotes(mock, exceptChip) {
+    if (!mock || mock._state.variant !== 'v01') return;
+    mock.querySelectorAll('[data-chip]').forEach((chip) => {
+      if (chip === exceptChip) return;
+      commitNoteEditor(chip);
+    });
+    updateWire(mock);
+  }
+
+  function openNoteEditor(button) {
+    const mock = button.closest('[data-mock]');
+    const chip = button.closest('[data-chip]');
+    const editor = chip.querySelector('[data-note-editor]');
+    const input = editor.querySelector('[data-note-input]');
+    const file = chip.dataset.chip;
+    commitOpenNotes(mock, chip);
+    closeNoteEditors(mock, editor);
+    input.value = noteFor(mock, file);
+    editor.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  function saveNote(button) {
+    const mock = button.closest('[data-mock]');
+    const chip = button.closest('[data-chip]');
+    const editor = chip.querySelector('[data-note-editor]');
+    const input = editor.querySelector('[data-note-input]');
+    const file = chip.dataset.chip;
+    const value = input.value.trim();
+    if (value) mock._state.notes[file] = value;
+    else delete mock._state.notes[file];
+    writeNotes(mock._state.notes);
+    updateNoteChip(mock, chip, file);
+    editor.hidden = true;
+    const noteButton = chip.querySelector('[data-note-open]');
+    noteButton.setAttribute('aria-expanded', 'false');
+    noteButton.focus();
+    updateWire(mock);
+    refreshState(mock);
+    setReceipt(mock, value ? 'note saved for ' + file + ' · local only' : 'note cleared for ' + file + ' · local only', 'ok');
+  }
+
+  function cancelNote(button) {
+    const mock = button.closest('[data-mock]');
+    const chip = button.closest('[data-chip]');
+    const editor = chip.querySelector('[data-note-editor]');
+    const file = chip.dataset.chip;
+    const input = editor.querySelector('[data-note-input]');
+    input.value = noteFor(mock, file);
+    editor.hidden = true;
+    const noteButton = chip.querySelector('[data-note-open]');
+    noteButton.setAttribute('aria-expanded', 'false');
+    noteButton.focus();
+    setReceipt(mock, 'note edit cancelled · local only', 'warn');
+  }
+
+  function updateNoteChip(mock, chip, file) {
+    const note = noteFor(mock, file);
+    const caption = chip.querySelector('[data-caption]');
+    const button = chip.querySelector('[data-note-open]');
+    if (caption) {
+      caption.hidden = !note;
+      const span = caption.querySelector('span');
+      if (span) {
+        span.textContent = note;
+        span.title = note;
+      }
+    }
+    if (button) {
+      button.setAttribute('aria-label', (note ? 'Edit note' : 'Add note') + ' for ' + file);
+      button.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Attach / remove                                                     */
+  /* ------------------------------------------------------------------ */
+
+  function clearDragMarks(editor) {
+    editor.querySelectorAll('.ed-drop-before, .ed-drop-after').forEach((element) => {
+      element.classList.remove('ed-drop-before', 'ed-drop-after');
+    });
+  }
+
+  function attachToComposer(mock) {
+    const next = nextFixture(mock);
+    if (!next) {
+      setReceipt(mock, 'all fixture screenshots are attached · local only', 'warn');
+      return;
+    }
+    if (mock._state.variant === 'v04') {
+      insertBlockAtCaret(mock, next);
+      return;
+    }
+    commitOpenNotes(mock);
+    mock._state.attached.push(next);
+    renderAttachments(mock);
+    setReceipt(mock, 'attached ' + next + ' · local only', 'ok');
+  }
+
+  function removeFromComposer(mock, file) {
+    commitOpenNotes(mock);
+    mock._state.attached = mock._state.attached.filter((name) => name !== file);
+    renderAttachments(mock);
+    const attach = mock.querySelector('[data-attach]');
+    if (attach && document.activeElement === document.body) attach.focus({ preventScroll: true });
+    setReceipt(mock, 'removed ' + file + ' · local only', 'warn');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 04 · block editor                                                   */
+  /* ------------------------------------------------------------------ */
+
+  const dragState = { active: false, armed: null, ghost: null, drop: null, startX: 0, startY: 0, unit: null, grip: null };
+
+  function caretTextBefore(line) {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || !line.contains(selection.anchorNode)) return line.textContent.length;
+    const range = selection.getRangeAt(0).cloneRange();
+    const pre = document.createRange();
+    pre.selectNodeContents(line);
+    try { pre.setEnd(range.startContainer, range.startOffset); } catch (error) { return line.textContent.length; }
+    return pre.toString().length;
+  }
+
+  function makeTextLine(text) {
+    const line = document.createElement('div');
+    line.className = 'ed-text';
+    line.dataset.text = '';
+    line.setAttribute('contenteditable', 'true');
+    line.setAttribute('role', 'textbox');
+    line.setAttribute('aria-multiline', 'true');
+    line.setAttribute('aria-label', 'Prompt text line');
+    line.setAttribute('aria-placeholder', 'Write the prompt…');
+    line.dataset.placeholder = 'Write the prompt…';
+    line.textContent = text || '';
+    return line;
+  }
+
+  function caretToEnd(line) {
+    line.focus();
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function ensureTextLineAfter(unit, text) {
+    let next = unit.nextElementSibling;
+    if (!next || next.matches('[data-unit]')) {
+      const line = makeTextLine(text || '');
+      unit.after(line);
+      return line;
+    }
+    if (text) {
+      next.textContent = text + next.textContent;
+      return next;
+    }
+    return null;
+  }
+
+  function unitLabel(unit) {
+    return unit && unit.dataset.file ? unit.dataset.file : 'text line';
+  }
+
+  function rememberCaret(mock) {
+    const active = document.activeElement;
+    if (!active || !mock.contains(active)) return;
+    if (active.matches('[data-text]')) {
+      mock._caret = { line: active, offset: caretTextBefore(active) };
+    } else if (active.matches('[data-ann]')) {
+      mock._caret = { unit: active.closest('[data-unit]') };
+    }
+  }
+
+  function insertBlockAtCaret(mock, file) {
+    const editor = mock.querySelector('[data-editor]');
+    if (!editor) return;
+    const active = document.activeElement;
+    const unit = document.createElement('div');
+    unit.innerHTML = blockUnitHTML(file, '');
+    const newUnit = unit.firstElementChild;
+    newUnit.classList.add('is-entering');
+    let line = null;
+    let anchoredUnit = null;
+    let offset = null;
+    if (active && editor.contains(active)) {
+      if (active.matches('[data-text]')) {
+        line = active;
+        offset = caretTextBefore(active);
+      } else if (active.matches('[data-ann]')) {
+        anchoredUnit = active.closest('[data-unit]');
+      }
+    } else if (mock._caret) {
+      if (mock._caret.line && editor.contains(mock._caret.line)) {
+        line = mock._caret.line;
+        offset = mock._caret.offset;
+      } else if (mock._caret.unit && editor.contains(mock._caret.unit)) {
+        anchoredUnit = mock._caret.unit;
+      }
+    }
+    let afterText = '';
+    if (line) {
+      const text = line.textContent;
+      const safeOffset = Math.max(0, Math.min(text.length, offset === null ? text.length : offset));
+      afterText = text.slice(safeOffset);
+      line.textContent = text.slice(0, safeOffset);
+      line.after(newUnit);
+      if (afterText.trim()) {
+        const remainder = makeTextLine(afterText);
+        newUnit.after(remainder);
+      } else {
+        ensureTextLineAfter(newUnit);
+      }
+    } else if (anchoredUnit) {
+      anchoredUnit.after(newUnit);
+      ensureTextLineAfter(newUnit);
+    } else {
+      const last = editor.lastElementChild;
+      if (last && last.matches('[data-unit]')) {
+        last.after(newUnit);
+        ensureTextLineAfter(newUnit);
+      } else if (last && last.matches('[data-text]') && !last.textContent.trim()) {
+        last.after(newUnit);
+        ensureTextLineAfter(newUnit);
+      } else {
+        editor.appendChild(newUnit);
+        ensureTextLineAfter(newUnit);
+      }
+    }
+    mock._caret = { unit: newUnit };
+    const ann = newUnit.querySelector('[data-ann]');
+    ann.focus();
+    window.setTimeout(() => newUnit.classList.remove('is-entering'), 220);
+    setReceipt(mock, 'inserted ' + file + (line ? ' at the caret' : ' after the active block') + ' · local only', 'ok');
+    refreshState(mock);
+  }
+
+  function removeUnit(unit) {
+    const mock = unit.closest('[data-mock]');
+    const file = unit.dataset.file;
+    const parent = unit.parentElement;
+    unit.remove();
+    const lines = parent.querySelectorAll('[data-text]');
+    if (!lines.length) {
+      parent.appendChild(makeTextLine(''));
+    }
+    const attach = mock.querySelector('[data-attach]');
+    if (attach) attach.focus({ preventScroll: true });
+    setReceipt(mock, 'removed ' + file + ' block · local only', 'warn');
+    refreshState(mock);
+  }
+
+  function moveUnit(unit, direction, announce) {
+    const mock = unit.closest('[data-mock]');
+    const sibling = direction === 'up' ? unit.previousElementSibling : unit.nextElementSibling;
+    if (!sibling) {
+      setReceipt(mock, 'block is already at the ' + (direction === 'up' ? 'top' : 'bottom') + ' · local only', 'warn');
+      return;
+    }
+    if (direction === 'up') sibling.before(unit);
+    else sibling.after(unit);
+    unit.classList.remove('is-moved');
+    void unit.offsetWidth;
+    unit.classList.add('is-moved');
+    window.setTimeout(() => unit.classList.remove('is-moved'), 460);
+    if (announce) {
+      const label = sibling.matches('[data-unit]') ? sibling.dataset.file : 'text line';
+      setReceipt(mock, 'moved ' + unit.dataset.file + ' ' + (direction === 'up' ? 'above' : 'below') + ' ' + label + ' · local only', 'ok');
+    }
+    refreshState(mock);
+    const grip = unit.querySelector('[data-grip]');
+    if (grip) grip.focus({ preventScroll: true });
+  }
+
+  function startPointerDrag(event) {
+    const grip = event.target.closest('[data-grip]');
+    if (!grip || event.button !== 0) return;
+    const unit = grip.closest('[data-unit]');
+    const editor = grip.closest('[data-editor]');
+    if (!unit || !editor) return;
+    dragState.armed = {
+      unit, grip, editor, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    };
+    grip.focus({ preventScroll: true });
+    event.preventDefault();
+  }
+
+  function beginDrag(event) {
+    const armed = dragState.armed;
+    if (!armed) return;
+    dragState.active = true;
+    dragState.unit = armed.unit;
+    dragState.grip = armed.grip;
+    const rect = armed.unit.getBoundingClientRect();
+    const ghost = armed.unit.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.classList.remove('is-dragging', 'is-entering', 'is-moved');
+    const annRect = armed.unit.querySelector('.ed-ann') ? armed.unit.querySelector('.ed-ann').getBoundingClientRect() : null;
+    const blockRect = armed.unit.querySelector('.ed-block') ? armed.unit.querySelector('.ed-block').getBoundingClientRect() : null;
+    const ghostWidth = Math.min(rect.width, Math.max((annRect ? annRect.width : 0) + 18, (blockRect ? blockRect.width : 0) + 18, 260));
+    ghost.style.width = ghostWidth + 'px';
+    const originalInputs = armed.unit.querySelectorAll('input');
+    const ghostInputs = ghost.querySelectorAll('input');
+    originalInputs.forEach((input, index) => {
+      if (ghostInputs[index]) ghostInputs[index].value = input.value;
+    });
+    ghost.querySelectorAll('button, input, [contenteditable]').forEach((element) => {
+      element.setAttribute('tabindex', '-1');
+      element.setAttribute('aria-hidden', 'true');
+    });
+    document.body.appendChild(ghost);
+    dragState.ghost = ghost;
+    armed.unit.classList.add('is-dragging');
+    document.body.classList.add('is-block-dragging');
+    positionGhost(event.clientX, event.clientY);
+  }
+
+  function positionGhost(x, y) {
+    const ghost = dragState.ghost;
+    if (!ghost) return;
+    const width = ghost.offsetWidth;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, x + 14));
+    const top = Math.max(8, Math.min(window.innerHeight - 52, y - 18));
+    ghost.style.left = left + 'px';
+    ghost.style.top = top + 'px';
+  }
+
+  function findDropTarget(event) {
+    const armed = dragState.armed;
+    if (!armed) return null;
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    if (!element) return null;
+    const target = element.closest('[data-unit], [data-text]');
+    if (!target || !armed.editor.contains(target) || target === armed.unit) return null;
+    const rect = target.getBoundingClientRect();
+    return { target, before: event.clientY < rect.top + rect.height / 2 };
+  }
+
+  function onPointerMove(event) {
+    const armed = dragState.armed;
+    if (!armed) return;
+    if (!dragState.active) {
+      if (Math.abs(event.clientX - armed.startX) + Math.abs(event.clientY - armed.startY) < 4) return;
+      beginDrag(event);
+    }
+    if (!dragState.active) return;
+    positionGhost(event.clientX, event.clientY);
+    clearDragMarks(armed.editor);
+    const drop = findDropTarget(event);
+    dragState.drop = drop;
+    if (drop) drop.target.classList.add(drop.before ? 'ed-drop-before' : 'ed-drop-after');
+  }
+
+  function finishPointerDrag(event) {
+    const armed = dragState.armed;
+    if (!armed) return;
+    if (dragState.active) {
+      const drop = dragState.drop;
+      const mock = armed.unit.closest('[data-mock]');
+      clearDragMarks(armed.editor);
+      if (drop) {
+        if (drop.before) drop.target.before(armed.unit);
+        else drop.target.after(armed.unit);
+        armed.unit.classList.add('is-moved');
+        window.setTimeout(() => armed.unit.classList.remove('is-moved'), 460);
+        setReceipt(mock, 'moved ' + armed.unit.dataset.file + ' ' + (drop.before ? 'above ' : 'below ') + (drop.target.matches('[data-unit]') ? drop.target.dataset.file : 'the text line') + ' · local only', 'ok');
+      }
+      refreshState(mock);
+      armed.grip.focus({ preventScroll: true });
+    }
+    if (dragState.ghost) dragState.ghost.remove();
+    if (dragState.unit) dragState.unit.classList.remove('is-dragging');
+    document.body.classList.remove('is-block-dragging');
+    dragState.active = false;
+    dragState.armed = null;
+    dragState.ghost = null;
+    dragState.drop = null;
+    dragState.unit = null;
+    dragState.grip = null;
+    if (event && event.pointerId && armed.grip.hasPointerCapture && armed.grip.hasPointerCapture(event.pointerId)) {
+      try { armed.grip.releasePointerCapture(event.pointerId); } catch (error) { /* no-op */ }
+    }
+  }
+
+  function loadPrompt(mock, load) {
+    const mode = load.dataset.loadPrompt;
+    const textarea = mock.querySelector('[data-prompt]');
+    if (textarea) {
+      textarea.value = PROMPT_EXAMPLES[mode];
+      mock._state.prompt = textarea.value;
+      fitTextarea(textarea);
+    }
+    mock._promptMode = mode;
+    mock.querySelectorAll('[data-load-prompt]').forEach((button) => {
+      const on = button === load;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const label = button.querySelector('.compare-load');
+      if (label) label.textContent = on ? 'loaded' : 'load';
+    });
+    refreshState(mock);
+    setReceipt(mock, 'loaded ' + mode + ' prompt · local only', 'live');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Wiring                                                              */
+  /* ------------------------------------------------------------------ */
+
+  function wireMock(mock) {
+    const variant = mock._state.variant;
+
+    mock.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target.closest('[data-note-open]')) {
+        openNoteEditor(target.closest('[data-note-open]'));
+        return;
+      }
+      if (target.closest('[data-note-save]')) {
+        saveNote(target.closest('[data-note-save]'));
+        return;
+      }
+      if (target.closest('[data-note-cancel]')) {
+        cancelNote(target.closest('[data-note-cancel]'));
+        return;
+      }
+      const remove = target.closest('[data-remove]');
+      if (remove) {
+        removeFromComposer(mock, remove.dataset.remove);
+        return;
+      }
+      if (target.closest('[data-unit-remove]')) {
+        const unit = target.closest('[data-unit]');
+        if (unit) removeUnit(unit);
+        return;
+      }
+      if (target.closest('[data-attach]')) {
+        attachToComposer(mock);
+        return;
+      }
+      if (target.closest('[data-send]')) {
+        const count = variant === 'v04'
+          ? mock.querySelectorAll('[data-unit]').length
+          : mock._state.attached.length;
+        setReceipt(mock, 'local send · ' + count + ' image' + (count === 1 ? '' : 's') + ' · no network', 'ok');
+        return;
+      }
+      if (target.closest('[data-model]')) {
+        cycleModel(mock);
+        return;
+      }
+      const effort = target.closest('[data-effort-index]');
+      if (effort) {
+        setEffort(mock, Number(effort.dataset.effortIndex));
+        return;
+      }
+      if (target.closest('[data-minimap]')) {
+        const scroll = mock.querySelector('[data-transcript]');
+        if (scroll) scroll.scrollTo({ top: scroll.scrollHeight, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        return;
+      }
+      const load = target.closest('[data-load-prompt]');
+      if (load) {
+        loadPrompt(mock, load);
+      }
+    });
+
+    mock.addEventListener('change', (event) => {
+      if (event.target.matches('[data-model-select]')) {
+        setModel(mock, Number(event.target.value));
+      }
+    });
+
+    mock.addEventListener('keydown', (event) => {
+      if (event.target.matches('[data-note-input]')) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          saveNote(event.target.closest('[data-chip]').querySelector('[data-note-save]'));
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          cancelNote(event.target.closest('[data-chip]').querySelector('[data-note-cancel]'));
+        }
+        return;
+      }
+      if (event.target.matches('[data-grip]')) {
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          moveUnit(event.target.closest('[data-unit]'), event.key === 'ArrowUp' ? 'up' : 'down', true);
+        }
+        return;
+      }
+      if (event.target.matches('[data-ann]')) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const unit = event.target.closest('[data-unit]');
+          const next = unit.nextElementSibling;
+          if (next && next.matches('[data-text]')) {
+            caretToEnd(next);
+          } else {
+            const line = makeTextLine('');
+            unit.after(line);
+            caretToEnd(line);
+          }
+          setReceipt(mock, 'new text line after ' + unit.dataset.file + ' · local only', 'live');
+        }
+        return;
+      }
+      if (event.target.matches('[data-text]')) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const line = event.target;
+          const text = line.textContent;
+          const offset = Math.max(0, Math.min(text.length, caretTextBefore(line)));
+          line.textContent = text.slice(0, offset);
+          const next = makeTextLine(text.slice(offset));
+          line.after(next);
+          next.focus();
+          const selection = window.getSelection();
+          if (selection) {
+            const range = document.createRange();
+            range.setStart(next, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
+          refreshState(mock);
+        } else if (event.key === 'Backspace') {
+          const line = event.target;
+          if (!line.textContent.length && line.previousElementSibling && line.previousElementSibling.matches('[data-unit]')) {
+            event.preventDefault();
+            const unit = line.previousElementSibling;
+            const prev = unit.previousElementSibling;
+            line.remove();
+            if (prev && prev.matches('[data-text]')) caretToEnd(prev);
+            else unit.querySelector('[data-ann]').focus();
+            refreshState(mock);
+          }
+        }
+        return;
+      }
+      if (event.target.matches('.effort-step')) {
+        const steps = Array.from(mock.querySelectorAll('.effort-step'));
+        const index = steps.indexOf(event.target);
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          const next = event.key === 'ArrowRight' ? Math.min(steps.length - 1, index + 1) : Math.max(0, index - 1);
+          setEffort(mock, next);
+          steps[next].focus();
+        }
+      }
+    });
+
+    mock.addEventListener('paste', (event) => {
+      if (!event.target.matches('[data-text]')) return;
+      event.preventDefault();
+      const text = (event.clipboardData || window.clipboardData).getData('text');
+      if (!text) return;
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const node = document.createTextNode(text.replace(/\r/g, ''));
+      range.insertNode(node);
+      range.setStartAfter(node);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+
+    mock.addEventListener('input', (event) => {
+      if (event.target.matches('[data-prompt]')) {
+        mock._state.prompt = event.target.value;
+        fitTextarea(event.target);
+      }
+      if (event.target.matches('[data-ann]')) {
+        /* The input is the source of truth until the editor is serialized. */
+        const unit = event.target.closest('[data-unit]');
+        if (unit) unit.dataset.note = event.target.value;
+      }
+      if (event.target.matches('[data-text]')) {
+        /* Contenteditable text is read from the DOM when sent. */
+      }
+    });
+
+    mock.addEventListener('pointerdown', startPointerDrag);
+
+    if (variant === 'v04') {
+      const editor = mock.querySelector('[data-editor]');
+      if (editor) mock._editorInit = editor.innerHTML;
+      ['focusin', 'keyup', 'mouseup'].forEach((type) => {
+        mock.addEventListener(type, () => rememberCaret(mock));
+      });
+    }
+  }
+
+  function initMock(mock) {
+    const variant = mock.dataset.mock;
+    mock._state = {
+      variant,
+      attached: (INITIAL_FILES[variant] || []).slice(),
+      notes: variant === 'v01' ? readNotes() : {},
+      prompt: PROMPTS[variant] || '',
+      model: 0,
+    };
+    mock._model = 0;
+    mock._caret = null;
+    mock._promptMode = 'after';
+    mock.innerHTML = shellHTML(variant);
+    const textarea = mock.querySelector('[data-prompt]');
+    if (textarea) {
+      textarea.value = mock._state.prompt;
+      fitTextarea(textarea);
+    }
+    renderAttachments(mock);
+    if (variant === 'v04') {
+      mock._state.attached = Array.from(mock.querySelectorAll('[data-unit]')).map((unit) => unit.dataset.file);
+    }
+    refreshState(mock);
+    wireMock(mock);
+  }
+
+  /* Stage-level controls ------------------------------------------------ */
+
+  document.querySelectorAll('[data-mock]').forEach(initMock);
+
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', finishPointerDrag);
+  window.addEventListener('pointercancel', finishPointerDrag);
+
+  document.querySelectorAll('.stage').forEach((stage) => {
+    const mock = stage.querySelector('[data-mock]');
+    stage.querySelectorAll('[data-load-prompt]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (mock) loadPrompt(mock, button);
+      });
+    });
+    stage.querySelector('[data-clear-notes]')?.addEventListener('click', () => {
+      if (!mock) return;
+      mock._state.notes = {};
+      writeNotes({});
+      closeNoteEditors(mock);
+      renderAttachments(mock);
+      setReceipt(mock, 'all local notes cleared for this mock · local only', 'warn');
+    });
+    stage.querySelector('[data-reset-editor]')?.addEventListener('click', () => {
+      if (!mock) return;
+      const editor = mock.querySelector('[data-editor]');
+      if (editor && mock._editorInit) {
+        editor.innerHTML = mock._editorInit;
+        editor.scrollTop = 0;
+      }
+      setReceipt(mock, 'editor reset · 2 blocks · local only', 'live');
+      refreshState(mock);
+    });
+  });
+
+  /* 03 previews ---------------------------------------------------------- */
+  document.querySelectorAll('[data-shot]').forEach((container) => {
+    const kind = 'header';
+    container.innerHTML = shotSVG(kind) + (container.dataset.shot === 'annotated' ? markSVG(kind) : '');
+  });
+
+})();
+</script>
+</body>
+</html>

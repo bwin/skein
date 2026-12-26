@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein — turn footers, six ways</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The product palette is scoped to .specimen around the dark transcript.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono","Iosevka",ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --sans: "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #c4baa9;
+    border-bottom-color: #a99e8c;
+    border-radius: 2px;
+    background: #f0ece3;
+    color: var(--chrome-ink-soft);
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 28px clamp(14px, 3.2vw, 44px) 56px;
+  }
+
+  /* Masthead — study chrome ------------------------------------------------ */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  /* Intro — study chrome --------------------------------------------------- */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: 44px;
+    align-items: end;
+    padding: 42px 0 24px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .kicker {
+    display: flex; align-items: center; gap: 7px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .16em; text-transform: uppercase; color: var(--chrome-amber);
+  }
+  .kicker::before {
+    content: ""; width: 6px; height: 6px; border-radius: 1px;
+    background: var(--chrome-accent);
+  }
+  h1 {
+    margin: 11px 0 0;
+    font-size: 27px; line-height: 1.1; letter-spacing: -.025em;
+    font-weight: 620; color: var(--chrome-ink);
+  }
+  .lede {
+    margin: 11px 0 0; max-width: 760px;
+    color: var(--chrome-muted); font-size: 12.5px; line-height: 1.65;
+  }
+  .lede b { color: var(--chrome-ink); font-weight: 550; }
+  .lede code {
+    font: 9.5px/1.4 var(--mono); color: #3a342b;
+    background: #e7e0d3; border: 1px solid var(--chrome-rule); border-radius: 2px;
+    padding: 1px 4px;
+  }
+
+  .spec {
+    border: 1px solid var(--chrome-rule); border-radius: 2px;
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    padding: 9px 11px;
+    box-shadow: 0 16px 38px rgba(61, 51, 33, .09);
+  }
+  .spec-title {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--chrome-faint);
+  }
+  .spec-title span:last-child { color: var(--chrome-faint); letter-spacing: .06em; }
+  .spec-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 14px; padding: 5px 0; border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row .k {
+    color: var(--chrome-faint); font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .spec-row .v {
+    color: var(--chrome-ink-soft); font: 9.5px/1.5 var(--mono); text-align: right;
+  }
+  .spec-row .v em { font-style: normal; color: var(--chrome-muted); }
+  .spec-note {
+    margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-muted); font-size: 10px; line-height: 1.5;
+  }
+  .spec-note b { color: var(--chrome-done); font-weight: 500; }
+
+  /* Grid of variants ------------------------------------------------------ */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .card {
+    min-width: 0;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 18px 44px rgba(61, 51, 33, .1);
+    overflow: visible;
+  }
+  .card-head {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 13px 9px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    border-radius: 3px 3px 0 0;
+  }
+  .idx {
+    flex: none; padding-top: 2px;
+    font: 8.5px/1 var(--mono); letter-spacing: .08em; color: var(--chrome-amber);
+  }
+  .head-copy { min-width: 0; }
+  .head-copy h2 {
+    margin: 0; font-size: 12.5px; line-height: 1.2;
+    font-weight: 590; letter-spacing: -.005em; color: var(--chrome-ink);
+  }
+  .head-copy p {
+    margin: 3px 0 0;
+    font-size: 10.5px; line-height: 1.4; color: var(--chrome-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .head-copy p .cost { color: var(--chrome-faint); }
+  .head-copy p .cost::before { content: "·"; padding: 0 4px; color: var(--chrome-rule-strong); }
+  .rec {
+    display: inline-flex; align-items: center; height: 14px;
+    margin-left: 6px; padding: 0 5px;
+    border: 1px solid #a9c3d6; border-radius: 2px;
+    background: var(--chrome-accent-soft); color: var(--chrome-accent);
+    font: 7.5px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase;
+    vertical-align: 1px;
+  }
+  .card--pick { border-color: #a9c3d6; }
+  .card--pick .card-head { background: #ece7db; }
+
+  .pin {
+    flex: none; width: 64px; height: 20px; margin-left: auto;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0; border: 1px solid var(--chrome-rule); border-radius: 2px;
+    background: #f6f2ea; color: var(--chrome-muted);
+    font: 8px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+    cursor: pointer;
+  }
+  .pin:hover { border-color: var(--chrome-rule-strong); color: var(--chrome-ink); }
+  .pin:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .pin-dot {
+    width: 5px; height: 5px; border-radius: 1px;
+    background: #cfc6b7; box-shadow: inset 0 0 0 1px #bdb3a2;
+  }
+  .pin[aria-pressed="true"] {
+    border-color: #a9c3d6; color: var(--chrome-ink); background: var(--chrome-accent-soft);
+  }
+  .pin[aria-pressed="true"] .pin-dot {
+    background: var(--chrome-accent); box-shadow: inset 0 0 0 1px #6f93ae;
+  }
+
+  .probe {
+    display: flex; align-items: center; gap: 7px;
+    height: 23px; padding: 0 13px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+    font: 8.5px/1 var(--mono); letter-spacing: .045em;
+    font-variant-numeric: tabular-nums;
+    color: var(--chrome-muted);
+    white-space: nowrap;
+  }
+  .probe-label {
+    font-size: 8px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .probe-before, .probe-after { color: var(--chrome-ink-soft); }
+  .probe-arrow { color: var(--chrome-rule-strong); }
+  .probe-k { color: var(--chrome-faint); }
+  .probe-sep { color: var(--chrome-rule-strong); }
+  .probe-metric { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+  .probe-delta {
+    margin-left: auto; padding-left: 9px; color: var(--chrome-done);
+    border-left: 1px solid var(--chrome-rule);
+  }
+  .probe-delta.is-bad { color: var(--chrome-fail); }
+
+  /* Stage canvas — light paper around the dark transcript specimen --------- */
+  .stage-body {
+    padding: 9px;
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+  }
+  .specimen {
+    /* Product palette only. Nothing outside this block reads these values. */
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-line: #1d2833;
+    --app-text: #e8eef6;
+    --app-muted: #8c9bac;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-panel-2: #101721;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text-2: #c4d1df;
+    --app-faint: #627182;
+
+    /* Legacy aliases used by the existing footer rules. */
+    --bg: var(--app-bg);
+    --panel: var(--app-panel);
+    --line: var(--app-line);
+    --text: var(--app-text);
+    --muted: var(--app-muted);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+    --panel-2: var(--app-panel-2);
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --text-2: var(--app-text-2);
+    --faint: var(--app-faint);
+
+    color-scheme: dark;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #22303d;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .02);
+  }
+  .specimen ::selection { background: #274763; color: var(--text); }
+  .specimen :where(a, button, select, textarea, input):focus-visible {
+    outline-color: var(--accent);
+  }
+  .specimen ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .specimen ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  /* Conversation — product UI, dark -------------------------------------- */
+  .thread {
+    max-width: 612px; margin: 0 auto;
+    padding: 14px 16px 16px;
+  }
+  .turn { min-width: 0; }
+  .turn + .turn { margin-top: 22px; }
+  .role {
+    display: flex; align-items: center; gap: 6px;
+    font: 500 8px/1 var(--mono);
+    letter-spacing: .14em; text-transform: uppercase; color: #586a7a;
+  }
+  .role::before {
+    content: ""; width: 4px; height: 4px; border-radius: 1px;
+    background: #344454; flex: none;
+  }
+  .turn--assistant .role::before {
+    background: var(--accent); box-shadow: 0 0 5px rgba(115,183,255,.4);
+  }
+  .user-text {
+    margin: 7px 0 0; max-width: 62ch;
+    font-size: 13.5px; line-height: 1.55; color: #a9b9c9;
+  }
+  .prose {
+    margin: 7px 0 0; max-width: 62ch;
+    font-family: var(--sans); font-size: 14px; line-height: 1.62;
+    letter-spacing: .001em; color: #c6d3e0;
+  }
+  .prose p { margin: 0; }
+  .prose p + p { margin-top: 8px; }
+  .prose b { color: #e6eef7; font-weight: 560; }
+  .prose code {
+    font: 11px/1.4 var(--mono); color: #c3d7e9;
+    background: #141d26; border: 1px solid #1f2b37; border-radius: 2px;
+    padding: 1px 3px;
+  }
+  .prose--focus { cursor: default; border-radius: 1px; }
+  .prose--focus:focus { outline: none; }
+  .prose--focus:focus-visible { outline: 1px solid #3b5c79; outline-offset: 7px; }
+
+  /* Shared footer type -------------------------------------------------- */
+  .tf {
+    font-family: var(--mono); font-size: 9px; line-height: 1.5;
+    letter-spacing: .035em; font-variant-numeric: tabular-nums;
+    color: #66788a;
+  }
+  .tf .sep { flex: none; color: #3a4755; padding: 0 6px; }
+  .tf time { font: inherit; }
+  .tf .cost { color: #7d8fa0; }
+  .tf .prov { color: #506171; }
+  .tf .model { color: #748698; }
+
+  /* 01 · dense mono ----------------------------------------------------- */
+  .tf--dense {
+    margin-top: 9px;
+    display: flex; align-items: baseline; flex-wrap: nowrap;
+    white-space: nowrap; overflow: hidden;
+  }
+  .tf--dense .effort { color: #5d6e7e; }
+  .tf--dense .dur { color: #637586; }
+  .tf--dense .finish { color: #5b6c7c; }
+  .tf--dense .cost { color: #7b8d9e; }
+
+  /* 02 · split, hover only ---------------------------------------------- */
+  .tf--split {
+    margin-top: 12px; padding-top: 8px;
+    border-top: 1px solid #1c2631;
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 16px; row-gap: 3px; flex-wrap: wrap;
+  }
+  .tf--split .grp {
+    display: flex; align-items: baseline; flex-wrap: nowrap; white-space: nowrap;
+  }
+  .tf--split .prov { color: #536475; }
+  .tf--split .model { color: #b8c8d7; }
+  .tf--split .effort { color: #8a9cae; }
+  .tf--split .right { gap: 0; }
+  .tf--split .dur { color: #7f91a2; }
+  .tf--split .finish { color: #718394; }
+  .tf--split .cost { color: #c7d5e2; }
+
+  /* 02H: reserve the exact split box (8 pad + 1 rule + 13.5 line = 22.5),
+     then reveal only on hover / focus / pin. Nothing reflows. */
+  .tf--split-h {
+    height: 22.5px;
+    flex-wrap: nowrap;
+    opacity: 0; visibility: hidden;
+    transition: opacity 160ms ease, visibility 0s linear 160ms;
+  }
+  .turn--assistant:hover .tf--split-h,
+  .turn--assistant:focus-within .tf--split-h,
+  .card.is-pinned .tf--split-h {
+    opacity: 1; visibility: visible;
+    transition: opacity 160ms ease, visibility 0s;
+  }
+
+  /* 03 · chips ---------------------------------------------------------- */
+  .tf--chips {
+    margin-top: 10px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    min-height: 20px;
+  }
+  .tf--chips .prov {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 19px; padding-right: 2px; color: #7c8e9f; white-space: nowrap;
+  }
+  .tf--chips .dot {
+    width: 5px; height: 5px; border-radius: 1px; flex: none;
+    background: var(--accent); box-shadow: 0 0 7px rgba(115,183,255,.55);
+  }
+  .chip {
+    display: inline-flex; align-items: center; height: 19px; padding: 0 6px;
+    border: 1px solid #24303c; border-radius: 2px;
+    background: #0c1218; color: #93a5b6;
+    font-size: 9px; line-height: 1; letter-spacing: .025em;
+    white-space: nowrap;
+  }
+  .chip--model {
+    color: #c9d8e6; border-color: #2c3c4b; background: #101922;
+  }
+  .chip--effort {
+    color: #d2a86c; border-color: #3b3020; background: #15120d;
+  }
+  .tf--chips .metrics {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 19px; padding-left: 7px; margin-left: 2px;
+    border-left: 1px solid #22303c;
+    color: #8496a7; white-space: nowrap;
+  }
+  .tf--chips .finish { color: #728495; }
+  .tf--chips .cost { color: #c8d6e3; }
+  .tf--chips .sep { padding: 0 1px; }
+
+  /* 04 · reserved slot, hover only -------------------------------------- */
+  .tf--hover {
+    margin-top: 7px; height: 16px;
+    display: flex; align-items: center; flex-wrap: nowrap;
+    white-space: nowrap;
+    opacity: 0; visibility: hidden;
+    transition: opacity 140ms ease, visibility 0s linear 140ms;
+  }
+  .tf--hover .effort { color: #7f91a2; }
+  .tf--hover .dur { color: #7d8fa0; }
+  .tf--hover .finish { color: #718394; }
+  .tf--hover .cost { color: #b8c7d5; }
+  .turn--assistant:hover .tf--hover,
+  .turn--assistant:focus-within .tf--hover,
+  .card.is-pinned .tf--hover {
+    opacity: 1; visibility: visible;
+    transition: opacity 140ms ease, visibility 0s;
+  }
+
+  /* 05 · minimal + popover ---------------------------------------------- */
+  .tf--minimal {
+    margin-top: 9px; height: 16px; width: max-content; max-width: 100%;
+    display: flex; align-items: center;
+    color: #7e90a1; border-radius: 1px;
+    white-space: nowrap;
+  }
+  .tf--minimal:focus-visible { outline: 1px solid #3b5c79; outline-offset: 3px; }
+  .mini-wrap {
+    position: relative; display: flex; align-items: center; height: 16px;
+  }
+  .tf--minimal .dur { color: #92a4b5; }
+  .tf--minimal .cost { color: #bbc9d7; }
+  .pop {
+    position: absolute; left: calc(100% + 10px); top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    display: flex; align-items: center;
+    height: 20px; padding: 0 7px;
+    border: 1px solid #2b3a48; border-radius: 2px;
+    background: #0b1118;
+    box-shadow: 0 5px 16px rgba(0,0,0,.45);
+    color: #8496a7; white-space: nowrap;
+    opacity: 0; visibility: hidden;
+    transition: opacity 120ms ease, visibility 0s linear 120ms;
+  }
+  .pop::before {
+    content: ""; position: absolute; left: -4px; top: 50%;
+    width: 6px; height: 6px; margin-top: -3px;
+    border-left: 1px solid #2b3a48; border-bottom: 1px solid #2b3a48;
+    background: #0b1118; transform: rotate(45deg);
+  }
+  .pop .dot {
+    width: 5px; height: 5px; border-radius: 1px; flex: none;
+    background: var(--accent); box-shadow: 0 0 6px rgba(115,183,255,.5);
+  }
+  .pop .prov { display: inline-flex; align-items: center; gap: 5px; color: #95a7b8; }
+  .pop .model { color: #c3d2e0; }
+  .pop .effort { color: #cfa66a; }
+  .pop .k {
+    font-size: 9px; letter-spacing: .09em; text-transform: uppercase;
+    color: #586a7a; margin-right: 4px;
+  }
+  .pop .sep { padding: 0 5px; }
+  .tf--minimal:hover .pop,
+  .tf--minimal:focus-within .pop,
+  .card.is-pinned .pop {
+    opacity: 1; visibility: visible;
+    transition: opacity 120ms ease, visibility 0s;
+  }
+
+  /* 06 · extra info ----------------------------------------------------- */
+  .tf--extra {
+    margin-top: 9px;
+    display: flex; align-items: baseline; flex-wrap: wrap;
+    white-space: nowrap;
+  }
+  .tf--extra .model { color: #99abbb; }
+  .tf--extra .effort { color: #77899a; }
+  .tf--extra .num { color: #899bab; }
+  .tf--extra .unit {
+    color: #596a7a; font-size: 9px; letter-spacing: .045em;
+    margin-left: 4px;
+  }
+  .tf--extra .cost { color: #c5d3e0; }
+
+  .page-foot {
+    margin-top: 22px; display: flex; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    padding-top: 14px; border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint); font: 8.5px/1.6 var(--mono); letter-spacing: .04em;
+  }
+  .page-foot b { color: var(--chrome-amber); font-weight: 500; }
+  .page-foot a { color: var(--chrome-muted); text-decoration: none; border-bottom: 1px solid var(--chrome-rule); }
+  .page-foot a:hover { color: var(--chrome-ink); }
+
+  @media (max-width: 1120px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .thread { max-width: 660px; }
+  }
+  @media (max-width: 900px) {
+    .page { padding: 26px 20px 42px; }
+    .intro { grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    .spec { max-width: 420px; }
+    h1 { font-size: 24px; }
+  }
+  @media (max-width: 620px) {
+    .masthead-top { align-items: flex-start; gap: 14px; }
+    .brand small { display: none; }
+    .top-nav { gap: 12px; font-size: 7.5px; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 20px 14px 34px; }
+    .thread { padding: 13px 13px 15px; }
+    .head-copy p { white-space: normal; }
+    .tf--split { gap: 8px; }
+  }
+  @media (max-width: 500px) {
+    .probe {
+      height: auto; min-height: 23px; padding-top: 5px; padding-bottom: 5px;
+      flex-wrap: wrap; row-gap: 2px;
+    }
+    .probe-delta { margin-left: auto; }
+    .probe-sep { display: none; }
+  }
+  @media (max-width: 420px) {
+    .top-nav { gap: 9px; }
+    .top-nav a:first-child { display: none; }
+    .brand { font-size: 9px; }
+    .stage-body { padding: 7px; }
+  }
+  @media (max-width: 340px) {
+    .tf--split-h { gap: 0; }
+    .tf--split-h .sep { padding: 0 3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="index.html" aria-label="Skein brand studies">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+          <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+          <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <span>SKEIN</span>
+        <small>brand studies</small>
+      </a>
+      <nav class="top-nav" aria-label="Study links">
+        <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="permission-ask.html">Permission study <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <header class="intro">
+    <div>
+      <div class="kicker">skein · turn footer</div>
+      <h1>Six ways to sign a turn</h1>
+      <p class="lede">
+        Every assistant turn ends with proof of how it was made: who answered, at what effort,
+        how long it took, when it landed, what it cost. All six footers use the same two-turn
+        conversation, so only the footer changes. <b>02H is the pick</b>: the split footer, hidden
+        until you hover or focus the reply — a quiet reading surface with identity on demand.
+        Hover and focus reveals use a reserved slot or an absolute overlay —
+        <b>nothing moves when metadata appears</b>.
+      </p>
+    </div>
+    <aside class="spec" aria-label="Footer contract">
+      <div class="spec-title"><span>footer contract</span><span>static study</span></div>
+      <div class="spec-row"><span class="k">fields</span><span class="v">provider · model · effort<br>duration · finished · cost</span></div>
+      <div class="spec-row"><span class="k">pick</span><span class="v">02H <em>·</em> split, hover only</span></div>
+      <div class="spec-row"><span class="k">type</span><span class="v">9px mono <em>/</em> 14px prose</span></div>
+      <div class="spec-row"><span class="k">values</span><span class="v">opus-4.6 / high / 42s / $0.12<br>sonnet-5.5 / medium / 1m 12s / $0.08</span></div>
+      <div class="spec-row"><span class="k">rule</span><span class="v">reveal ≠ reflow</span></div>
+      <div class="spec-note"><b>Δ 0.0px</b> on hover — next-turn top and page height unchanged. 02H reserves the split footer’s 22.5px.</div>
+    </aside>
+  </header>
+
+  <main class="grid">
+    <!-- 01 · dense mono -------------------------------------------------- -->
+    <article class="card" id="v1">
+      <header class="card-head">
+        <span class="idx">01</span>
+        <div class="head-copy">
+          <h2>Dense mono line</h2>
+          <p>Optimizes calm<span class="cost">costs an easy-to-miss line</span></p>
+        </div>
+      </header>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--dense">
+            <span class="prov">claude</span><span class="sep">·</span><span class="model">opus-4.6</span><span class="sep">·</span><span class="effort">high</span><span class="sep">·</span><span class="dur">42s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time><span class="sep">·</span><span class="cost">$0.12</span>
+          </footer>
+        </section>
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--dense">
+            <span class="prov">claude</span><span class="sep">·</span><span class="model">sonnet-5.5</span><span class="sep">·</span><span class="effort">medium</span><span class="sep">·</span><span class="dur">1m 12s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time><span class="sep">·</span><span class="cost">$0.08</span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02H · split, hover only ------------------------------------------ -->
+    <article class="card card--pick" id="v2" data-probe-card>
+      <header class="card-head">
+        <span class="idx">02</span>
+        <div class="head-copy">
+          <h2>Split footer · hover only <span class="rec">chosen · 02H</span></h2>
+          <p>Quiet reading surface<span class="cost">identity on demand · Δ 0.0px</span></p>
+        </div>
+        <button class="pin" type="button" data-pin aria-pressed="false" title="Pin footer open"><span class="pin-dot" aria-hidden="true"></span><span data-pin-label>Pin</span></button>
+      </header>
+      <div class="probe">
+        <span class="probe-label">no reflow</span>
+        <span class="probe-metric">
+          <span class="probe-k">next turn</span>
+          <span class="probe-before" data-before>—</span>
+          <span class="probe-arrow">→</span>
+          <span class="probe-after" data-after>—</span>
+        </span>
+        <span class="probe-sep">·</span>
+        <span class="probe-metric">
+          <span class="probe-k">page</span>
+          <span class="probe-before" data-page-before>—</span>
+          <span class="probe-arrow">→</span>
+          <span class="probe-after" data-page-after>—</span>
+        </span>
+        <span class="probe-delta" data-delta>Δ 0.0px</span>
+      </div>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose prose--focus" tabindex="0" aria-describedby="v2-f1">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--split tf--split-h" id="v2-f1">
+            <span class="grp left"><span class="prov">claude</span><span class="sep">·</span><span class="model">opus-4.6</span><span class="sep">·</span><span class="effort">high</span></span>
+            <span class="grp right"><span class="dur">42s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time><span class="sep">·</span><span class="cost">$0.12</span></span>
+          </footer>
+        </section>
+        <section class="turn turn--user" data-probe>
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose prose--focus" tabindex="0" aria-describedby="v2-f2">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--split tf--split-h" id="v2-f2">
+            <span class="grp left"><span class="prov">claude</span><span class="sep">·</span><span class="model">sonnet-5.5</span><span class="sep">·</span><span class="effort">medium</span></span>
+            <span class="grp right"><span class="dur">1m 12s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time><span class="sep">·</span><span class="cost">$0.08</span></span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 03 · chips ------------------------------------------------------- -->
+    <article class="card" id="v3">
+      <header class="card-head">
+        <span class="idx">03</span>
+        <div class="head-copy">
+          <h2>Chips / badges</h2>
+          <p>Optimizes scanning<span class="cost">costs 6px of height and attention</span></p>
+        </div>
+      </header>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--chips">
+            <span class="prov"><span class="dot"></span>claude</span>
+            <span class="chip chip--model">opus-4.6</span>
+            <span class="chip chip--effort">high</span>
+            <span class="metrics"><span class="dur">42s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time><span class="sep">·</span><span class="cost">$0.12</span></span>
+          </footer>
+        </section>
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--chips">
+            <span class="prov"><span class="dot"></span>claude</span>
+            <span class="chip chip--model">sonnet-5.5</span>
+            <span class="chip chip--effort">medium</span>
+            <span class="metrics"><span class="dur">1m 12s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time><span class="sep">·</span><span class="cost">$0.08</span></span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 04 · hover only, reserved slot ----------------------------------- -->
+    <article class="card" id="v4" data-probe-card>
+      <header class="card-head">
+        <span class="idx">04</span>
+        <div class="head-copy">
+          <h2>Hover only · reserved slot</h2>
+          <p>Optimizes calm<span class="cost">costs discoverability and 16px per turn</span></p>
+        </div>
+        <button class="pin" type="button" data-pin aria-pressed="false" title="Pin footer open"><span class="pin-dot" aria-hidden="true"></span><span data-pin-label>Pin</span></button>
+      </header>
+      <div class="probe">
+        <span class="probe-label">next turn top</span>
+        <span class="probe-before" data-before>—</span>
+        <span class="probe-arrow">→</span>
+        <span class="probe-after" data-after>—</span>
+        <span class="probe-delta" data-delta>Δ 0.0px</span>
+      </div>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose prose--focus" tabindex="0" aria-describedby="v4-f1">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--hover" id="v4-f1">
+            <span class="prov">claude</span><span class="sep">·</span><span class="model">opus-4.6</span><span class="sep">·</span><span class="effort">high</span><span class="sep">·</span><span class="dur">42s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time><span class="sep">·</span><span class="cost">$0.12</span>
+          </footer>
+        </section>
+        <section class="turn turn--user" data-probe>
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose prose--focus" tabindex="0" aria-describedby="v4-f2">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--hover" id="v4-f2">
+            <span class="prov">claude</span><span class="sep">·</span><span class="model">sonnet-5.5</span><span class="sep">·</span><span class="effort">medium</span><span class="sep">·</span><span class="dur">1m 12s</span><span class="sep">·</span><time class="finish" datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time><span class="sep">·</span><span class="cost">$0.08</span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 05 · minimal + popover ------------------------------------------- -->
+    <article class="card" id="v5" data-probe-card>
+      <header class="card-head">
+        <span class="idx">05</span>
+        <div class="head-copy">
+          <h2>Minimal + hover popover</h2>
+          <p>Optimizes compactness<span class="cost">costs one hover to identify the model</span></p>
+        </div>
+        <button class="pin" type="button" data-pin aria-pressed="false" title="Pin footer open"><span class="pin-dot" aria-hidden="true"></span><span data-pin-label>Pin</span></button>
+      </header>
+      <div class="probe">
+        <span class="probe-label">next turn top</span>
+        <span class="probe-before" data-before>—</span>
+        <span class="probe-arrow">→</span>
+        <span class="probe-after" data-after>—</span>
+        <span class="probe-delta" data-delta>Δ 0.0px</span>
+      </div>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--minimal" tabindex="0" aria-describedby="v5-pop1" aria-label="Turn footer: 42 seconds, $0.12">
+            <span class="mini-wrap">
+              <span class="dur">42s</span><span class="sep">·</span><span class="cost">$0.12</span>
+              <span class="pop" id="v5-pop1" role="note">
+                <span class="prov"><span class="dot" aria-hidden="true"></span>claude</span><span class="sep">·</span><span class="model">opus-4.6</span><span class="sep">·</span><span class="effort">high</span><span class="sep">·</span><span class="k">finished</span><time datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time>
+              </span>
+            </span>
+          </footer>
+        </section>
+        <section class="turn turn--user" data-probe>
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--minimal" tabindex="0" aria-describedby="v5-pop2" aria-label="Turn footer: 1 minute 12 seconds, $0.08">
+            <span class="mini-wrap">
+              <span class="dur">1m 12s</span><span class="sep">·</span><span class="cost">$0.08</span>
+              <span class="pop" id="v5-pop2" role="note">
+                <span class="prov"><span class="dot" aria-hidden="true"></span>claude</span><span class="sep">·</span><span class="model">sonnet-5.5</span><span class="sep">·</span><span class="effort">medium</span><span class="sep">·</span><span class="k">finished</span><time datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time>
+              </span>
+            </span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 06 · extra info -------------------------------------------------- -->
+    <article class="card" id="v6">
+      <header class="card-head">
+        <span class="idx">06</span>
+        <div class="head-copy">
+          <h2>Extra info</h2>
+          <p>Optimizes accountability<span class="cost">costs glanceability; too many fields</span></p>
+        </div>
+      </header>
+      <div class="stage-body">
+        <div class="specimen">
+          <div class="thread">
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">The shop cannot read our crate labels from the counter. What should be printed larger, and what can go?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>The label is doing two jobs at once: <b>naming the variety in the crate</b>, and recording where and when it was picked. Every line currently has the same size, so the eye reads it as one long word. Keep the variety large enough to catch, then let the row and the picking date go down a size.</p>
+          </div>
+          <footer class="tf tf--extra">
+            <span class="model">opus-4.6</span><span class="sep">·</span><span class="effort">high</span><span class="sep">·</span><span>42s</span><span class="sep">·</span><time datetime="2026-12-01T14:32" aria-label="Finished Tuesday, 1 December 2026 at 14:32" title="Tuesday, 1 December 2026 at 14:32">14:32</time><span class="sep">·</span><span class="num">18.4k</span><span class="unit">tok</span><span class="sep">·</span><span class="num">3</span><span class="unit">tools</span><span class="sep">·</span><span class="cost">$0.12</span>
+          </footer>
+        </section>
+        <section class="turn turn--user">
+          <div class="role">you</div>
+          <p class="user-text">And how do we plan the picking for a rainy day?</p>
+        </section>
+        <section class="turn turn--assistant">
+          <div class="role">assistant</div>
+          <div class="prose">
+            <p>Picking in the rain shouldn't change the order of the rows, only the hours. At <b>1m 12s</b> per tree the row is long enough that a second ladder earns its place beside the cart; the late variety is the first one I'd leave for the next day.</p>
+          </div>
+          <footer class="tf tf--extra">
+            <span class="model">sonnet-5.5</span><span class="sep">·</span><span class="effort">medium</span><span class="sep">·</span><span>1m 12s</span><span class="sep">·</span><time datetime="2026-12-01T14:35" aria-label="Finished Tuesday, 1 December 2026 at 14:35" title="Tuesday, 1 December 2026 at 14:35">14:35</time><span class="sep">·</span><span class="num">96.1k</span><span class="unit">tok</span><span class="sep">·</span><span class="num">11</span><span class="unit">tools</span><span class="sep">·</span><span class="cost">$0.08</span>
+          </footer>
+        </section>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="page-foot">
+    <span><b>02H is the pick</b> — split footer, hover only. Values are illustrative; times are local.</span>
+    <span>9px footer · 14px prose · reveal never reflows</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const cards = Array.from(document.querySelectorAll("[data-probe-card]"));
+  if (cards.length === 0) return;
+
+  const state = new WeakMap();
+
+  function topOf(card) {
+    const probe = card.querySelector("[data-probe]");
+    if (!probe) return 0;
+    return probe.getBoundingClientRect().top + window.scrollY;
+  }
+
+  function pageHeight() {
+    return document.documentElement.scrollHeight;
+  }
+
+  function paint(entry) {
+    entry.beforeEl.textContent = entry.before.toFixed(1) + "px";
+    entry.afterEl.textContent = entry.after.toFixed(1) + "px";
+    entry.pageBeforeEl.textContent = entry.pageBefore.toFixed(1) + "px";
+    entry.pageAfterEl.textContent = entry.pageAfter.toFixed(1) + "px";
+
+    const turnDelta = entry.after - entry.before;
+    const pageDelta = entry.pageAfter - entry.pageBefore;
+    const delta = Math.max(Math.abs(turnDelta), Math.abs(pageDelta));
+
+    entry.deltaEl.textContent = "Δ " + delta.toFixed(1) + "px";
+    entry.deltaEl.classList.toggle("is-bad", delta > 0.05);
+  }
+
+  function reset(card) {
+    const entry = state.get(card);
+    if (!entry) return;
+    entry.before = topOf(card);
+    entry.after = entry.before;
+    entry.pageBefore = pageHeight();
+    entry.pageAfter = entry.pageBefore;
+    paint(entry);
+  }
+
+  let queued = false;
+  function read(card) {
+    const entry = state.get(card);
+    if (!entry) return;
+    entry.after = topOf(card);
+    entry.pageAfter = pageHeight();
+    paint(entry);
+  }
+
+  function scheduleRead(card) {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      read(card);
+    });
+  }
+
+  for (const card of cards) {
+    const beforeEl = card.querySelector("[data-before]");
+    const afterEl = card.querySelector("[data-after]");
+    const deltaEl = card.querySelector("[data-delta]");
+    const pageBeforeEl = card.querySelector("[data-page-before]");
+    const pageAfterEl = card.querySelector("[data-page-after]");
+    if (!beforeEl || !afterEl || !deltaEl) continue;
+
+    const entry = {
+      before: 0,
+      after: 0,
+      pageBefore: 0,
+      pageAfter: 0,
+      beforeEl,
+      afterEl,
+      deltaEl,
+      pageBeforeEl: pageBeforeEl || { textContent: "" },
+      pageAfterEl: pageAfterEl || { textContent: "" },
+    };
+    state.set(card, entry);
+    reset(card);
+
+    card.addEventListener("pointerenter", () => scheduleRead(card));
+    card.addEventListener("pointerleave", () => scheduleRead(card));
+    card.addEventListener("focusin", () => scheduleRead(card));
+    card.addEventListener("focusout", () => scheduleRead(card));
+
+    const pin = card.querySelector("[data-pin]");
+    if (pin) {
+      const label = pin.querySelector("[data-pin-label]");
+      pin.addEventListener("click", () => {
+        const on = pin.getAttribute("aria-pressed") !== "true";
+        pin.setAttribute("aria-pressed", String(on));
+        if (label) label.textContent = on ? "Pinned" : "Pin";
+        pin.title = on ? "Unpin footer" : "Pin footer open";
+        card.classList.toggle("is-pinned", on);
+        requestAnimationFrame(() => requestAnimationFrame(() => read(card)));
+      });
+    }
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      for (const card of cards) reset(card);
+    }, 120);
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      for (const card of cards) reset(card);
+    });
+  }
+
+  window.addEventListener("load", () => {
+    for (const card of cards) reset(card);
+  });
+})();
+</script>
+</body>
+</html>

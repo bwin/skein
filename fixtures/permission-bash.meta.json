@@ -1,0 +1,32 @@
+{
+  "name": "permission-bash",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-006000000000",
+  "mode": "manual",
+  "extra": [],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "manual",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-006000000000"
+  ],
+  "turns": [
+    "Show me what this command prints: git log --oneline -3"
+  ],
+  "startedAt": "2026-03-02T10:40:00.000Z",
+  "durationMs": 7100,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-bash.jsonl",
+    "bytes": 18667,
+    "events": 36
+  }
+}

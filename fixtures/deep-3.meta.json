@@ -1,0 +1,35 @@
+{
+  "name": "deep-3",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-005000000000",
+  "mode": "default",
+  "extra": [
+    "--forward-subagent-text"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-005000000000",
+    "--forward-subagent-text"
+  ],
+  "turns": [
+    "Start one subagent and have it start a subagent of its own; that one counts the lines of HARVEST.md. Tell me the number that comes back up. Nobody but the last one opens HARVEST.md."
+  ],
+  "startedAt": "2026-03-02T10:20:00.000Z",
+  "durationMs": 40250,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\deep-3.jsonl",
+    "bytes": 83637,
+    "events": 159
+  }
+}

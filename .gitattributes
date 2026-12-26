@@ -1,0 +1,2 @@
+# The pre-commit hook is a POSIX sh script: keep LF in every checkout.
+.githooks/* text eol=lf

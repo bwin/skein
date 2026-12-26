@@ -1,0 +1,56 @@
+{
+  "limits": {
+    "fileLines": 400,
+    "functionLines": 150
+  },
+  "roots": [
+    "src",
+    "server",
+    "electron",
+    "shared",
+    "scripts",
+    "tests"
+  ],
+  "files": {
+    "electron/main.mjs": 518,
+    "electron/stt-models.mjs": 1040,
+    "server/live-session.mjs": 593,
+    "server/mcp-consent.mjs": 444,
+    "server/models-catalog.mjs": 539,
+    "server/session-loader.mjs": 718,
+    "server/session-registry.mjs": 495,
+    "src/components/session-minimap.css": 596,
+    "src/mock/mock-crew.css": 727,
+    "src/mock/mock.css": 754,
+    "src/mock/MockComposerPlaygrounds.tsx": 665,
+    "src/mock/MockCrewTwo.tsx": 407,
+    "src/storybook/storybook.css": 3222,
+    "src/storybook/Storybook.tsx": 1008,
+    "src/useDictation.ts": 700,
+    "tests/composer-queue.test.mjs": 448,
+    "tests/shell-draft.test.mjs": 477
+  },
+  "functions": {
+    "electron/stt-models.mjs::createSttModelManager#1": 708,
+    "server/live-session.mjs::start#1": 154,
+    "server/sessions-http.mjs::createSessionsHttp#1": 284,
+    "server/sessions-http.mjs::handler#1": 210,
+    "src/components/CrewRail.tsx::CrewRail#1": 216,
+    "src/components/HeaderAgentSelect.tsx::HeaderAgentSelect#1": 155,
+    "src/components/SessionSidebar.tsx::SessionSidebar#1": 196,
+    "src/components/SplitButton.tsx::SplitButton#1": 175,
+    "src/components/Tooltip.tsx::Tooltip#1": 184,
+    "src/mock/MockComposerPlaygrounds.tsx::MockQueuePlayground#1": 320,
+    "src/mock/MockCrewTwo.tsx::MockCrewTwo#1": 195,
+    "src/mock/MockThinking.tsx::MockThinkingPlayground#1": 217,
+    "src/storybook/stories/composer-dock.tsx::ComposerDockStory#1": 211,
+    "src/storybook/stories/transcript-thinking.tsx::ThinkingStory#1": 202,
+    "src/useDictation.ts::useDictation#1": 411,
+    "src/useDictationModel.ts::useDictationModel#1": 153,
+    "tests/overlays.test.mjs::test(\"overlays on the primitives\")#1": 331,
+    "tests/ui-overlays-keys.test.mjs::test(\"escape, hotkeys, tooltip and registry\")#1": 206,
+    "tests/ui-overlays.test.mjs::test(\"popover and modal\")#1": 264,
+    "tests/ui-picker-disclosure.test.mjs::test(\"disclosures at the end of a transcript\")#1": 222,
+    "tests/ui-picker-keys.test.mjs::test(\"hold pickers\")#1": 183
+  }
+}

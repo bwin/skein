@@ -1,0 +1,43 @@
+{
+  "name": "permission-mcp",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-007000000000",
+  "mode": "default",
+  "extra": [
+    "--mcp-config",
+    "fixtures/mcp-permissions.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-007000000000",
+    "--mcp-config",
+    "fixtures/mcp-permissions.json",
+    "--strict-mcp-config",
+    "--permission-prompt-tool",
+    "mcp__permissions__request_approval"
+  ],
+  "turns": [
+    "Create the file gate-note.txt in this folder with the single line: the pond gate stays shut. Then tell me if it is there."
+  ],
+  "startedAt": "2026-03-02T11:00:00.000Z",
+  "durationMs": 6850,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\permission-mcp.jsonl",
+    "bytes": 21761,
+    "events": 44
+  }
+}

@@ -1,0 +1,1870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein first-turn study: seven transitions from the empty draft illustration to a live transcript in one fixed session shell, including 01b Lift synced on one progress driver, 01c with the transcript starting a full pane below and both layers sharing one edge, a curtain wipe and a row cascade, with slow-motion playback and a reduced-motion cut.">
+<title>Skein - first turn, empty to transcript</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     STUDY CHROME - light paper. Product palette lives on .frame.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @property --swap-p {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  [hidden] { display: none !important; }
+  button, input, textarea { font: inherit; }
+  button { color: inherit; -webkit-tap-highlight-color: transparent; }
+  a { color: var(--chrome-accent); }
+  code { font-family: var(--mono); padding: 1px 3px; border-radius: 2px; background: #e7e0d3; color: #3a342b; font-size: .92em; }
+  :where(a, button, input, textarea):focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 2px; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c7beae; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #b3a996; border: 3px solid transparent; background-clip: padding-box; }
+
+  .sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  .page { position: relative; z-index: 1; width: 100%; max-width: 1260px; margin: 0 auto; padding: 26px 28px 46px; }
+
+  .top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; padding-bottom: 16px; border-bottom: 1px solid var(--chrome-rule); }
+  .kicker { display: inline-flex; align-items: center; gap: 7px; font: 500 9px/1 var(--mono); letter-spacing: .17em; text-transform: uppercase; color: var(--chrome-faint); white-space: nowrap; }
+  .kicker::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 1px; background: var(--chrome-accent); box-shadow: 0 0 0 3px rgba(42, 98, 143, .1); }
+  .head-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .head-link { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--chrome-rule); border-radius: 2px; background: var(--chrome-paper-raised); color: var(--chrome-faint); font: 8px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+  .head-link:hover { border-color: var(--chrome-rule-strong); background: #f8f5ee; color: var(--chrome-ink); }
+  .head-link:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .top h1, .top .lede, .top .facts { flex: 0 0 100%; }
+
+  h1 { margin: 12px 0 0; max-width: 1020px; font: 610 clamp(30px, 3.4vw, 43px)/1.04 var(--sans); letter-spacing: -.034em; color: var(--chrome-ink); }
+  .lede { max-width: 940px; margin: 10px 0 0; color: var(--chrome-muted); font-size: 12.5px; line-height: 1.62; }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .facts { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; font: 8px/1.3 var(--mono); letter-spacing: .055em; color: var(--chrome-faint); }
+  .facts li { display: inline-flex; align-items: center; gap: 4px; min-height: 18px; padding: 1px 6px; border: 1px solid var(--chrome-rule-soft); background: var(--chrome-paper-raised); white-space: nowrap; }
+  .facts b { color: var(--chrome-ink-soft); font-weight: 400; }
+  .facts .fact-key { color: var(--chrome-faint); letter-spacing: .1em; text-transform: uppercase; }
+
+  /* Contract ------------------------------------------------------------- */
+  .contract { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 18px 0 0; border: 1px solid var(--chrome-rule); background: var(--chrome-rule); box-shadow: 0 14px 34px rgba(61, 51, 33, .06); }
+  .contract-item { min-width: 0; padding: 11px 12px; background: var(--chrome-paper-raised); }
+  .contract-key { display: block; margin-bottom: 5px; font: 8px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--chrome-faint); }
+  .contract-item h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: -.005em; }
+  .contract-item p { margin: 0; color: var(--chrome-muted); font-size: 10.5px; line-height: 1.55; }
+  .contract-item b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .contract-item code { font-size: 9px; background: #e2dbcf; }
+
+  /* Controls ------------------------------------------------------------- */
+  .controls { position: sticky; top: 0; z-index: 14; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 15px 0 0; padding: 7px 8px; border: 1px solid var(--chrome-rule); background: rgba(244, 241, 234, .96); backdrop-filter: blur(8px); box-shadow: 0 8px 20px rgba(61, 51, 33, .07); }
+  .ctl-label { font: 8px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-faint); white-space: nowrap; }
+  .speed-group { display: flex; align-items: center; gap: 2px; }
+  .ctl { appearance: none; height: 24px; padding: 0 8px; border: 1px solid var(--chrome-rule-strong); border-radius: 2px; background: var(--chrome-paper-raised); color: var(--chrome-ink-soft); font: 8.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+  .ctl:hover { border-color: var(--chrome-accent); color: var(--chrome-ink); }
+  .ctl[aria-pressed="true"] { background: var(--chrome-accent); border-color: var(--chrome-accent); color: var(--chrome-paper); }
+  .ctl.speed { min-width: 40px; padding: 0 5px; font-variant-numeric: tabular-nums; }
+  .ctl.is-play { border-color: var(--chrome-accent); color: var(--chrome-accent); }
+  .ctl.is-play:hover { background: var(--chrome-accent-soft); }
+  .readout { display: inline-flex; align-items: center; gap: 3px; min-width: 0; margin-left: 3px; font: 8.5px/1.35 var(--mono); letter-spacing: .045em; color: var(--chrome-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .readout b { color: var(--chrome-ink-soft); font-weight: 400; }
+  .readout .state { color: var(--chrome-amber); }
+  .readout .slot { display: inline-block; min-width: 48px; text-align: right; }
+  .controls .spacer { flex: 1 1 12px; }
+  .controls .hint { font: 8px/1.35 var(--mono); letter-spacing: .04em; color: var(--chrome-faint); }
+  .noscript { margin: 8px 0 0; color: var(--chrome-amber); font: 9px/1.5 var(--mono); }
+
+  /* Study ---------------------------------------------------------------- */
+  .study { margin-top: 30px; }
+  .study-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; padding-top: 14px; border-top: 1px solid var(--chrome-rule); }
+  .study-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.018em; }
+  .study-head .tag { font: 8px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-faint); }
+  .study-head .tag.is-pick { color: var(--chrome-accent); border: 1px solid #a9c3d6; background: var(--chrome-accent-soft); padding: 2px 5px; }
+  .study-head .right { margin-left: auto; font: 8px/1.35 var(--mono); color: var(--chrome-faint); }
+  .study-copy { max-width: 940px; margin: 0 0 12px; color: var(--chrome-muted); font-size: 11.5px; line-height: 1.62; }
+  .study-copy b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  /* Variant picker ------------------------------------------------------- */
+  .variants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .variant {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 0;
+    min-height: 98px;
+    padding: 9px 10px 8px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(61, 51, 33, .035);
+  }
+  .variant:hover { border-color: var(--chrome-rule-strong); background: #f5f1e8; }
+  .variant:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+  .variant[aria-pressed="true"] { border-color: #9db9cc; background: var(--chrome-accent-soft); box-shadow: inset 0 0 0 1px rgba(42, 98, 143, .14); }
+  .v-top { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+  .v-letter { display: grid; place-items: center; flex: none; min-width: 24px; height: 18px; padding: 0 3px; border: 1px solid var(--chrome-rule-strong); background: var(--chrome-paper); font: 8px/1 var(--mono); letter-spacing: .06em; color: var(--chrome-faint); }
+  .variant[aria-pressed="true"] .v-letter { border-color: var(--chrome-accent); background: var(--chrome-accent); color: var(--chrome-paper); }
+  .v-title { font-size: 11.5px; font-weight: 600; letter-spacing: -.006em; color: var(--chrome-ink); }
+  .v-pick { margin-left: auto; padding: 1px 4px; border: 1px solid #b7cddd; background: rgba(248, 245, 238, .7); font: 7px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--chrome-accent); white-space: nowrap; }
+  .v-desc { display: block; color: var(--chrome-muted); font-size: 10px; line-height: 1.45; }
+  .v-meta { display: block; margin-top: auto; color: var(--chrome-faint); font: 7.5px/1.35 var(--mono); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Stage bar + frame ---------------------------------------------------- */
+  .stage-wrap { margin-top: 2px; }
+  .stage-bar { display: flex; align-items: center; gap: 10px; min-height: 25px; padding: 2px 9px; border: 1px solid var(--chrome-rule); background: var(--chrome-paper-raised); font: 8px/1.35 var(--mono); letter-spacing: .05em; color: var(--chrome-faint); }
+  .stage-bar .stage-variant { color: var(--chrome-ink-soft); font-weight: 400; white-space: nowrap; }
+  .stage-bar .stage-state { color: var(--chrome-faint); white-space: nowrap; }
+  .stage-bar .stage-state[data-tone="playing"] { color: var(--chrome-amber); }
+  .stage-bar .stage-state[data-tone="done"] { color: var(--chrome-done); }
+  .stage-bar .stage-right { margin-left: auto; white-space: nowrap; color: var(--chrome-faint); font-variant-numeric: tabular-nums; }
+
+  .frame {
+    --app-bg: #080b0f;
+    --app-panel: #0b1016;
+    --app-line: #1d2833;
+    --app-line-2: #26333f;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-mono: var(--mono);
+    --app-sans: var(--sans);
+    --ease-out: cubic-bezier(.2, .6, .3, 1);
+    --ease-soft: cubic-bezier(.4, .05, .35, 1);
+    --slow: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 620px;
+    overflow: hidden;
+    border: 1px solid #2b3540;
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--app-sans);
+    font-size: 12px;
+    box-shadow: 0 18px 46px rgba(26, 20, 12, .18);
+  }
+  .frame ::selection { background: #274763; color: var(--app-text); }
+  .frame code { background: #18212b; color: #d4e4f4; }
+  .frame button { font: inherit; color: inherit; }
+  .frame :where(button, textarea, a):focus-visible { outline: 1px solid var(--app-accent); outline-offset: 2px; }
+
+  /* Frame header --------------------------------------------------------- */
+  .fh { flex: none; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 9px 14px 8px; border-bottom: 1px solid var(--app-line); background: linear-gradient(180deg, rgba(232, 238, 246, .025), transparent); }
+  .fh-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; }
+  .fh-kicker { display: flex; align-items: center; gap: 7px; min-width: 0; font-family: var(--app-mono); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; color: var(--app-faint); white-space: nowrap; }
+  .status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--app-run); box-shadow: 0 0 7px rgba(229, 168, 75, .55); flex: none; }
+  .fh[data-mode="empty"] .status-dot { background: #627182; box-shadow: none; }
+  .fh-status { display: inline-block; min-width: 44px; color: #b0bfce; }
+  .fh-id { display: inline-block; min-width: 52px; color: #64778a; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .fh-prov { color: #71869a; overflow: hidden; text-overflow: ellipsis; }
+  .fh-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 560; letter-spacing: -.005em; color: var(--app-text); }
+  .fh-stats { flex: none; display: flex; align-items: center; gap: 12px; }
+  .stat { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 36px; font-family: var(--app-mono); }
+  .stat span { color: var(--app-faint); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .stat b { color: var(--app-text-2); font-size: 9px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ctx-ring { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+  .ctx-ring svg { display: block; width: 18px; height: 18px; overflow: visible; }
+  .ctx-track { fill: none; stroke: #33414f; stroke-width: 1.4; }
+  .ctx-arc { fill: none; stroke: var(--app-run); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 44; stroke-dashoffset: 44; transform: rotate(-90deg); transform-origin: 9px 9px; }
+  .ctx-dot { position: absolute; right: 0; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--app-run); box-shadow: 0 0 0 2px var(--app-bg); }
+
+  /* Frame body ----------------------------------------------------------- */
+  .frame-body { flex: 1 1 auto; min-height: 0; display: flex; }
+  .workspace { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: stretch; }
+  .main-pane { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .transcript-pane { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; background: var(--app-bg); }
+
+  /* Empty draft sheet ---------------------------------------------------- */
+  .empty-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding-bottom: 112px;
+    overflow: hidden;
+    background:
+      radial-gradient(620px 320px at 50% 44%, rgba(115, 183, 255, .035), transparent 70%),
+      var(--app-bg);
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    will-change: transform, opacity;
+  }
+  .draft-cwd { flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 16px; border-bottom: 1px solid var(--app-line); background: #090d12; }
+  .cwd-label { flex: none; font: 7.5px/1 var(--app-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--app-faint); white-space: nowrap; }
+  .cwd-path { flex: 1 1 auto; min-width: 0; height: 25px; line-height: 23px; padding: 0 8px; border: 1px solid var(--app-line-2); border-radius: 2px; background: #0a0f14; color: #c4d1df; font-family: var(--app-mono); font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cwd-note { flex: none; color: var(--app-faint); font: 7.5px/1 var(--app-mono); letter-spacing: .04em; white-space: nowrap; }
+  .draft-empty { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 24px 20px; text-align: center; }
+  .draft-empty-art {
+    flex: none;
+    width: clamp(320px, 28vw, 400px);
+    aspect-ratio: 2.5 / 1;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 34%, rgba(0, 0, 0, .78) 58%, transparent 84%);
+    mask-image: radial-gradient(ellipse at 50% 50%, #000 34%, rgba(0, 0, 0, .78) 58%, transparent 84%);
+  }
+  .draft-empty-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 50%; transform: translateX(11.25%); opacity: .46; filter: saturate(.55) brightness(.9) contrast(1.05); }
+  .draft-empty-copy { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 560px; }
+  .draft-empty-mark { font: 10px/1.2 var(--app-mono); letter-spacing: .3em; text-transform: uppercase; color: #46617a; }
+  .draft-empty-title { font-size: 17px; font-weight: 560; color: #e8f2fc; }
+  .draft-empty-note { max-width: 500px; font-size: 11.5px; line-height: 1.6; color: var(--app-muted); }
+  .draft-empty-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 7px; font-family: var(--app-mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: #526476; }
+  .draft-empty-steps span { padding: 3px 7px; border: 1px solid var(--app-line); border-radius: 2px; }
+
+  /* Transcript state ----------------------------------------------------- */
+  .transcript-state {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--app-bg);
+    opacity: 0;
+    transform: translateY(56px) scale(1);
+    will-change: transform, opacity;
+  }
+  /* The first turn starts at the top of the transcript, matching the real
+     app's transcript flow. The full-height layer is what slides; the empty
+     sheet's exit reveals this content as it rises. */
+  .transcript-inner {
+    width: min(780px, 100%);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 20px 26px 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .tr-user { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 10px; margin: 0 0 17px; min-width: 0; }
+  .tr-user-block { grid-column: 1; justify-self: end; width: fit-content; max-width: 100%; min-width: 0; padding-right: 12px; border-right: 2px solid #315b8c; }
+  .text-body { margin: 0; color: #d3dfed; font-size: 13.5px; line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tr-gutter { grid-column: 2; align-self: start; padding-top: 2px; text-align: right; font: 8px/1.3 var(--app-mono); letter-spacing: .14em; text-transform: uppercase; color: #8fb7ff; }
+
+  .working-row { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0 0 12px; font-family: var(--app-mono); font-size: 8px; letter-spacing: .035em; color: #8c9bac; }
+  .working-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--app-run); box-shadow: 0 0 0 3px rgba(229, 168, 75, .08); animation: dot-pulse 1.4s ease-in-out infinite; }
+  .working-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .working-time { flex: none; color: #5f7183; font-variant-numeric: tabular-nums; }
+
+  .assistant-msg { margin: 0 0 4px; min-width: 0; }
+  .role-line { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .role { font-family: var(--app-mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: #7fbcf0; }
+  .role-rule { flex: 1; height: 1px; background: #18202a; }
+  .assistant-msg p { margin: 0; color: var(--app-text-2); font-size: 13px; line-height: 1.62; }
+  .assistant-msg b { color: #e8eef6; font-weight: 550; }
+
+  .turn-footer { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 16px; padding-top: 7px; border-top: 1px solid #18212b; font-family: var(--app-mono); font-size: 7.5px; letter-spacing: .045em; color: #627182; white-space: nowrap; }
+  .turn-footer .tf-left { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .turn-footer .tf-right { flex: none; color: #526476; }
+
+  /* Composer ------------------------------------------------------------- */
+  .composer-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 28; display: flex; justify-content: center; min-width: 0; padding: 0 16px 7px; pointer-events: none; }
+  .composer { pointer-events: auto; width: min(760px, 100%); min-width: 0; border: 1px solid rgba(232, 238, 246, .16); border-radius: 14px; background: rgba(10, 16, 22, .9); box-shadow: 0 22px 50px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .07); -webkit-backdrop-filter: blur(16px) saturate(130%); backdrop-filter: blur(16px) saturate(130%); }
+  .composer-inner { padding: 9px 11px 8px; }
+  .composer-input { display: block; width: 100%; height: 22px; margin: 0; padding: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--app-text); font-family: var(--app-sans); font-size: 12.5px; line-height: 22px; }
+  .composer-input::placeholder { color: #6b7d8f; }
+  .composer-input:focus-visible { outline: 0; }
+  .composer-actions { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 7px; flex-wrap: wrap; }
+  .composer-attach, .composer-mic { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #8294a6; cursor: pointer; }
+  .composer-attach:hover, .composer-mic:hover { background: rgba(232, 238, 246, .07); color: #c4d1df; }
+  .composer-attach svg, .composer-mic svg { width: 13px; height: 13px; }
+  .composer-attach[aria-pressed="true"], .composer-mic[aria-pressed="true"] { color: var(--app-accent); background: rgba(115, 183, 255, .1); }
+  .composer-attach[aria-pressed="true"]::after { content: "1"; position: absolute; right: -3px; top: -3px; display: grid; place-items: center; width: 10px; height: 10px; border-radius: 50%; background: var(--app-accent); color: #07121e; font: 6px/1 var(--app-mono); }
+  .composer-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 6px; border: 1px solid rgba(232, 238, 246, .1); border-radius: 4px; background: rgba(17, 24, 32, .6); color: #c8d9e8; font-family: var(--app-mono); font-size: 7.5px; white-space: nowrap; }
+  .composer-chip .chip-k, .composer-effort .eff-k { color: #718395; }
+  .composer-chip .chip-v { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+  .composer-effort { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 6px; border: 1px solid rgba(232, 238, 246, .1); border-radius: 4px; background: rgba(17, 24, 32, .6); font-family: var(--app-mono); font-size: 7.5px; color: #c8d9e8; white-space: nowrap; }
+  .effort-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .effort-bar { display: grid; place-items: end center; width: 8px; height: 12px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+  .effort-bar i { display: block; width: 3px; height: 7px; background: #3a4858; transition: background 120ms linear, height 120ms linear; }
+  .effort-bar[aria-pressed="true"] i { height: 11px; background: var(--app-accent); }
+  .effort-bar:hover i { background: #6f8294; }
+  .effort-bar[aria-pressed="true"]:hover i { background: var(--app-accent); }
+  .effort-value { display: inline-block; min-width: 26px; color: #c8d9e8; text-align: left; }
+  .composer-spacer { flex: 1 1 12px; min-width: 0; }
+  .split-wrap { position: relative; flex: none; display: flex; height: 26px; border: 1px solid #a9d4ff; border-radius: 6px; }
+  .send-main { display: inline-flex; align-items: center; padding: 0 9px; border: 0; border-radius: 5px 0 0 5px; background: #a9d4ff; color: #07121e; font-family: var(--app-mono); font-size: 7.5px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+  .send-main:hover { background: #c3e2ff; }
+  .send-main:disabled { opacity: .42; cursor: default; background: #a9d4ff; }
+  .send-split { display: grid; place-items: center; width: 20px; padding: 0; border: 0; border-left: 1px solid rgba(7, 18, 30, .22); border-radius: 0 5px 5px 0; background: #a9d4ff; color: #07121e; cursor: pointer; }
+  .send-split:hover { background: #c3e2ff; }
+  .send-split svg { width: 8px; height: 8px; }
+  .split-menu { position: absolute; right: 0; bottom: 32px; z-index: 50; width: 218px; padding: 4px; border: 1px solid #2b3540; background: #0c1218; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
+  .split-menu button { display: block; width: 100%; padding: 6px 7px; border: 0; background: transparent; text-align: left; font-family: var(--app-mono); font-size: 8px; color: #8294a6; cursor: default; }
+  .split-menu button:disabled { opacity: .45; }
+  .split-menu .menu-note { display: block; margin-top: 2px; padding: 4px 7px 5px; border-top: 1px solid #1d2833; color: #526476; font: 7px/1.4 var(--app-mono); letter-spacing: .04em; }
+
+  /* Minimap -------------------------------------------------------------- */
+  .minimap { flex: none; width: 68px; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px 8px 7px 4px; border-left: 1px solid var(--app-line); background: #080c10; }
+  .minimap-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: 6.5px/1 var(--app-mono); letter-spacing: .08em; text-transform: uppercase; color: #526476; white-space: nowrap; }
+  .minimap-head b { color: #718395; font-weight: 400; }
+  .minimap-track { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; border: 1px solid #24313d; border-radius: 2px; background: #0a0f14; box-shadow: inset 0 0 18px rgba(0, 0, 0, .34); }
+  .minimap-grid { position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, rgba(232, 238, 246, .045) 0 1px, transparent 1px 14px); opacity: .55; }
+  .minimap-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 7px; text-align: center; color: #40505f; font: 6.5px/1.5 var(--app-mono); letter-spacing: .04em; text-transform: uppercase; }
+  .minimap-blocks { position: absolute; inset: 5px 4px; opacity: 0; }
+  .mblock { position: absolute; left: 0; right: 0; border-radius: 1px; }
+  .mblock.is-user { top: 10%; height: 8px; border-left: 2px solid #73b7ff; background: rgba(115, 183, 255, .28); }
+  .mblock.is-working { top: 18%; height: 3px; border-left: 2px solid rgba(229, 168, 75, .7); background: rgba(229, 168, 75, .18); }
+  .mblock.is-assistant { top: 23%; height: 18px; border-left: 2px solid rgba(229, 168, 75, .85); background: rgba(229, 168, 75, .2); }
+  .mblock.is-footer { top: 35%; height: 2px; border-left: 2px solid #3a4858; background: #2c3946; }
+  .minimap-viewport { position: absolute; left: 2px; right: 2px; top: 4%; height: 38%; border: 1px solid rgba(115, 183, 255, .75); background: rgba(115, 183, 255, .055); }
+  .minimap-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: 6.5px/1 var(--app-mono); color: #526476; white-space: nowrap; }
+
+  .frame[data-state="transcript"] .minimap-blocks { opacity: 1; }
+  .frame[data-state="transcript"] .minimap-empty { opacity: 0; }
+  .minimap-empty, .minimap-blocks { transition: opacity calc(160ms * var(--slow)) linear; }
+  .frame[data-variant="c"] .minimap-empty, .frame[data-variant="c"] .minimap-blocks { transition-delay: calc(300ms * var(--slow)); }
+
+  /* ==========================================================================
+     MOTION CONTRACT
+     Only the empty sheet and transcript content move. Duration and delay
+     values are multiplied by --slow (1 / playback speed).
+     ========================================================================== */
+  .frame[data-variant="a"] {
+    --empty-dur: 200ms;
+    --empty-delay: 0ms;
+    --empty-opacity-dur: 1ms;
+    --empty-opacity-delay: 200ms;
+    --transcript-dur: 230ms;
+    --transcript-delay: 10ms;
+    --transcript-opacity-dur: 160ms;
+    --transcript-move: 56px;
+    --transcript-scale: 1;
+    --row-dur: 150ms;
+    --row-move: 10px;
+    --user-delay: 40ms;
+    --assist-delay: 70ms;
+    --response-delay: 90ms;
+    --footer-delay: 90ms;
+  }
+  .frame[data-variant="b"] {
+    --empty-dur: 260ms;
+    --empty-delay: 0ms;
+    --empty-opacity-dur: 120ms;
+    --empty-opacity-delay: 0ms;
+    --transcript-dur: 200ms;
+    --transcript-delay: 60ms;
+    --transcript-opacity-dur: 200ms;
+    --transcript-move: 20px;
+    --transcript-scale: .988;
+    --row-dur: 100ms;
+    --row-move: 8px;
+    --user-delay: 70ms;
+    --assist-delay: 90ms;
+    --response-delay: 110ms;
+    --footer-delay: 120ms;
+  }
+  .frame[data-variant="c"] {
+    --empty-dur: 160ms;
+    --empty-delay: 0ms;
+    --empty-opacity-dur: 120ms;
+    --empty-opacity-delay: 20ms;
+    --transcript-dur: 1ms;
+    --transcript-delay: 300ms;
+    --transcript-opacity-dur: 60ms;
+    --transcript-move: 0px;
+    --transcript-scale: 1;
+    --row-dur: 60ms;
+    --row-move: 0px;
+    --user-delay: 300ms;
+    --assist-delay: 320ms;
+    --response-delay: 320ms;
+    --footer-delay: 320ms;
+  }
+  .frame[data-variant="a2"] {
+    --swap-p: 0;
+    --transcript-move: 56px;
+  }
+  .frame[data-variant="d"] {
+    --empty-dur: 1ms;
+    --empty-delay: 0ms;
+    --empty-opacity-dur: 1ms;
+    --empty-opacity-delay: 0ms;
+    --transcript-dur: 260ms;
+    --transcript-delay: 0ms;
+    --transcript-opacity-dur: 1ms;
+    --transcript-move: 24px;
+    --transcript-scale: 1;
+    --row-dur: 1ms;
+    --row-move: 0px;
+    --user-delay: 0ms;
+    --assist-delay: 0ms;
+    --response-delay: 0ms;
+    --footer-delay: 0ms;
+  }
+  .frame[data-variant="e"] {
+    --empty-dur: 1ms;
+    --empty-delay: 0ms;
+    --empty-opacity-dur: 120ms;
+    --empty-opacity-delay: 0ms;
+    --transcript-dur: 1ms;
+    --transcript-delay: 0ms;
+    --transcript-opacity-dur: 1ms;
+    --transcript-move: 0px;
+    --transcript-scale: 1;
+    --row-dur: 100ms;
+    --row-move: 12px;
+    --user-delay: 120ms;
+    --assist-delay: 160ms;
+    --response-delay: 200ms;
+    --footer-delay: 230ms;
+  }
+
+  .empty-sheet {
+    transition:
+      transform calc(var(--empty-dur) * var(--slow)) var(--ease-soft) calc(var(--empty-delay) * var(--slow)),
+      opacity calc(var(--empty-opacity-dur) * var(--slow)) linear calc(var(--empty-opacity-delay) * var(--slow));
+  }
+  .transcript-state {
+    transition:
+      transform calc(var(--transcript-dur) * var(--slow)) var(--ease-out) calc(var(--transcript-delay) * var(--slow)),
+      opacity calc(var(--transcript-opacity-dur) * var(--slow)) linear calc(var(--transcript-delay) * var(--slow));
+  }
+  .tr-user, .working-row, .assistant-msg, .turn-footer {
+    opacity: 0;
+    transform: translateY(var(--row-move));
+    transition:
+      opacity calc(var(--row-dur) * var(--slow)) linear calc(var(--row-delay) * var(--slow)),
+      transform calc(var(--row-dur) * var(--slow)) var(--ease-out) calc(var(--row-delay) * var(--slow));
+  }
+  .tr-user { --row-delay: var(--user-delay); }
+  .working-row { --row-delay: var(--assist-delay); }
+  .assistant-msg { --row-delay: var(--response-delay); }
+  .turn-footer { --row-delay: var(--footer-delay); }
+
+  .frame[data-variant="a"][data-state="transcript"] .empty-sheet { transform: translateY(-100%) scale(1); opacity: 1; }
+  .frame[data-variant="b"][data-state="transcript"] .empty-sheet { transform: translateY(-26px) scale(.965); opacity: 0; }
+  .frame[data-variant="c"][data-state="transcript"] .empty-sheet { transform: translateY(-32px) scale(1); opacity: 0; }
+
+  .transcript-state { transform: translateY(var(--transcript-move)) scale(var(--transcript-scale)); }
+  .frame[data-state="transcript"] .transcript-state { transform: translateY(0) scale(1); opacity: 1; }
+  .frame[data-state="transcript"] .tr-user,
+  .frame[data-state="transcript"] .working-row,
+  .frame[data-state="transcript"] .assistant-msg,
+  .frame[data-state="transcript"] .turn-footer { opacity: 1; transform: translateY(0); }
+
+  /* 01 is a clip reveal, not a crossfade: the transcript is already opaque
+     behind the empty sheet, so the sheet's exit does all of the revealing. */
+  .frame[data-variant="a"] .transcript-state { opacity: 1; }
+  .frame[data-variant="a"] .tr-user,
+  .frame[data-variant="a"] .working-row,
+  .frame[data-variant="a"] .assistant-msg,
+  .frame[data-variant="a"] .turn-footer { opacity: 1; }
+
+  /* 01b: both layers read the same registered progress value. The frame is
+     animated once (Web Animations), and the transforms below are pure
+     functions of --swap-p, so there is exactly one clock and one easing. */
+  .frame[data-variant="a2"] .empty-sheet {
+    transition: none;
+    clip-path: none;
+    opacity: 1;
+    transform: translateY(calc(var(--swap-p) * -100%));
+  }
+  .frame[data-variant="a2"] .transcript-state {
+    transition: none;
+    opacity: 1;
+    transform: translateY(calc((1 - var(--swap-p)) * 56px));
+  }
+  .frame[data-variant="a2"] .tr-user,
+  .frame[data-variant="a2"] .working-row,
+  .frame[data-variant="a2"] .assistant-msg,
+  .frame[data-variant="a2"] .turn-footer {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  /* 01c: the transcript begins a full pane below the fold. The sheet is inset:0,
+     so 100% equals the clipped pane height. Empty sits at -p·H and transcript at
+     (1-p)·H: their edges meet and travel together at exactly the same rate. */
+  .frame[data-variant="a3"] { --swap-p: 0; }
+  .frame[data-variant="a3"] .empty-sheet {
+    transition: none;
+    clip-path: none;
+    opacity: 1;
+    transform: translateY(calc(var(--swap-p) * -100%));
+  }
+  .frame[data-variant="a3"] .transcript-state {
+    transition: none;
+    opacity: 1;
+    transform: translateY(calc((1 - var(--swap-p)) * 100%));
+  }
+  .frame[data-variant="a3"] .tr-user,
+  .frame[data-variant="a3"] .working-row,
+  .frame[data-variant="a3"] .assistant-msg,
+  .frame[data-variant="a3"] .turn-footer {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  /* 04: a clip wipe. The empty sheet is cut from the bottom upward while the
+     transcript, already behind it, is revealed in place. No layout change. */
+  .frame[data-variant="d"] .empty-sheet {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: none;
+    transition: clip-path calc(260ms * var(--slow)) var(--ease-soft) 0ms;
+  }
+  .frame[data-variant="d"][data-state="transcript"] .empty-sheet {
+    clip-path: inset(0 0 100% 0);
+  }
+  .frame[data-variant="d"] .transcript-state { opacity: 1; }
+  .frame[data-variant="d"] .tr-user,
+  .frame[data-variant="d"] .working-row,
+  .frame[data-variant="d"] .assistant-msg,
+  .frame[data-variant="d"] .turn-footer { opacity: 1; transform: none; }
+
+  /* 05: the empty view fades in place; the rows do the only settling. */
+  .frame[data-variant="e"][data-state="transcript"] .empty-sheet {
+    opacity: 0;
+    transform: none;
+  }
+
+  /* Prompt handoff: a floating copy of the prompt travels from the composer
+     text to the first user block. It is a child of the clipped transcript
+     pane, so it can cross the composer without leaving the frame. */
+  .prompt-ghost {
+    position: absolute;
+    z-index: 35;
+    min-width: 120px;
+    padding: 7px 12px;
+    border: 1px solid #2a3a4a;
+    border-right: 2px solid #5f9bd6;
+    border-radius: 3px;
+    background: rgba(14, 23, 33, .97);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+    color: #d3dfed;
+    font-family: var(--app-sans);
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    transform-origin: top left;
+    transform: translate(var(--gx, 0), var(--gy, 0)) scale(.72);
+    opacity: 0;
+    transition:
+      transform calc(260ms * var(--slow)) cubic-bezier(.3, .2, .2, 1) calc(40ms * var(--slow)),
+      opacity calc(80ms * var(--slow)) linear calc(40ms * var(--slow));
+  }
+  .prompt-ghost.is-flying { opacity: .97; transform: translate(0, 0) scale(1); }
+  .prompt-ghost.is-landing { opacity: 0; transition: opacity calc(60ms * var(--slow)) linear; }
+
+  /* Reset and replay use one clean, untransitioned empty frame. */
+  .frame[data-instant="true"] .empty-sheet,
+  .frame[data-instant="true"] .transcript-state,
+  .frame[data-instant="true"] .tr-user,
+  .frame[data-instant="true"] .working-row,
+  .frame[data-instant="true"] .assistant-msg,
+  .frame[data-instant="true"] .turn-footer,
+  .frame[data-instant="true"] .minimap-empty,
+  .frame[data-instant="true"] .minimap-blocks { transition: none !important; }
+
+  /* Reduced motion: one short opacity crossfade. No translation, no stagger. */
+  .frame[data-reduced="true"] .empty-sheet {
+    transform: none !important;
+    clip-path: none !important;
+    transition: opacity calc(90ms * var(--slow)) linear !important;
+  }
+  .frame[data-reduced="true"][data-state="empty"] .empty-sheet { opacity: 1; }
+  .frame[data-reduced="true"][data-state="transcript"] .empty-sheet { opacity: 0; }
+  .frame[data-reduced="true"] .transcript-state {
+    transform: none !important;
+    transition: opacity calc(90ms * var(--slow)) linear !important;
+  }
+  .frame[data-reduced="true"][data-state="empty"] .transcript-state { opacity: 0; }
+  .frame[data-reduced="true"][data-state="transcript"] .transcript-state { opacity: 1; }
+  .frame[data-reduced="true"] .tr-user,
+  .frame[data-reduced="true"] .working-row,
+  .frame[data-reduced="true"] .assistant-msg,
+  .frame[data-reduced="true"] .turn-footer {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .frame[data-reduced="true"] .minimap-empty,
+  .frame[data-reduced="true"] .minimap-blocks {
+    transition-duration: calc(90ms * var(--slow)) !important;
+    transition-delay: 0ms !important;
+  }
+
+  @keyframes dot-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .35; }
+  }
+
+  /* Timing panel --------------------------------------------------------- */
+  .timing { margin-top: 10px; border: 1px solid var(--chrome-rule); background: var(--chrome-paper-raised); }
+  .timing-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 7px 10px; border-bottom: 1px solid var(--chrome-rule); font: 8px/1.35 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--chrome-faint); }
+  .timing-head b { color: var(--chrome-ink-soft); font-weight: 400; }
+  .timing-head .timing-note { margin-left: auto; text-transform: none; letter-spacing: .03em; color: var(--chrome-faint); }
+  .timing-body { display: flex; flex-direction: column; gap: 3px; padding: 7px 10px 8px; }
+  .timeline-row { display: grid; grid-template-columns: 108px minmax(0, 1fr) 100px; align-items: center; gap: 10px; min-height: 20px; }
+  .tl-label { color: var(--chrome-ink-soft); font: 8px/1.3 var(--mono); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-track { position: relative; height: 6px; overflow: hidden; background: #e0d8cb; }
+  .tl-track i { position: absolute; top: 0; bottom: 0; min-width: 2px; background: var(--chrome-accent); }
+  .tl-track i.is-amber { background: var(--chrome-amber); }
+  .tl-track i.is-green { background: var(--chrome-done); }
+  .tl-track.is-flat { background: repeating-linear-gradient(90deg, #e0d8cb 0 5px, #ece5d9 5px 8px); }
+  .tl-time { color: var(--chrome-faint); font: 8px/1.3 var(--mono); letter-spacing: .015em; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* Recommendation ------------------------------------------------------- */
+  .recommendation { margin-top: 32px; padding: 16px; border: 1px solid #a9c3d6; background: linear-gradient(180deg, var(--chrome-accent-soft), rgba(230, 238, 244, .35)); }
+  .rec-kicker { display: flex; align-items: center; gap: 7px; font: 8px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--chrome-accent); }
+  .rec-kicker::before { content: ""; width: 6px; height: 6px; background: var(--chrome-accent); border-radius: 1px; }
+  .recommendation h2 { margin: 8px 0 6px; font-size: 19px; font-weight: 620; letter-spacing: -.022em; color: var(--chrome-ink); }
+  .recommendation > p { max-width: 920px; margin: 0; color: var(--chrome-muted); font-size: 11.5px; line-height: 1.62; }
+  .recommendation b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .rec-cell { min-width: 0; padding: 10px; border: 1px solid #c6d5e1; background: rgba(248, 245, 238, .7); }
+  .rec-cell .rec-k { display: block; margin-bottom: 4px; font: 8px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-faint); }
+  .rec-cell b { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600; color: var(--chrome-ink); }
+  .rec-cell p { margin: 0; color: var(--chrome-muted); font-size: 10px; line-height: 1.5; }
+  .rec-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .rec-note { padding: 9px 10px; border: 1px solid #c6d5e1; background: rgba(248, 245, 238, .55); }
+  .rec-note h3 { margin: 0 0 3px; font-size: 10.5px; font-weight: 600; color: var(--chrome-ink); }
+  .rec-note p { margin: 0; color: var(--chrome-muted); font-size: 10px; line-height: 1.5; }
+  .foot { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--chrome-rule); color: var(--chrome-faint); font: 8px/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (max-width: 1040px) {
+    .variants { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .controls { min-height: 58px; }
+  }
+  @media (max-width: 900px) {
+    .page { padding: 22px 20px 40px; }
+    .frame { height: 580px; }
+    .draft-empty-steps { display: none; }
+    .draft-empty-art { width: min(320px, 86%); aspect-ratio: 3.65 / 1; }
+    .draft-empty-art img { opacity: .4; }
+    .draft-empty { gap: 6px; padding: 6px 18px 10px; }
+    .draft-empty-copy { max-width: 440px; }
+    .variant { min-height: 104px; }
+  }
+  @media (max-width: 720px) {
+    .contract { grid-template-columns: 1fr; }
+    .minimap { display: none; }
+    .rec-grid, .rec-notes { grid-template-columns: 1fr; }
+    .timeline-row { grid-template-columns: 92px minmax(0, 1fr) 92px; gap: 7px; }
+    .stage-bar { gap: 7px; }
+  }
+  @media (max-width: 620px) {
+    .page { padding: 18px 12px 34px; }
+    .controls { min-height: 89px; }
+    .variants { grid-template-columns: 1fr; }
+    .variant { min-height: 0; }
+    h1 { font-size: clamp(28px, 8.4vw, 34px); }
+    .lede { font-size: 12px; }
+    .controls { gap: 5px; padding: 6px; }
+    .readout { width: 100%; margin-left: 0; }
+    .controls .hint { display: none; }
+    .frame { height: 560px; }
+    .fh { gap: 8px; padding: 8px 10px; }
+    .fh-kicker { gap: 5px; font-size: 7px; }
+    .fh-kicker .fh-prov { display: none; }
+    .fh-title { font-size: 12px; }
+    .fh-stats { gap: 6px; }
+    .stat { min-width: 28px; }
+    .stat span { font-size: 6.5px; }
+    .stat b { font-size: 8.5px; }
+    .ctx-ring { width: 18px; height: 18px; }
+    .ctx-ring svg { width: 16px; height: 16px; }
+    .empty-sheet { padding-bottom: 98px; }
+    .draft-cwd { height: 38px; padding: 0 10px; gap: 6px; }
+    .cwd-label { font-size: 6.5px; }
+    .cwd-path { font-size: 8px; height: 23px; line-height: 21px; }
+    .cwd-note { display: none; }
+    .draft-empty { padding: 4px 12px 8px; }
+    .draft-empty-title { font-size: 15px; }
+    .draft-empty-note { font-size: 10.5px; line-height: 1.55; }
+    .transcript-inner { padding: 16px 14px 116px; }
+    .tr-user { grid-template-columns: minmax(0, 1fr) 36px; gap: 7px; }
+    .tr-gutter { font-size: 7px; }
+    .text-body { font-size: 12.5px; }
+    .assistant-msg p { font-size: 12px; }
+    .composer-dock { padding: 0 8px 6px; }
+    .composer-inner { padding: 8px 9px 7px; }
+    .composer-input { font-size: 12px; }
+    .composer-actions { gap: 4px; }
+    .composer-chip, .composer-effort { font-size: 7px; padding: 0 5px; }
+    .composer-chip .chip-v { max-width: 72px; }
+    .effort-bars { gap: 1px; }
+    .effort-bar { width: 7px; }
+    .split-wrap { height: 24px; }
+    .send-main { padding: 0 8px; font-size: 7px; }
+    .send-split { width: 18px; }
+    .timeline-row { grid-template-columns: 84px minmax(0, 1fr) 78px; gap: 6px; }
+    .tl-label, .tl-time { font-size: 7.5px; }
+    .timing-head { padding: 6px 8px; }
+    .timing-body { padding: 6px 8px 7px; }
+    .stage-bar { font-size: 7.5px; padding: 2px 7px; }
+    .recommendation { padding: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="kicker">skein · transition study · first turn</div>
+    <nav class="head-links" aria-label="Brand study links">
+      <a class="head-link" href="index.html">index</a>
+      <a class="head-link" href="compaction.html">compaction</a>
+      <a class="head-link" href="prototypes.js">manifest <span class="arrow" aria-hidden="true">↗</span></a>
+    </nav>
+    <h1>First turn: the empty view leaves, the transcript arrives.</h1>
+    <p class="lede">
+      The draft empty state and the live transcript are <b>one session shell</b>, not two screens.
+      When the first prompt sends, only the transcript-area content changes: the empty sheet exits
+      upward through the clipped pane while the first turn rises from below. The default is the
+      <b>recommended variant</b>. <b>01b</b> strips the row settle and drives both layers from one shared
+      progress value; <b>01c</b> starts the transcript a full pane below the fold, so the empty
+      sheet leaving and the transcript entering are the same edge at the same rate. <b>02–05</b>
+      test a depth pull, a prompt handoff, a curtain wipe and a calm cascade. The header, composer
+      and minimap stay measured in place.
+    </p>
+    <ul class="facts" aria-label="Study facts">
+      <li><span class="fact-key">shell</span><b>fixed</b></li>
+      <li><span class="fact-key">01 swap</span><b>960 ms</b></li>
+      <li><span class="fact-key">speed</span><b>1× → 0.1×</b></li>
+      <li><span class="fact-key">variants</span><b>7 + reduced</b></li>
+      <li><span class="fact-key">network</span><b>none</b></li>
+    </ul>
+  </header>
+
+  <section class="contract" aria-label="Transition contract">
+    <div class="contract-item">
+      <span class="contract-key">1 · what moves</span>
+      <h2>The transcript-area only</h2>
+      <p>The empty sheet is an absolute overlay inside <code>overflow:hidden</code>. It travels up; the transcript content travels in from below. Both are clips, not layout.</p>
+    </div>
+    <div class="contract-item">
+      <span class="contract-key">2 · what does not</span>
+      <h2>Shell, composer, header, rail</h2>
+      <p>The frame, header stats, transcript pane bounds, minimap rail and composer are measured before and after. <b>No resize, reflow or disappearance.</b></p>
+    </div>
+    <div class="contract-item">
+      <span class="contract-key">3 · timing</span>
+      <h2>960 ms, with a small stagger</h2>
+      <p>Empty exits 0–800, transcript rises 40–960, user row at 160, assistant row at 280. <b>01b</b> matches both layers on one progress driver at 0–960 with no stagger. <b>01c</b> starts the transcript a full pane below and moves both layers at exactly the same rate, so they share one edge the whole way. Reduced motion is one <b>360 ms</b> crossfade with no travel.</p>
+    </div>
+  </section>
+
+  <div class="controls" role="group" aria-label="Transition playback controls">
+    <span class="ctl-label">speed</span>
+    <div class="speed-group" role="group" aria-label="Playback speed">
+      <button class="ctl speed" type="button" data-speed="1" aria-pressed="true" aria-label="1× speed">1×</button>
+      <button class="ctl speed" type="button" data-speed="0.5" aria-pressed="false" aria-label="0.5× speed">0.5×</button>
+      <button class="ctl speed" type="button" data-speed="0.25" aria-pressed="false" aria-label="0.25× speed">0.25×</button>
+      <button class="ctl speed" type="button" data-speed="0.1" aria-pressed="false" aria-label="0.1× speed">0.1×</button>
+    </div>
+    <button class="ctl is-play" type="button" data-play>play / replay</button>
+    <button class="ctl" type="button" data-reset>reset empty</button>
+    <button class="ctl" type="button" data-reduced aria-pressed="false">reduce motion</button>
+    <span class="readout" aria-live="polite">
+      <b data-readout-variant>01 · lift</b>
+      <span aria-hidden="true">·</span>
+      <span data-readout-base>960 ms</span> base
+      <span aria-hidden="true">·</span>
+      <span class="state"><span class="slot" data-readout-effective>960 ms</span></span>
+      at <span data-readout-speed>1×</span>
+    </span>
+    <span class="spacer"></span>
+    <span class="hint">local only · no requests · no model</span>
+  </div>
+  <noscript><p class="noscript">Playback needs local JavaScript. The empty state and the composer still render.</p></noscript>
+
+  <main>
+    <section class="study" id="transition" aria-labelledby="transition-title">
+      <div class="study-head">
+        <h2 id="transition-title">The first-turn transition, at session scale</h2>
+        <span class="tag is-pick" data-pick-tag>recommended · 01</span>
+        <span class="right">only the transcript content changes</span>
+      </div>
+      <p class="study-copy">
+        Pick a variant, then replay it at any speed. The app frame is the real shared shell:
+        header and stats, clipped transcript pane, minimap rail, and the docked composer with
+        attach, model chip, effort rail, mic and split send. <b>The send button runs the same
+        local transition.</b> <b>01b</b> is the sync proof: one progress value, identical start,
+        duration and easing, no row stagger. <b>01c</b> is the full-pane version: the transcript
+        starts entirely below the clipped pane and both layers move at the same rate, sharing one
+        edge. <b>04</b> is the one paint-only exception: a clip-path curtain on the empty overlay;
+        the shell still does not move. Nothing leaves this page.
+      </p>
+
+      <div class="variants" role="group" aria-label="Animation variants">
+        <button class="variant" type="button" data-variant="a" aria-pressed="true">
+          <span class="v-top"><span class="v-letter">01</span><span class="v-title">Lift</span><span class="v-pick">recommended</span></span>
+          <span class="v-desc">The empty sheet exits through the top while the transcript rises from below. 960 ms, one settle.</span>
+          <span class="v-meta">empty ↑ · transcript ↑ · 120 ms stagger</span>
+        </button>
+        <button class="variant" type="button" data-variant="a2" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">01b</span><span class="v-title">Lift — synced</span></span>
+          <span class="v-desc">Both layers read one shared progress value with the same start, duration and easing, and no row stagger. The transcript starts 56px below the fold, not a full pane.</span>
+          <span class="v-meta">one p · 0 ms stagger · 960 ms</span>
+        </button>
+        <button class="variant" type="button" data-variant="a3" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">01c</span><span class="v-title">Lift — full pane</span></span>
+          <span class="v-desc">The transcript starts a full pane below the fold. The empty sheet leaving and the transcript entering are the same edge, moving at exactly the same rate.</span>
+          <span class="v-meta">one p · full-pane travel · 0 ms stagger · 960 ms</span>
+        </button>
+        <button class="variant" type="button" data-variant="b" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">02</span><span class="v-title">Focus pull</span></span>
+          <span class="v-desc">The empty view recedes into depth and the transcript resolves from a shallow offset. 1040 ms.</span>
+          <span class="v-meta">empty ↓ depth · transcript resolves · 80 ms stagger</span>
+        </button>
+        <button class="variant" type="button" data-variant="c" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">03</span><span class="v-title">Prompt handoff</span></span>
+          <span class="v-desc">The typed prompt lifts from the composer and lands as the first user bubble. 1520 ms.</span>
+          <span class="v-meta">prompt lifts · bubble lands · assistant follows</span>
+        </button>
+        <button class="variant" type="button" data-variant="d" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">04</span><span class="v-title">Curtain</span></span>
+          <span class="v-desc">A hard horizontal edge wipes the empty view away from the bottom; the transcript is revealed in place. 1040 ms.</span>
+          <span class="v-meta">clip wipe · no row stagger · 1040 ms</span>
+        </button>
+        <button class="variant" type="button" data-variant="e" aria-pressed="false">
+          <span class="v-top"><span class="v-letter">05</span><span class="v-title">Cascade</span></span>
+          <span class="v-desc">The empty view fades in place while the first turn settles in a short, calm row cascade. 1320 ms.</span>
+          <span class="v-meta">no travel · fade + cascade · 1320 ms</span>
+        </button>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage-bar">
+          <span class="stage-variant" data-stage-variant>01 · lift</span>
+          <span class="stage-state" data-stage-state data-tone="idle">empty · ready</span>
+          <span class="stage-right"><span data-stage-speed>1× · 960 ms</span></span>
+        </div>
+
+        <div class="frame" id="frame" data-state="empty" data-variant="a" data-reduced="false" data-instant="false" data-animating="false" role="group" aria-label="First-turn session mock">
+          <header class="fh" data-mode="empty">
+            <div class="fh-main">
+              <div class="fh-kicker">
+                <span class="status"><i class="status-dot" aria-hidden="true"></i><span class="fh-status" data-fh-status>draft</span></span>
+                <span class="fh-id" data-fh-id>—</span>
+                <span class="fh-prov">local · study</span>
+              </div>
+              <h2 class="fh-title">Tighten the pear row spacing</h2>
+            </div>
+            <div class="fh-stats">
+              <div class="stat"><span>cost</span><b data-stat-cost>$0.00</b></div>
+              <div class="stat"><span>tokens</span><b data-stat-tokens>—</b></div>
+              <div class="stat"><span>turns</span><b data-stat-turns>0</b></div>
+              <div class="stat"><span>msgs</span><b data-stat-msgs>0</b></div>
+              <div class="stat"><span>agents</span><b data-stat-agents>0</b></div>
+              <span class="ctx-ring" data-ring role="img" aria-label="Context empty">
+                <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+                  <circle class="ctx-track" cx="9" cy="9" r="7"></circle>
+                  <circle class="ctx-arc" cx="9" cy="9" r="7" data-ring-arc></circle>
+                </svg>
+                <span class="ctx-dot" aria-hidden="true"></span>
+              </span>
+            </div>
+          </header>
+
+          <div class="frame-body">
+            <div class="workspace">
+              <div class="main-pane">
+                <div class="transcript-pane" id="transcript-pane">
+                  <div class="transcript-state" id="transcript-state" aria-hidden="true" inert>
+                    <div class="transcript-inner">
+                      <article class="tr-user" data-user-row>
+                        <div class="tr-user-block" data-user-block>
+                          <p class="text-body" data-user-text>Tighten the pear row spacing, then check it in row 14.</p>
+                        </div>
+                        <div class="tr-gutter">user</div>
+                      </article>
+
+                      <div class="working-row" data-working-row>
+                        <span class="working-dot" aria-hidden="true"></span>
+                        <span class="working-text">working · measuring the pears in row 14</span>
+                        <span class="working-time">0.4s</span>
+                      </div>
+
+                      <article class="assistant-msg">
+                        <div class="role-line"><span class="role">assistant</span><span class="role-rule" aria-hidden="true"></span></div>
+                        <p>The outer rows stay fixed. The young pears move closer to the wire at the top of the field, the ladder path runs below them, and the old trees never move. I checked row 14: the last stake can drop out there, but the picking cart still fits.</p>
+                      </article>
+
+                      <footer class="turn-footer">
+                        <span class="tf-left">turn 1 · sonnet-4.6 · high · running</span>
+                        <span class="tf-right">— · —</span>
+                      </footer>
+                    </div>
+                  </div>
+
+                  <div class="empty-sheet" id="empty-sheet" data-empty-sheet>
+                    <div class="draft-cwd">
+                      <span class="cwd-label">working directory</span>
+                      <span class="cwd-path" title="C:\work\orchard">C:\work\orchard</span>
+                      <span class="cwd-note">claude starts here</span>
+                    </div>
+
+                    <div class="draft-empty has-art">
+                      <div class="draft-empty-art" aria-hidden="true">
+                        <img src="../app/src/assets/spool.png" width="1536" height="1024" alt="">
+                      </div>
+                      <div class="draft-empty-copy">
+                        <div class="draft-empty-mark">draft</div>
+                        <div class="draft-empty-title">Nothing has started yet.</div>
+                        <div class="draft-empty-note">No process, no session id and no API call until the first prompt. Sending creates the real session with these settings.</div>
+                        <div class="draft-empty-steps">
+                          <span>01 · set cwd</span>
+                          <span>02 · choose permissions, model + effort</span>
+                          <span>03 · attach files and send the first prompt</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="composer-dock">
+                  <section class="composer" aria-label="Prompt for the first turn">
+                    <div class="composer-inner">
+                      <textarea class="composer-input" data-input rows="1" spellcheck="false" aria-label="Prompt" placeholder="Send a prompt to Claude…">Tighten the pear row spacing, then check it in row 14.</textarea>
+                      <div class="composer-actions">
+                        <button class="composer-attach" type="button" data-attach aria-pressed="false" aria-label="Stage a local attachment" title="Attach files (local study only)">
+                          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9.4 3.6 5.1 7.9a2.2 2.2 0 0 0 3.1 3.1l4.9-4.9a3.4 3.4 0 0 0-4.8-4.8L2.9 6.7a4.7 4.7 0 0 0 6.6 6.6l4.2-4.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                        </button>
+                        <span class="composer-chip" title="Model fixture; no CLI call"><span class="chip-k">model</span><span class="chip-v">sonnet-4.6</span></span>
+                        <span class="composer-effort" title="Effort rail; local state only">
+                          <span class="eff-k">effort</span>
+                          <span class="effort-bars" role="group" aria-label="Effort level">
+                            <button class="effort-bar" type="button" data-effort="low" aria-pressed="false" aria-label="Low effort"><i></i></button>
+                            <button class="effort-bar" type="button" data-effort="med" aria-pressed="false" aria-label="Medium effort"><i></i></button>
+                            <button class="effort-bar" type="button" data-effort="high" aria-pressed="true" aria-label="High effort"><i></i></button>
+                            <button class="effort-bar" type="button" data-effort="xhi" aria-pressed="false" aria-label="Extra high effort"><i></i></button>
+                            <button class="effort-bar" type="button" data-effort="max" aria-pressed="false" aria-label="Maximum effort"><i></i></button>
+                          </span>
+                          <span class="effort-value" data-effort-value>high</span>
+                        </span>
+                        <span class="composer-spacer" aria-hidden="true"></span>
+                        <button class="composer-mic" type="button" data-mic aria-pressed="false" aria-label="Toggle local dictation state" title="Dictation is local to this study">
+                          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.4" y="2.4" width="5.2" height="7.1" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.3"></rect><path d="M3.7 8.4a4.3 4.3 0 0 0 8.6 0M8 12.7v1.6M6.4 14.3h3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                        </button>
+                        <div class="split-wrap">
+                          <button class="send-main" type="button" data-send title="Send prompt (Ctrl+Enter)">send prompt</button>
+                          <button class="send-split" type="button" data-split aria-expanded="false" aria-label="Prompt options" title="Prompt options">
+                            <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1 2.5 4 5.5l3-3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                          </button>
+                          <div class="split-menu" data-split-menu hidden>
+                            <button type="button" disabled>stop turn · keep queue</button>
+                            <button type="button" disabled>stop all · drop queue</button>
+                            <span class="menu-note">No live turn in this study. The menu is local and inert by design.</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+
+              <aside class="minimap" aria-label="Transcript minimap rail" title="Minimap rail · geometry stays fixed; the first turn fills the map">
+                <div class="minimap-head"><span>map</span><b data-map-state>0</b></div>
+                <div class="minimap-track">
+                  <div class="minimap-grid" aria-hidden="true"></div>
+                  <div class="minimap-empty" data-map-empty>waiting<br>for turn 1</div>
+                  <div class="minimap-blocks" aria-hidden="true">
+                    <div class="minimap-viewport"></div>
+                    <div class="mblock is-user"></div>
+                    <div class="mblock is-working"></div>
+                    <div class="mblock is-assistant"></div>
+                    <div class="mblock is-footer"></div>
+                  </div>
+                </div>
+                <div class="minimap-foot"><span>turn 1</span><span data-map-foot>reserved</span></div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timing" data-timing>
+        <div class="timing-head">
+          <span>timing</span>
+          <b data-timeline-variant>01 · lift</b>
+          <span>at <b data-timeline-speed>1×</b></span>
+          <span class="timing-note" data-timing-note>effective durations at the selected rate · travel is clipped to the pane</span>
+        </div>
+        <div class="timing-body" data-timeline-body>
+          <div class="timeline-row">
+            <span class="tl-label" data-tl-label>empty exits</span>
+            <span class="tl-track" data-tl-track><i data-tl-bar></i></span>
+            <span class="tl-time" data-tl-time>0 → 800 ms</span>
+          </div>
+          <div class="timeline-row">
+            <span class="tl-label" data-tl-label>transcript rises</span>
+            <span class="tl-track" data-tl-track><i class="is-amber" data-tl-bar></i></span>
+            <span class="tl-time" data-tl-time>40 → 960 ms</span>
+          </div>
+          <div class="timeline-row">
+            <span class="tl-label" data-tl-label>user bubble</span>
+            <span class="tl-track" data-tl-track><i class="is-green" data-tl-bar></i></span>
+            <span class="tl-time" data-tl-time>160 → 760 ms</span>
+          </div>
+          <div class="timeline-row">
+            <span class="tl-label" data-tl-label>assistant row</span>
+            <span class="tl-track" data-tl-track><i class="is-green" data-tl-bar></i></span>
+            <span class="tl-time" data-tl-time>280 → 960 ms</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="study" id="recommendation" aria-labelledby="rec-title">
+      <div class="study-head">
+        <h2 id="rec-title">Recommendation</h2>
+        <span class="tag is-pick">01 · lift</span>
+        <span class="right">recommended, measured</span>
+      </div>
+
+      <div class="recommendation">
+        <div class="rec-kicker">recommended · 01</div>
+        <h2>Lift is the one to ship.</h2>
+        <p>
+          It reads as the empty draft <b>leaving</b> and the conversation <b>taking its place</b>,
+          not as a crossfade with a small nudge. The empty sheet travels its full height through
+          the clipped transcript pane; the first turn sits at the top of the transcript, so the
+          exiting sheet reveals real content instead of an empty pane, and that turn rises the
+          last 56px into place. The user row lands at 160ms, the assistant row at 280ms, and the
+          whole swap is done in 960ms. One restrained settle, no bounce. The composer stays exactly
+          where the hand already is. <b>01b</b> is the same lift with one shared progress driver
+          and no row stagger: it is the cleanest proof that the two layers are linked, while 01
+          keeps the small settle that makes the arrival feel authored. <b>01c</b> goes further:
+          the transcript starts entirely below the pane, and the two layers share one edge for the
+          whole 960ms, moving at exactly the same rate.
+        </p>
+        <div class="rec-grid">
+          <div class="rec-cell">
+            <span class="rec-k">1 · motion</span>
+            <b>Meaningful travel, one settle</b>
+            <p>Empty 0–800ms, transcript 40–960ms, rows at 160/280ms. 01b uses one 0–960ms progress value with no stagger; 01c also starts the transcript a full pane below and links both edges to that same progress. At 0.1× the same geometry takes 9.6s, which makes clipping and overlap easy to judge.</p>
+          </div>
+          <div class="rec-cell">
+            <span class="rec-k">2 · stable shell</span>
+            <b>Only transcript content changes</b>
+            <p>Header, composer, minimap and pane bounding boxes are unchanged across empty and transcript. The empty sheet is an absolute overlay; the transcript is clipped, not re-laid out.</p>
+          </div>
+          <div class="rec-cell">
+            <span class="rec-k">3 · fallback</span>
+            <b>Reduced motion is a 360ms cut</b>
+            <p><code>prefers-reduced-motion</code> is honored on load, and the toggle is a local override. No travel, no stagger: one short opacity crossfade, still speed-adjustable.</p>
+          </div>
+        </div>
+        <div class="rec-notes">
+          <div class="rec-note">
+            <h3>Why not 02 as the default</h3>
+            <p>Focus pull is composed, but it reads as the empty view <b>sinking into depth</b>, not as the draft leaving. It is better for a palette or a modal than a first turn, and it depends on scale more than direction.</p>
+          </div>
+          <div class="rec-note">
+            <h3>Why not 03 as the default</h3>
+            <p>Prompt handoff is the most authored and the most expensive: it needs measured start/end geometry and a shared overlay above the composer. It is worth keeping as a special first-turn moment, not the general transition.</p>
+          </div>
+          <div class="rec-note">
+            <h3>Why not 04 as the default</h3>
+            <p>The curtain is immediate and legible, and the transcript is never in doubt. But the hard edge cuts the empty illustration rather than letting it leave; it reads more like a mode switch than a first turn. Keep it for panel or tab swaps.</p>
+          </div>
+          <div class="rec-note">
+            <h3>Why not 05 as the default</h3>
+            <p>The calm cascade is the gentlest of the seven, and the empty view simply fades in place. It loses the directional handoff that makes 01 read as the draft leaving; useful when motion should be almost absent, or on a second turn.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">brand study · first-turn.html · local file only · composer is local except send/replay</footer>
+  <p class="sr-only" role="status" aria-live="polite" data-live></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEFAULT_PROMPT = 'Tighten the pear row spacing, then check it in row 14.';
+  const SPEEDS = [1, 0.5, 0.25, 0.1];
+  const TIME_SCALE = 4;
+  const VARIANTS = {
+    a: {
+      letter: '01',
+      name: 'Lift',
+      total: 240,
+      reducedTotal: 90,
+      timeline: [
+        { label: 'empty exits', start: 0, end: 200, tone: '' },
+        { label: 'transcript rises', start: 10, end: 240, tone: 'is-amber' },
+        { label: 'user bubble', start: 40, end: 190, tone: 'is-green' },
+        { label: 'assistant row', start: 70, end: 240, tone: 'is-green' }
+      ]
+    },
+    a2: {
+      letter: '01b',
+      name: 'Lift — synced',
+      total: 240,
+      reducedTotal: 90,
+      note: 'one shared progress · identical start, duration and easing · no row stagger',
+      timeline: [
+        { label: 'empty exits', start: 0, end: 240, tone: '' },
+        { label: 'transcript rises', start: 0, end: 240, tone: 'is-amber' },
+        { label: 'user row', start: 0, end: 240, tone: 'is-green' },
+        { label: 'assistant row', start: 0, end: 240, tone: 'is-green' }
+      ]
+    },
+    a3: {
+      letter: '01c',
+      name: 'Lift — full pane',
+      total: 240,
+      reducedTotal: 90,
+      note: 'one shared progress · transcript starts a full pane below · both layers share one edge · no row stagger',
+      timeline: [
+        { label: 'empty exits', start: 0, end: 240, tone: '' },
+        { label: 'transcript enters', start: 0, end: 240, tone: 'is-amber' },
+        { label: 'user row', start: 0, end: 240, tone: 'is-green' },
+        { label: 'assistant row', start: 0, end: 240, tone: 'is-green' }
+      ]
+    },
+    b: {
+      letter: '02',
+      name: 'Focus pull',
+      total: 260,
+      reducedTotal: 90,
+      timeline: [
+        { label: 'empty recedes', start: 0, end: 120, tone: '' },
+        { label: 'transcript resolves', start: 60, end: 260, tone: 'is-amber' },
+        { label: 'user bubble', start: 70, end: 170, tone: 'is-green' },
+        { label: 'assistant row', start: 90, end: 190, tone: 'is-green' }
+      ]
+    },
+    c: {
+      letter: '03',
+      name: 'Prompt handoff',
+      total: 380,
+      reducedTotal: 90,
+      timeline: [
+        { label: 'empty fades', start: 0, end: 160, tone: '' },
+        { label: 'prompt lifts', start: 40, end: 300, tone: 'is-amber' },
+        { label: 'user bubble lands', start: 300, end: 360, tone: 'is-green' },
+        { label: 'assistant row', start: 320, end: 380, tone: 'is-green' }
+      ]
+    },
+    d: {
+      letter: '04',
+      name: 'Curtain',
+      total: 260,
+      reducedTotal: 90,
+      note: 'clip-path wipe · rows are revealed in place · no stagger',
+      timeline: [
+        { label: 'empty curtain', start: 0, end: 260, tone: '' },
+        { label: 'transcript rise', start: 0, end: 260, tone: 'is-amber' },
+        { label: 'user row', start: 0, end: 0, tone: 'is-flat' },
+        { label: 'assistant row', start: 0, end: 0, tone: 'is-flat' }
+      ]
+    },
+    e: {
+      letter: '05',
+      name: 'Cascade',
+      total: 330,
+      reducedTotal: 90,
+      note: 'empty fades in place · rows settle at 480/640/800 ms',
+      timeline: [
+        { label: 'empty fades', start: 0, end: 120, tone: '' },
+        { label: 'user bubble', start: 120, end: 220, tone: 'is-green' },
+        { label: 'assistant block', start: 160, end: 300, tone: 'is-green' },
+        { label: 'turn footer', start: 230, end: 330, tone: 'is-green' }
+      ]
+    }
+  };
+  const REDUCED_TIMELINE = [
+    { label: 'whole swap', start: 0, end: 90, tone: '' },
+    { label: 'user row', start: 0, end: 90, tone: 'is-green' },
+    { label: 'assistant row', start: 0, end: 90, tone: 'is-green' },
+    { label: 'travel + stagger', start: 0, end: 0, tone: 'is-flat' }
+  ];
+
+  const frame = document.getElementById('frame');
+  const transcriptPane = document.getElementById('transcript-pane');
+  const transcriptState = document.getElementById('transcript-state');
+  const emptySheet = document.getElementById('empty-sheet');
+  const userRow = document.querySelector('[data-user-row]');
+  const userBlock = document.querySelector('[data-user-block]');
+  const userText = document.querySelector('[data-user-text]');
+  const input = document.querySelector('[data-input]');
+  const send = document.querySelector('[data-send]');
+  const split = document.querySelector('[data-split]');
+  const splitMenu = document.querySelector('[data-split-menu]');
+  const attach = document.querySelector('[data-attach]');
+  const mic = document.querySelector('[data-mic]');
+  const effortValue = document.querySelector('[data-effort-value]');
+  const effortButtons = Array.from(document.querySelectorAll('[data-effort]'));
+  const variantButtons = Array.from(document.querySelectorAll('.variant[data-variant]'));
+  const speedButtons = Array.from(document.querySelectorAll('[data-speed]'));
+  const playButton = document.querySelector('[data-play]');
+  const resetButton = document.querySelector('[data-reset]');
+  const reducedButton = document.querySelector('[data-reduced]');
+  const live = document.querySelector('[data-live]');
+  const fh = document.querySelector('.fh');
+  const fhStatus = document.querySelector('[data-fh-status]');
+  const fhId = document.querySelector('[data-fh-id]');
+  const statCost = document.querySelector('[data-stat-cost]');
+  const statTokens = document.querySelector('[data-stat-tokens]');
+  const statTurns = document.querySelector('[data-stat-turns]');
+  const statMsgs = document.querySelector('[data-stat-msgs]');
+  const statAgents = document.querySelector('[data-stat-agents]');
+  const ring = document.querySelector('[data-ring]');
+  const ringArc = document.querySelector('[data-ring-arc]');
+  const mapState = document.querySelector('[data-map-state]');
+  const mapFoot = document.querySelector('[data-map-foot]');
+  const stageVariant = document.querySelector('[data-stage-variant]');
+  const stageState = document.querySelector('[data-stage-state]');
+  const stageSpeed = document.querySelector('[data-stage-speed]');
+  const readoutVariant = document.querySelector('[data-readout-variant]');
+  const readoutBase = document.querySelector('[data-readout-base]');
+  const readoutEffective = document.querySelector('[data-readout-effective]');
+  const readoutSpeed = document.querySelector('[data-readout-speed]');
+  const timelineVariant = document.querySelector('[data-timeline-variant]');
+  const timelineSpeed = document.querySelector('[data-timeline-speed]');
+  const timingNote = document.querySelector('[data-timing-note]');
+  const timelineRows = Array.from(document.querySelectorAll('.timeline-row')).map((row) => ({
+    label: row.querySelector('[data-tl-label]'),
+    track: row.querySelector('[data-tl-track]'),
+    bar: row.querySelector('[data-tl-bar]'),
+    time: row.querySelector('[data-tl-time]')
+  }));
+
+  const state = {
+    variant: 'a',
+    speed: 1,
+    reduced: false,
+    phase: 'empty',
+    playing: false,
+    lastPrompt: DEFAULT_PROMPT
+  };
+  let timers = [];
+  let ghost = null;
+  let syncAnim = null;
+  let reducedOverride = false;
+
+  const formatSpeed = (speed) => `${speed}×`;
+  const scaleFor = (speed) => TIME_SCALE / speed;
+  const round = (value) => Math.max(0, Math.round(value));
+
+  function clearTimers() {
+    timers.forEach((id) => window.clearTimeout(id));
+    timers = [];
+  }
+
+  function later(fn, ms) {
+    const id = window.setTimeout(() => {
+      timers = timers.filter((item) => item !== id);
+      fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+
+  function removeGhost() {
+    if (!ghost) return;
+    ghost.remove();
+    ghost = null;
+  }
+
+  function cancelSync() {
+    if (syncAnim) {
+      syncAnim.cancel();
+      syncAnim = null;
+    }
+    frame.style.setProperty('--swap-p', '0');
+  }
+
+  function totalFor(variant = state.variant, reduced = state.reduced) {
+    return reduced ? VARIANTS[variant].reducedTotal : VARIANTS[variant].total;
+  }
+
+  function updateSend() {
+    const canSend = !state.playing && input.value.trim().length > 0;
+    send.disabled = !canSend;
+    send.title = canSend
+      ? 'Send prompt (Ctrl+Enter) · local transition only'
+      : state.playing
+        ? 'Playing the local transition'
+        : 'Type a prompt to send';
+  }
+
+  function updateHeader(mode) {
+    const liveMode = mode === 'transcript';
+    fh.dataset.mode = mode;
+    fhStatus.textContent = liveMode ? 'working' : 'draft';
+    fhId.textContent = liveMode ? 'f0e1d2c4' : '—';
+    statCost.textContent = liveMode ? '$0.02' : '$0.00';
+    statTokens.textContent = liveMode ? '1.4k' : '—';
+    statTurns.textContent = liveMode ? '1' : '0';
+    statMsgs.textContent = liveMode ? '2' : '0';
+    statAgents.textContent = '0';
+    ringArc.style.strokeDashoffset = liveMode ? '38.7' : '44';
+    ring.setAttribute(
+      'aria-label',
+      liveMode ? 'Context 12 percent used' : 'Context empty'
+    );
+    mapState.textContent = liveMode ? '1' : '0';
+    mapFoot.textContent = liveMode ? '1 turn' : 'reserved';
+  }
+
+  function updateVariantButtons() {
+    variantButtons.forEach((button) => {
+      button.setAttribute(
+        'aria-pressed',
+        button.dataset.variant === state.variant ? 'true' : 'false'
+      );
+    });
+    const v = VARIANTS[state.variant];
+    stageVariant.textContent = `${v.letter} · ${v.name.toLowerCase()}`;
+    timelineVariant.textContent = `${v.letter} · ${v.name.toLowerCase()}`;
+  }
+
+  function updateTimeline() {
+    const v = VARIANTS[state.variant];
+    const scale = scaleFor(state.speed);
+    const rows = state.reduced ? REDUCED_TIMELINE : v.timeline;
+    const baseTotal = state.reduced ? v.reducedTotal : v.total;
+    timelineRows.forEach((row, index) => {
+      const item = rows[index];
+      row.label.textContent = item.label;
+      row.time.textContent = item.start === item.end
+        ? 'none'
+        : `${round(item.start * scale)} → ${round(item.end * scale)} ms`;
+      const flat = item.start === item.end || baseTotal <= 0;
+      row.track.classList.toggle('is-flat', flat || item.tone === 'is-flat');
+      row.bar.className = item.tone === 'is-flat' ? '' : item.tone;
+      row.bar.style.left = flat ? '0%' : `${(item.start / baseTotal) * 100}%`;
+      row.bar.style.width = flat ? '0%' : `${Math.max(1.5, ((item.end - item.start) / baseTotal) * 100)}%`;
+      row.bar.style.opacity = flat ? '0' : '1';
+    });
+    timingNote.textContent = state.reduced
+      ? 'reduced motion · one crossfade, no travel, no stagger'
+      : (v.note || 'effective durations at the selected rate · travel is clipped to the pane');
+  }
+
+  function updateUI() {
+    const v = VARIANTS[state.variant];
+    const baseTotal = round(totalFor() * TIME_SCALE);
+    const effective = round(baseTotal / state.speed);
+    const tone = state.playing ? 'playing' : state.phase === 'empty' ? 'idle' : 'done';
+
+    updateVariantButtons();
+    updateTimeline();
+    updateSend();
+
+    stageState.textContent = state.playing
+      ? `playing · ${effective} ms`
+      : state.phase === 'empty'
+        ? 'empty · ready'
+        : 'transcript · landed';
+    stageState.dataset.tone = tone;
+    stageSpeed.textContent = `${formatSpeed(state.speed)} · ${effective} ms`;
+
+    readoutVariant.textContent = `${v.letter} · ${v.name.toLowerCase()}${state.reduced ? ' · reduced' : ''}`;
+    readoutBase.textContent = `${baseTotal} ms`;
+    readoutEffective.textContent = `${effective} ms`;
+    readoutSpeed.textContent = formatSpeed(state.speed);
+    timelineSpeed.textContent = `${formatSpeed(state.speed)}${state.reduced ? ' · reduced' : ''}`;
+
+    frame.dataset.animating = state.playing ? 'true' : 'false';
+  }
+
+  function setAriaHiddenForState() {
+    const transcriptLive = state.phase === 'transcript';
+    transcriptState.setAttribute('aria-hidden', transcriptLive ? 'false' : 'true');
+    if (transcriptLive) transcriptState.removeAttribute('inert');
+    else transcriptState.setAttribute('inert', '');
+    emptySheet.setAttribute('aria-hidden', transcriptLive ? 'true' : 'false');
+    if (transcriptLive) emptySheet.setAttribute('inert', '');
+    else emptySheet.removeAttribute('inert');
+  }
+
+  function resetToEmpty(options = {}) {
+    const {
+      instant = true,
+      restorePrompt = true,
+      then = null
+    } = options;
+
+    clearTimers();
+    removeGhost();
+    cancelSync();
+    state.playing = false;
+    state.phase = 'empty';
+
+    if (instant) {
+      frame.dataset.instant = 'true';
+      frame.dataset.state = 'empty';
+      void frame.offsetWidth;
+    } else {
+      frame.dataset.state = 'empty';
+    }
+
+    if (restorePrompt) {
+      input.value = state.lastPrompt || DEFAULT_PROMPT;
+    }
+
+    updateHeader('empty');
+    setAriaHiddenForState();
+    updateUI();
+
+    if (instant) {
+      window.requestAnimationFrame(() => {
+        frame.dataset.instant = 'false';
+        if (then) window.requestAnimationFrame(then);
+      });
+    } else if (then) {
+      then();
+    }
+  }
+
+  function buildGhost(prompt) {
+    const paneRect = transcriptPane.getBoundingClientRect();
+    const bodyRect = userBlock.getBoundingClientRect();
+    const inputRect = input.getBoundingClientRect();
+    if (bodyRect.width < 1) return;
+
+    const left = bodyRect.left - paneRect.left;
+    const top = bodyRect.top - paneRect.top;
+    const width = Math.max(140, Math.round(bodyRect.width));
+
+    ghost = document.createElement('div');
+    ghost.className = 'prompt-ghost';
+    ghost.textContent = prompt;
+    ghost.style.left = `${left}px`;
+    ghost.style.top = `${top}px`;
+    ghost.style.width = `${width}px`;
+    ghost.style.setProperty('--gx', `${inputRect.left - bodyRect.left}px`);
+    ghost.style.setProperty('--gy', `${inputRect.top - bodyRect.top}px`);
+    transcriptPane.appendChild(ghost);
+    void ghost.offsetWidth;
+    ghost.classList.add('is-flying');
+  }
+
+  function startTransition(options = {}) {
+    if (state.playing) return;
+    const { viaSend = false } = options;
+    clearTimers();
+    removeGhost();
+
+    const typed = viaSend ? input.value.trim() : '';
+    const prompt = typed || state.lastPrompt || DEFAULT_PROMPT;
+    state.lastPrompt = prompt;
+    userText.textContent = prompt;
+    input.value = '';
+    state.playing = true;
+    state.phase = 'transcript';
+    frame.dataset.animating = 'true';
+
+    updateHeader('transcript');
+    setAriaHiddenForState();
+
+    const scale = scaleFor(state.speed);
+    const total = totalFor();
+    const useGhost = state.variant === 'c' && !state.reduced;
+    const useSync = (state.variant === 'a2' || state.variant === 'a3') && !state.reduced;
+
+    if (useSync) cancelSync();
+    if (useGhost) buildGhost(prompt);
+    frame.dataset.state = 'transcript';
+
+    if (useSync) {
+      // One clock for both layers. The empty sheet and transcript transforms
+      // are functions of --swap-p, so their normalized progress is identical.
+      syncAnim = frame.animate(
+        [
+          { '--swap-p': 0 },
+          { '--swap-p': 1 }
+        ],
+        {
+          duration: total * scale,
+          easing: 'cubic-bezier(.4, .05, .35, 1)',
+          fill: 'forwards'
+        }
+      );
+    }
+
+    if (useGhost) {
+      later(() => {
+        if (ghost) ghost.classList.add('is-landing');
+      }, 300 * scale);
+      later(removeGhost, 360 * scale);
+    }
+
+    updateUI();
+    live.textContent = `First turn playing. ${VARIANTS[state.variant].name} at ${formatSpeed(state.speed)}.`;
+
+    later(() => {
+      state.playing = false;
+      updateUI();
+      live.textContent = `First turn landed. ${VARIANTS[state.variant].name} at ${formatSpeed(state.speed)}${state.reduced ? ', reduced motion' : ''}.`;
+    }, total * scale);
+  }
+
+  function playTransition() {
+    if (state.playing || state.phase === 'transcript') {
+      resetToEmpty({
+        instant: true,
+        then: () => startTransition()
+      });
+      return;
+    }
+    startTransition();
+  }
+
+  function selectVariant(key, options = {}) {
+    if (!VARIANTS[key]) return;
+    const { autoplay = true } = options;
+    const changed = state.variant !== key;
+    state.variant = key;
+    frame.dataset.variant = key;
+    updateVariantButtons();
+    updateUI();
+
+    if (!autoplay) {
+      resetToEmpty({ instant: true });
+      return;
+    }
+
+    resetToEmpty({
+      instant: true,
+      then: () => {
+        later(startTransition, changed ? 80 : 40);
+      }
+    });
+  }
+
+  function setSpeed(value) {
+    const speed = Number(value);
+    if (!SPEEDS.includes(speed)) return;
+    const wasPlaying = state.playing;
+    state.speed = speed;
+    frame.style.setProperty('--slow', String(scaleFor(speed)));
+    speedButtons.forEach((button) => {
+      button.setAttribute(
+        'aria-pressed',
+        Number(button.dataset.speed) === speed ? 'true' : 'false'
+      );
+    });
+    updateUI();
+    if (wasPlaying) {
+      // Restart so the new rate applies to every duration and delay in view.
+      resetToEmpty({
+        instant: true,
+        then: () => startTransition()
+      });
+    }
+  }
+
+  function setReduced(value, options = {}) {
+    const { demo = true } = options;
+    const reduced = Boolean(value);
+    if (state.reduced === reduced) {
+      reducedButton.setAttribute('aria-pressed', reduced ? 'true' : 'false');
+      updateUI();
+      return;
+    }
+    const wasPlaying = state.playing;
+    state.reduced = reduced;
+    frame.dataset.reduced = reduced ? 'true' : 'false';
+    reducedButton.setAttribute('aria-pressed', reduced ? 'true' : 'false');
+    updateUI();
+
+    if (demo && (wasPlaying || state.phase === 'transcript')) {
+      resetToEmpty({
+        instant: true,
+        then: () => startTransition()
+      });
+    } else if (demo && state.phase === 'empty') {
+      // Demonstrate the new motion from the empty state without a second click.
+      resetToEmpty({
+        instant: true,
+        then: () => later(startTransition, 60)
+      });
+    }
+  }
+
+  function closeSplit() {
+    splitMenu.hidden = true;
+    split.setAttribute('aria-expanded', 'false');
+  }
+
+  // Controls ---------------------------------------------------------------
+  speedButtons.forEach((button) => {
+    button.addEventListener('click', () => setSpeed(button.dataset.speed));
+  });
+
+  playButton.addEventListener('click', playTransition);
+  resetButton.addEventListener('click', () => resetToEmpty({ instant: true }));
+
+  reducedButton.addEventListener('click', () => {
+    reducedOverride = true;
+    setReduced(!state.reduced, { demo: true });
+  });
+
+  variantButtons.forEach((button) => {
+    button.addEventListener('click', () => selectVariant(button.dataset.variant, { autoplay: true }));
+  });
+
+  send.addEventListener('click', () => {
+    if (state.playing) return;
+    if (!input.value.trim()) return;
+    startTransition({ viaSend: true });
+  });
+
+  input.addEventListener('input', updateSend);
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    if (event.shiftKey) return;
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      if (!state.playing && input.value.trim()) startTransition({ viaSend: true });
+    }
+  });
+
+  attach.addEventListener('click', () => {
+    const staged = attach.getAttribute('aria-pressed') !== 'true';
+    attach.setAttribute('aria-pressed', staged ? 'true' : 'false');
+    attach.title = staged
+      ? 'One local attachment staged · study only'
+      : 'Attach files (local study only)';
+    live.textContent = staged
+      ? 'One local attachment staged. No upload or file dialog.'
+      : 'Local attachment cleared.';
+  });
+
+  mic.addEventListener('click', () => {
+    const on = mic.getAttribute('aria-pressed') !== 'true';
+    mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+    mic.title = on
+      ? 'Local dictation state on · no microphone access'
+      : 'Dictation is local to this study';
+    live.textContent = on
+      ? 'Local dictation state on. No microphone access in this study.'
+      : 'Local dictation state off.';
+  });
+
+  effortButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      effortButtons.forEach((item) => {
+        item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+      });
+      effortValue.textContent = button.dataset.effort;
+      live.textContent = `Local effort set to ${button.getAttribute('aria-label')}.`;
+    });
+  });
+
+  split.addEventListener('click', () => {
+    const open = splitMenu.hidden;
+    splitMenu.hidden = !open;
+    split.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (splitMenu.hidden) return;
+    if (event.target instanceof Node && splitMenu.contains(event.target)) return;
+    if (event.target instanceof Node && split.contains(event.target)) return;
+    closeSplit();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !splitMenu.hidden) {
+      closeSplit();
+      split.focus();
+    }
+  });
+
+  // Reduced-motion preference ---------------------------------------------
+  const reduceQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  function applySystemReduced() {
+    if (!reduceQuery) return;
+    if (reducedOverride) return;
+    const reduced = reduceQuery.matches;
+    state.reduced = reduced;
+    frame.dataset.reduced = reduced ? 'true' : 'false';
+    reducedButton.setAttribute('aria-pressed', reduced ? 'true' : 'false');
+    updateUI();
+  }
+
+  if (reduceQuery) {
+    applySystemReduced();
+    if (typeof reduceQuery.addEventListener === 'function') {
+      reduceQuery.addEventListener('change', applySystemReduced);
+    }
+  }
+
+  // Initial state + a single auto-play so the page opens on the motion.
+  frame.dataset.reduced = state.reduced ? 'true' : 'false';
+  frame.style.setProperty('--slow', String(scaleFor(state.speed)));
+  input.value = DEFAULT_PROMPT;
+  updateHeader('empty');
+  updateUI();
+  setAriaHiddenForState();
+  later(() => startTransition(), 700);
+
+  // A small, local test surface for Playwright. No network, no model.
+  window.__firstTurn = {
+    getState() {
+      return {
+        variant: state.variant,
+        speed: state.speed,
+        reduced: state.reduced,
+        phase: state.phase,
+        playing: state.playing,
+        baseMs: round(totalFor() * TIME_SCALE),
+        effectiveMs: round(totalFor() * scaleFor(state.speed)),
+        animating: frame.dataset.animating === 'true',
+        sync: syncAnim
+          ? {
+              currentTime: Math.round(syncAnim.currentTime),
+              duration: syncAnim.effect.getTiming().duration,
+              easing: syncAnim.effect.getTiming().easing,
+              playState: syncAnim.playState
+            }
+          : null
+      };
+    },
+    play: () => playTransition(),
+    reset: () => resetToEmpty({ instant: true }),
+    setVariant: (key) => selectVariant(key, { autoplay: false }),
+    setSpeed: (speed) => setSpeed(speed),
+    setReduced: (value) => {
+      reducedOverride = true;
+      setReduced(Boolean(value), { demo: false });
+    },
+    getSyncProgress() {
+      const matrixFor = (el) => {
+        const transform = getComputedStyle(el).transform;
+        if (!transform || transform === 'none') return { m42: 0 };
+        return new DOMMatrixReadOnly(transform);
+      };
+      const emptyMatrix = matrixFor(emptySheet);
+      const transcriptMatrix = matrixFor(transcriptState);
+      const paneHeight = transcriptPane.getBoundingClientRect().height || 1;
+      const transcriptFrom = state.variant === 'a3' ? paneHeight : 56;
+      const emptyProgress = Math.min(
+        1,
+        Math.max(0, -emptyMatrix.m42 / paneHeight)
+      );
+      const transcriptProgress = Math.min(
+        1,
+        Math.max(0, 1 - (transcriptMatrix.m42 / transcriptFrom))
+      );
+      return {
+        emptyProgress: +emptyProgress.toFixed(5),
+        transcriptProgress: +transcriptProgress.toFixed(5),
+        delta: +Math.abs(emptyProgress - transcriptProgress).toFixed(6),
+        emptyTranslateY: +emptyMatrix.m42.toFixed(3),
+        transcriptTranslateY: +transcriptMatrix.m42.toFixed(3),
+        paneHeight: +paneHeight.toFixed(2),
+        driver: syncAnim
+          ? {
+              currentTime: Math.round(syncAnim.currentTime),
+              duration: syncAnim.effect.getTiming().duration,
+              easing: syncAnim.effect.getTiming().easing,
+              playState: syncAnim.playState
+            }
+          : null
+      };
+    },
+    getTimeline() {
+      const v = VARIANTS[state.variant];
+      const scale = scaleFor(state.speed);
+      const rows = state.reduced ? REDUCED_TIMELINE : v.timeline;
+      return rows.map((row) => ({
+        label: row.label,
+        startMs: round(row.start * scale),
+        endMs: round(row.end * scale)
+      }));
+    }
+  };
+})();
+</script>
+</body>
+</html>

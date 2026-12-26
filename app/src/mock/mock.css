@@ -1,0 +1,754 @@
+/* Mock gallery ------------------------------------------------------------ */
+/* Scoped to .mock-* so the live shell is untouched. */
+
+.mock-gallery {
+  overflow: hidden;
+}
+
+.mock-topbar {
+  flex: none;
+}
+
+.mock-topbar-tag {
+  padding: 2px 6px;
+  border: 1px solid #2f4356;
+  border-radius: 2px;
+  background: #0d1620;
+  color: #7fbcf0;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mock-topbar-link {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: #111820;
+  color: #8fbde8;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mock-topbar-link:hover {
+  border-color: #3c5872;
+  color: #c5e1fa;
+}
+
+.mock-topbar-link:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mock-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+}
+
+/* The session header's left rail toggle hides the scenario rail; the canvas
+   then takes the full width (and full height in the stacked layout). */
+.mock-body.is-rail-closed {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Scenario rail ----------------------------------------------------------- */
+
+.mock-rail {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: #090d12;
+}
+
+.mock-rail-head {
+  flex: none;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Search reuses the production session-filter input and clear affordance. It
+   is a rail row, not canvas chrome: the scenario list keeps its own scroll. */
+.mock-rail-filter {
+  padding: 8px 10px;
+}
+
+.mock-rail-count {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.mock-scenarios-empty {
+  padding: 18px 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+
+.mock-scenarios {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 14px;
+}
+
+.mock-scenario-group {
+  min-width: 0;
+}
+
+.mock-group-label {
+  margin: 11px 7px 5px;
+  color: #536273;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mock-scenario-group:first-child .mock-group-label {
+  margin-top: 4px;
+}
+
+.mock-scenario {
+  display: block;
+  width: 100%;
+  margin: 0 0 3px;
+  padding: 7px 8px 8px;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mock-scenario:hover {
+  border-color: #1a242e;
+  background: #0d141b;
+}
+
+.mock-scenario.is-active {
+  border-color: #243547;
+  border-left-color: var(--accent);
+  background: #0f1821;
+}
+
+.mock-scenario:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.mock-scenario-kicker {
+  display: block;
+  color: #5c6d7e;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mock-scenario.is-active .mock-scenario-kicker {
+  color: #79a7cc;
+}
+
+.mock-scenario-title {
+  display: block;
+  margin: 3px 0 3px;
+  color: #dce8f5;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mock-scenario.is-active .mock-scenario-title {
+  color: #f1f8ff;
+}
+
+.mock-scenario-blurb {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #6f8296;
+  font-size: var(--fs-10);
+  line-height: 1.42;
+}
+
+.mock-rail-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mock-foot-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--done);
+}
+
+/* Canvas ------------------------------------------------------------------ */
+
+.mock-canvas {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.mock-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 18px 11px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0c1117, #090d12);
+}
+
+.mock-head-copy {
+  min-width: 0;
+}
+
+.mock-kicker {
+  margin-bottom: 3px;
+  color: #6f8296;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mock-title {
+  margin: 0;
+  color: #edf5ff;
+  font-size: 19px;
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.mock-blurb {
+  max-width: 680px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-11-5);
+  line-height: 1.5;
+}
+
+.mock-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.mock-notes span {
+  padding: 2px 5px;
+  border: 1px solid #283341;
+  border-radius: 2px;
+  color: #73879b;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mock-head-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 430px;
+}
+
+.mock-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: #0b1015;
+  overflow: hidden;
+}
+
+.mock-tab {
+  padding: 4px 8px;
+  border: 0;
+  border-left: 1px solid #1b2530;
+  background: transparent;
+  color: #6f8296;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mock-tab:first-child {
+  border-left: 0;
+}
+
+.mock-tab:hover {
+  background: #111a22;
+  color: #bdd4ea;
+}
+
+.mock-tab.is-active {
+  background: #162230;
+  color: var(--accent);
+}
+
+.mock-tab:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.mock-head-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.mock-head-label {
+  color: #536273;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mock-head-buttons .btn[aria-pressed='true'] {
+  border-color: #35526c;
+  background: #14202c;
+  color: var(--accent);
+}
+
+.mock-view-hint {
+  max-width: 400px;
+  color: #5c6d7e;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.4;
+  text-align: right;
+}
+
+.mock-canvas-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mock-canvas-body.is-session {
+  display: flex;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.mock-canvas-body.is-fill {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  overflow: hidden;
+  background: #080b0f;
+}
+
+.mock-canvas-body.is-scroll {
+  overflow-y: auto;
+  padding: 18px 20px 60px;
+  background: var(--bg);
+}
+
+/* Keeps the live Composer's layout while capturing its upload entry points. */
+.mock-inert-composer {
+  display: contents;
+}
+
+/* What the gallery says about a control it switched off. */
+.mock-notice {
+  max-width: 400px;
+  color: #9ec4e8;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.4;
+  text-align: right;
+}
+
+/* The app's titlebar, rail and pane in one frame. */
+.mock-shell-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--bg);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+/* Local composer playgrounds --------------------------------------------- */
+
+.mock-playground {
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mock-playground-bar {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #0b1015;
+}
+
+.mock-playground-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mock-playground-label {
+  color: #536273;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mock-playground-set {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+}
+
+.mock-playground-set[aria-pressed='true'] {
+  border-color: #35526c;
+  background: #14202c;
+  color: var(--accent);
+}
+
+.mock-playground-add {
+  height: 24px;
+  padding: 0 9px;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+}
+
+/* Two labels in one cell: the button keeps the width of the longer one. */
+.mock-playground-swap {
+  display: inline-grid;
+  place-items: center;
+}
+
+.mock-playground-swap > span {
+  grid-area: 1 / 1;
+}
+
+.mock-playground-swap > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.mock-playground-count {
+  color: #e8eef6;
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  white-space: nowrap;
+}
+
+.mock-playground-last {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock-playground-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.mock-playground-preview {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px dashed #263646;
+  border-radius: 2px;
+  background: #0a0f14;
+}
+
+.mock-playground-preview .attachment-list {
+  margin: 0;
+}
+
+.mock-playground-note {
+  max-width: 700px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-11);
+  line-height: 1.5;
+}
+
+.mock-thinking-scroll {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+/* Grouped/sticky views keep a transcript scrollport solely to exercise the
+   real sticky manager. The thought body itself is never a scroller. */
+.mock-thinking-scroll.is-stack-stage {
+  height: 420px;
+  overflow-y: auto;
+}
+
+@media (max-width: 800px) {
+  .mock-thinking-scroll.is-stack-stage {
+    height: 360px;
+  }
+}
+
+/* Responsive -------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  /* A session stage keeps the window height the app has; the canvas scrolls. */
+  .mock-canvas-body.is-session {
+    flex: none;
+    height: 100vh;
+  }
+
+  .mock-body {
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+
+  .mock-scenario-blurb {
+    display: none;
+  }
+
+  .mock-head {
+    flex-direction: column;
+    gap: 9px;
+  }
+  .mock-head-actions {
+    width: 100%;
+    max-width: none;
+    align-items: flex-start;
+  }
+
+  .mock-tabs,
+  .mock-head-buttons {
+    justify-content: flex-start;
+  }
+
+  .mock-view-hint {
+    text-align: left;
+  }
+}
+
+@media (max-width: 900px) {
+  .mock-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .mock-rail {
+    max-height: 168px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mock-rail-head {
+    padding: 6px 10px 4px;
+  }
+
+  .mock-rail-filter {
+    padding: 2px 8px;
+  }
+
+  .mock-rail-filter input {
+    height: 22px;
+  }
+
+  .mock-scenarios {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 8px 4px;
+  }
+
+  .mock-scenario-group {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+
+  .mock-scenario {
+    flex: none;
+    width: 190px;
+    margin: 0;
+  }
+
+  .mock-rail-head .session-rail-sub,
+  .mock-group-label,
+  .mock-rail-foot {
+    display: none;
+  }
+
+  .mock-playground-last {
+    width: 100%;
+    margin-left: 0;
+    white-space: normal;
+  }
+}
+
+/* At 1000×700 the gallery heading would push the draft past the fold. Keep
+   the view tabs and drop only the heading copy. */
+@media (max-height: 760px) {
+  .mock-gallery[data-scenario="draft"] .mock-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .mock-gallery[data-scenario="draft"] .mock-head-copy {
+    display: none;
+  }
+}
+
+/* Tooltip playground ------------------------------------------------------ */
+
+.mock-tooltip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #0b1015;
+}
+
+.mock-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 30px;
+}
+
+.mock-tooltip-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #2d3a48;
+  border-radius: 5px;
+  background: #151c24;
+  color: #d6e3f1;
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mock-tooltip-icon:hover {
+  background: rgba(115, 183, 255, 0.09);
+  color: #eaf5ff;
+}
+
+.mock-tooltip-icon:focus-visible,
+.mock-tooltip-dot:focus-visible {
+  outline: 1px solid #73b7ff;
+  outline-offset: 2px;
+}
+
+.mock-tooltip-truncate {
+  display: inline-block;
+  max-width: 190px;
+  overflow: hidden;
+  color: #c4d1df;
+  font-size: var(--fs-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock-tooltip-disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.mock-tooltip-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--done);
+  box-shadow: 0 0 7px rgba(89, 201, 139, 0.45);
+}
+
+.mock-tooltip-copy {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.04em;
+}

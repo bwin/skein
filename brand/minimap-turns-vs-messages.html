@@ -1,0 +1,2959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A minimap study: the production message-band rail beside a turn annotation layer with identical band geometry.">
+<title>Skein — minimap: messages vs turns</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  code, .tok { font-family: var(--mono); }
+  button { font: inherit; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 28px 44px;
+  }
+
+  /* Study head ------------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 372px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 10px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+    box-shadow: 0 0 8px rgba(42, 98, 143, .22);
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: 31px;
+    line-height: 1.07;
+    letter-spacing: -.028em;
+    font-weight: 620;
+    color: var(--chrome-ink);
+  }
+  .one-line {
+    margin: 10px 0 0;
+    max-width: 780px;
+    font: 11.5px/1.6 var(--mono);
+    letter-spacing: .005em;
+    color: var(--chrome-muted);
+  }
+  .one-line b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+    padding: 9px 11px 10px;
+    min-width: 0;
+  }
+  .spec-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 9px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head span:last-child { color: var(--chrome-faint); letter-spacing: .06em; }
+  .spec-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .control-label {
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .control-label .control-sub {
+    display: block;
+    margin-top: 3px;
+    font-size: 7px;
+    letter-spacing: .06em;
+    color: var(--chrome-faint);
+    text-transform: lowercase;
+  }
+  .scan {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+  .scan button {
+    appearance: none;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    padding: 4px 7px;
+    background: var(--chrome-paper);
+    color: var(--chrome-ink-soft);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .scan button:hover { background: var(--chrome-paper-deep); color: var(--chrome-ink); }
+  .scan button:disabled { opacity: .42; cursor: not-allowed; }
+  .scan button:focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .scan-readout {
+    flex: none;
+    min-width: 67px;
+    text-align: right;
+    color: var(--chrome-ink-soft);
+    font: 8.5px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .proof-toggle {
+    appearance: none;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    padding: 4px 8px;
+    background: var(--chrome-paper);
+    color: var(--chrome-muted);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .proof-toggle:hover { background: var(--chrome-paper-deep); color: var(--chrome-ink); }
+  .proof-toggle[aria-pressed="true"] {
+    background: var(--chrome-paper-deep);
+    border-color: var(--chrome-rule-strong);
+    color: var(--chrome-ink);
+    box-shadow: inset 0 0 0 1px rgba(27, 26, 23, .05);
+  }
+  .proof-toggle:focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .spec dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    min-height: 20px;
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    margin: 0;
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font: 9.5px/1.4 var(--mono);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .spec-row dd.is-equal { color: var(--chrome-done); }
+
+  /* Stage ------------------------------------------------------------------ */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    margin-top: 16px;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: -10px -10px -8px;
+    z-index: -1;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .12);
+    pointer-events: none;
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 26px;
+    margin-bottom: 8px;
+  }
+  .stage-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .stage-title {
+    font: 9px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 10px; background: var(--chrome-rule-strong); flex: none; }
+  .stage-state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-state::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--chrome-rule-strong);
+    flex: none;
+  }
+  .stage-state.is-open { color: var(--chrome-accent); }
+  .stage-state.is-open::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 6px rgba(42, 98, 143, .28);
+  }
+  .stage-right {
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  /* App frame — dark product tokens are scoped to .app only ---------------- */
+  .app {
+    --bg: #080b0f;
+    --bg-raised: #0b0f14;
+    --panel: #0f141a;
+    --panel-2: #121922;
+    --line: #202933;
+    --line-strong: #2d3a48;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --run: #73b7ff;
+    --done: #74c08a;
+    --fail: #e06c75;
+    --queue: #627182;
+    --async: #d9a441;
+    --user: #73b7ff;
+    --user-fill: rgba(115, 183, 255, .28);
+    --ai: #e5a84b;
+    --ai-fill: rgba(229, 168, 75, .26);
+    --shell: #e5a84b;
+    --file: #6fa8ff;
+    --search: #4fc3c8;
+    --agent: #b39cff;
+    --web: #6fce93;
+    color-scheme: dark;
+    color: var(--text);
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #1d2732;
+    border-radius: 3px;
+    background: #0a0e13;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .30);
+    overflow: hidden;
+  }
+  .app ::selection { background: #274763; color: #e8eef6; }
+
+  .app-head {
+    flex: none;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 14px;
+    border-bottom: 1px solid #18212b;
+    background: linear-gradient(180deg, #0d131a, #0b1016);
+  }
+  .app-head-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .app-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #7fce9a;
+    white-space: nowrap;
+  }
+  .app-status i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--done);
+    box-shadow: 0 0 6px rgba(116, 192, 138, .55);
+  }
+  .app-id {
+    flex: none;
+    font: 8px/1 var(--mono);
+    color: #4e5d6d;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .app-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 550;
+    color: #dbe6f2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-head-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    font: 8px/1 var(--mono);
+    color: #627182;
+    white-space: nowrap;
+  }
+  .app-head-meta .app-cost { color: #a9b8c8; }
+  .app-sep { color: #3b4b5c; }
+
+  .session {
+    position: relative;
+    flex: none;
+    height: 422px;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* Transcript ------------------------------------------------------------- */
+  .transcript-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 24px 46px;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3745 transparent;
+    outline: none;
+  }
+  .transcript-scroll::-webkit-scrollbar { width: 6px; }
+  .transcript-scroll::-webkit-scrollbar-track { background: transparent; }
+  .transcript-scroll::-webkit-scrollbar-thumb {
+    background: #2a3745;
+    border-radius: 3px;
+  }
+  .transcript-scroll:focus-visible {
+    outline: 1px solid rgba(115, 183, 255, .45);
+    outline-offset: -1px;
+  }
+  .transcript {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .turn { min-width: 0; }
+  .turn + .turn { margin-top: 18px; }
+  .turn-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 18px;
+    padding: 3px 0 7px;
+    border-top: 1px solid #18212b;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: #4e5d6d;
+    white-space: nowrap;
+  }
+  .turn:first-child .turn-head { border-top: 0; }
+  .turn-id { color: #9b8050; letter-spacing: .1em; }
+  .turn-sep { color: #2f3d4b; }
+  .turn-time { color: #5d6f82; }
+  .turn-meta {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #455666;
+    letter-spacing: .03em;
+  }
+
+  .entry {
+    position: relative;
+    min-width: 0;
+    border-radius: 4px;
+    padding: 10px 12px 11px;
+  }
+  .entry.is-user {
+    margin-left: auto;
+    width: 78%;
+    margin-top: 7px;
+    background: rgba(115, 183, 255, .075);
+    box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .12);
+  }
+  .entry.is-assistant {
+    margin-right: auto;
+    width: 94%;
+    margin-top: 7px;
+    background: rgba(229, 168, 75, .055);
+    box-shadow: inset 0 0 0 1px rgba(229, 168, 75, .10);
+  }
+  .entry-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .06em;
+    color: #5d6f82;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .entry-role { color: #8fa5b8; letter-spacing: .1em; }
+  .entry.is-user .entry-role { color: #73b7ff; }
+  .entry.is-assistant .entry-role { color: #e5a84b; }
+  .entry-time { margin-left: auto; color: #455666; font-size: 7px; letter-spacing: .04em; }
+  .entry-text {
+    margin: 7px 0 0;
+    max-width: 72ch;
+    color: #b1bfcd;
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .entry-text + .entry-text { margin-top: 8px; }
+
+  .entry.is-tool {
+    display: grid;
+    grid-template-columns: 2px 42px 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    height: 24px;
+    margin: 6px 0 0 18px;
+    padding: 0 9px;
+    border-radius: 2px;
+    background: rgba(6, 10, 14, .42);
+    box-shadow: inset 0 0 0 1px rgba(198, 214, 232, .035);
+    font: 8px/1 var(--mono);
+    color: #627182;
+  }
+  .tool-edge {
+    display: block;
+    width: 2px;
+    height: 12px;
+    border-radius: 1px;
+    background: var(--edge, var(--done));
+    box-shadow: 0 0 5px color-mix(in srgb, var(--edge, var(--done)) 30%, transparent);
+  }
+  .tool-type { color: var(--tone, #8b9bb0); letter-spacing: .02em; }
+  .tool-status { color: var(--edge, var(--done)); }
+  .tool-cmd {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #7f91a4;
+    font-family: var(--mono);
+  }
+  .entry.is-tool.is-shell { --tone: var(--shell); }
+  .entry.is-tool.is-file { --tone: var(--file); }
+  .entry.is-tool.is-search { --tone: var(--search); }
+  .entry.is-tool.is-agent { --tone: var(--agent); }
+  .entry.is-tool.is-web { --tone: var(--web); }
+  .entry.is-tool.status-completed { --edge: var(--done); }
+  .entry.is-tool.status-failed { --edge: var(--fail); }
+  .entry.is-tool.status-queued { --edge: var(--queue); }
+  .entry.is-tool.status-async { --edge: var(--async); }
+  .entry.is-tool.status-running { --edge: var(--run); }
+
+  .end-note {
+    padding: 16px 0 4px;
+    text-align: center;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #3b4b5c;
+  }
+
+  /* Map bay ---------------------------------------------------------------- */
+  .map-bay {
+    position: relative;
+    z-index: 4;
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px 12px 9px;
+    background: #090e13;
+    box-shadow: inset 1px 0 0 #141c24;
+  }
+  .map-col { width: 68px; flex: none; min-width: 0; }
+  .ruler-col { width: 22px; flex: none; min-width: 0; }
+  .map-col-head {
+    height: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    font: 7px/1.1 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .map-col-head b { color: #a9b8c8; font-weight: 500; letter-spacing: .11em; }
+  .map-col-head span { color: #4e5d6d; font-size: 6.5px; letter-spacing: .06em; }
+  .map-col-head.is-turns b { color: #d2b277; }
+
+  .minimap {
+    width: 68px;
+    height: 353px;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 8px 7px 4px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .track {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .track.is-dragging { cursor: grabbing; }
+  .surface {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    bottom: 5px;
+    left: 4px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .mm-page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    will-change: transform;
+  }
+
+  .band {
+    position: absolute;
+    z-index: 1;
+    border-radius: 3px;
+    pointer-events: none;
+    transition: filter .1s ease;
+  }
+  .band.is-user {
+    right: 0;
+    width: 76%;
+    background: rgba(115, 183, 255, .30);
+  }
+  .band.is-assistant {
+    left: 0;
+    width: 92%;
+    background: rgba(229, 168, 75, .25);
+  }
+  .band.is-tool {
+    left: 3px;
+    right: 3px;
+    border-radius: 2px;
+    background: var(--fill);
+    box-shadow: inset 2px 0 0 var(--edge);
+  }
+  .band.is-shell { --fill: var(--shell); --edge: var(--done); }
+  .band.is-file { --fill: var(--file); --edge: var(--done); }
+  .band.is-search { --fill: var(--search); --edge: var(--done); }
+  .band.is-agent { --fill: var(--agent); --edge: var(--done); }
+  .band.is-web { --fill: var(--web); --edge: var(--done); }
+  .band.status-completed { --edge: var(--done); }
+  .band.status-failed { --edge: var(--fail); }
+  .band.status-queued { --edge: var(--queue); }
+  .band.status-async { --edge: var(--async); }
+  .band.status-running { --edge: var(--run); }
+
+  /* Turn annotation: behind the bands and around the same rects. */
+  .turn-slab {
+    position: absolute;
+    z-index: 0;
+    left: 0;
+    right: 0;
+    border-radius: 2px;
+    background: rgba(229, 168, 75, .034);
+    box-shadow: inset 0 1px 0 rgba(229, 168, 75, .44);
+    pointer-events: none;
+  }
+  .turn-slab.is-alt { background: rgba(229, 168, 75, .016); }
+  .turn-slab::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 3px;
+    height: 4px;
+    border-radius: 0 1px 1px 0;
+    background: rgba(229, 168, 75, .58);
+  }
+  .turn-slab.is-hot {
+    background: rgba(229, 168, 75, .105);
+    box-shadow:
+      inset 0 1px 0 rgba(244, 211, 156, .82),
+      inset 0 0 0 1px rgba(229, 168, 75, .26);
+  }
+  .turn-spine {
+    position: absolute;
+    left: 0;
+    z-index: 3;
+    width: 1px;
+    border-radius: 1px;
+    background: linear-gradient(180deg, rgba(229, 168, 75, .78), rgba(229, 168, 75, .16));
+    pointer-events: none;
+  }
+  .turn-rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    z-index: 4;
+    background: rgba(244, 226, 183, .72);
+    box-shadow: 0 0 5px rgba(244, 226, 183, .10);
+    pointer-events: none;
+  }
+  .turn-rule::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 0;
+    width: 3px;
+    height: 4px;
+    border-radius: 0 1px 1px 0;
+    background: rgba(244, 226, 183, .88);
+  }
+  .turn-rule.is-hot {
+    background: #f6e4bd;
+    box-shadow: 0 0 7px rgba(246, 228, 189, .34);
+  }
+
+  .band.is-hot {
+    z-index: 6;
+    filter: brightness(1.34) saturate(1.05);
+    outline: 1px solid rgba(240, 247, 255, .92);
+    outline-offset: 0;
+  }
+  .mm-page.is-proof .band {
+    outline: 1px dotted rgba(198, 226, 255, .55);
+    outline-offset: -1px;
+  }
+  .mm-page.is-proof .band.is-hot {
+    outline: 1px solid rgba(240, 247, 255, .92);
+  }
+
+  /* Viewport bracket and sliding window, identical in both rails. */
+  .mm-bracket {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-height: 20px;
+    z-index: 3;
+    pointer-events: none;
+    border: 1px solid rgba(115, 183, 255, .20);
+    border-top-color: rgba(151, 204, 255, .66);
+    border-bottom-color: rgba(151, 204, 255, .66);
+    border-radius: 1px;
+    background:
+      linear-gradient(180deg, rgba(115, 183, 255, .075), rgba(115, 183, 255, .022));
+    box-shadow:
+      inset 0 1px 0 rgba(234, 244, 255, .05),
+      0 0 10px rgba(115, 183, 255, .05);
+  }
+  .mm-bracket::before,
+  .mm-bracket::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 3px;
+    border-top: 1px solid rgba(151, 204, 255, .66);
+    border-bottom: 1px solid rgba(151, 204, 255, .66);
+  }
+  .mm-bracket::before { left: -1px; border-left: 1px solid rgba(151, 204, 255, .42); }
+  .mm-bracket::after { right: -1px; border-right: 1px solid rgba(151, 204, 255, .42); }
+  .mm-window {
+    position: absolute;
+    right: 0;
+    width: 2px;
+    z-index: 4;
+    border-radius: 1px;
+    background: rgba(115, 183, 255, .52);
+    box-shadow: 0 0 0 1px rgba(8, 11, 15, .38);
+    pointer-events: none;
+  }
+  .mm-window[hidden] { display: none; }
+
+  /* Study ruler between the two maps. It is scaffold, not rail chrome. */
+  .ruler {
+    width: 22px;
+    height: 353px;
+    padding: 14px 0 13px;
+    min-width: 0;
+  }
+  .ruler-viewport {
+    position: relative;
+    height: 326px;
+    overflow: hidden;
+    border-left: 1px dashed #22303c;
+  }
+  .ruler-page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    will-change: transform;
+  }
+  .ruler-label {
+    position: absolute;
+    left: 2px;
+    right: 0;
+    height: 8px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    color: #8f764b;
+    font: 6px/1 var(--mono);
+    letter-spacing: .02em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .ruler-label::before {
+    content: "";
+    width: 4px;
+    height: 1px;
+    flex: none;
+    background: currentColor;
+    opacity: .8;
+  }
+  .ruler-label b { font-weight: 500; }
+  .ruler-label.is-current { color: #efd39c; }
+  .map-foot {
+    height: 18px;
+    display: flex;
+    align-items: center;
+    color: #4e5d6d;
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map-foot b { color: #8fa5b8; font-weight: 500; }
+  .map-foot .equal { color: #74c08a; margin-left: 4px; }
+
+  /* Hover card: absolute, left of the map bay, never in flow. */
+  .compare-pop {
+    position: absolute;
+    z-index: 20;
+    width: 292px;
+    max-width: min(292px, calc(100vw - 32px));
+    padding: 9px 11px 8px;
+    border: 1px solid #2a3744;
+    border-left: 2px solid var(--role, #73b7ff);
+    border-radius: 3px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .026), transparent 38%),
+      linear-gradient(180deg, #101720, #0b1117);
+    box-shadow:
+      0 18px 34px rgba(0, 0, 0, .50),
+      0 2px 7px rgba(0, 0, 0, .32),
+      inset 0 1px 0 rgba(234, 244, 255, .035);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .09s ease;
+  }
+  .compare-pop.is-open { opacity: 1; visibility: visible; }
+  .compare-pop[data-mode="turns"] { --role: #e5a84b; }
+  .compare-pop[data-mode="messages"].is-user { --role: #73b7ff; }
+  .compare-pop[data-mode="messages"].is-assistant { --role: #e5a84b; }
+  .compare-pop[data-mode="messages"].is-tool { --role: var(--tool-role, #8b9bb0); }
+
+  .pop-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #7f91a4;
+    white-space: nowrap;
+  }
+  .pop-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--role);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--role) 35%, transparent);
+  }
+  .pop-role { color: var(--role); font-weight: 600; letter-spacing: .1em; }
+  .pop-block { color: #5d6f82; }
+  .pop-time {
+    margin-left: auto;
+    color: #93a4b6;
+    font-size: 7.5px;
+    letter-spacing: .04em;
+  }
+  .pop-k {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--role);
+    font: 7px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    opacity: .68;
+  }
+  .pop-body { margin-top: 8px; min-width: 0; }
+  .pop-line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    color: #c4d1df;
+    font-size: 10.5px;
+    line-height: 1.5;
+    white-space: normal;
+  }
+  .pop-split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid #1a242e;
+    font: 8px/1.3 var(--mono);
+    color: #8fa5b8;
+    white-space: nowrap;
+  }
+  .pop-split span { display: inline-flex; align-items: center; gap: 4px; }
+  .pop-split i {
+    width: 4px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--split, #8b9bb0);
+  }
+  .pop-split .is-user-pill { --split: #73b7ff; }
+  .pop-split .is-asst-pill { --split: #e5a84b; }
+  .pop-split .is-tool-pill { --split: #4fc3c8; }
+  .pop-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid #1a242e;
+    font: 7.5px/1.3 var(--mono);
+    color: #5d6f82;
+    white-space: nowrap;
+  }
+  .pop-foot .pop-ref {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #9aabbb;
+  }
+  .pop-foot .pop-equal { color: #74c08a; flex: none; }
+
+  /* Composer + session footer --------------------------------------------- */
+  .composer {
+    flex: none;
+    padding: 9px 12px 8px;
+    border-top: 1px solid #18212b;
+    background: linear-gradient(180deg, #0a0f15, #090d12);
+  }
+  .composer-box {
+    border: 1px solid #1d2833;
+    border-radius: 3px;
+    background: #0a0f14;
+    padding: 7px 9px 6px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .composer-box:focus-within {
+    border-color: rgba(115, 183, 255, .42);
+    box-shadow: 0 0 0 1px rgba(115, 183, 255, .08);
+  }
+  .composer-input {
+    display: block;
+    width: 100%;
+    height: 38px;
+    resize: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #d6e2ef;
+    font: 12px/1.5 var(--sans);
+  }
+  .composer-input::placeholder { color: #5d6f82; }
+  .composer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 5px;
+  }
+  .composer-tools { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .composer-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 2px;
+    border: 1px solid #1e2935;
+    background: #0c1218;
+    color: #7f91a4;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .composer-chip.is-static { color: #627182; }
+  button.composer-chip:disabled { opacity: .52; cursor: not-allowed; }
+  .composer-actions { display: flex; align-items: center; gap: 9px; flex: none; }
+  .composer-hint {
+    font: 7px/1.2 var(--mono);
+    color: #455666;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .composer-send {
+    height: 22px;
+    padding: 0 11px;
+    border-radius: 2px;
+    border: 1px solid #24313d;
+    background: #131b24;
+    color: #627182;
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: not-allowed;
+  }
+  .composer-send:disabled { opacity: .58; }
+
+  .session-foot {
+    flex: none;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border-top: 1px solid #141c24;
+    background: #090d12;
+    font: 7.5px/1 var(--mono);
+    color: #4e5d6d;
+    white-space: nowrap;
+  }
+  .session-foot b { color: #8fa5b8; font-weight: 500; }
+  .session-foot .foot-sep { color: #2f3d4b; }
+  .session-foot .foot-right { margin-left: auto; color: #455666; }
+
+  /* Stage foot + notes ----------------------------------------------------- */
+  .stage-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 15px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--chrome-rule-soft);
+  }
+  .metrics { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .metric {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font: 8px/1.35 var(--mono);
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .metric b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .metric .metric-equal { color: var(--chrome-done); }
+  .rule-note {
+    margin: 0 0 0 auto;
+    max-width: 690px;
+    text-align: right;
+    font-size: 10px;
+    line-height: 1.55;
+    color: var(--chrome-muted);
+  }
+  .rule-note b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .note {
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+  }
+  .note-index {
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .note h2 {
+    margin: 7px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .note p {
+    margin: 6px 0 0;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: var(--chrome-muted);
+  }
+  .note b { color: var(--chrome-ink-soft); font-weight: 550; }
+
+  /* Separate alternative --------------------------------------------------- */
+  .alt {
+    margin-top: 16px;
+    padding: 14px 16px 15px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+  }
+  .alt-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .alt-kicker {
+    font: 8px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .alt-note {
+    font: 8px/1.4 var(--mono);
+    color: var(--chrome-faint);
+    text-align: right;
+  }
+  .alt-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 26px;
+    padding-top: 13px;
+  }
+  .alt-rail {
+    flex: none;
+    width: 68px;
+    height: 264px;
+    padding: 6px 5px;
+    background: #090e13;
+    border: 1px solid #1d2732;
+    box-shadow: inset 0 0 14px rgba(0, 0, 0, .34);
+  }
+  .alt-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid #24313d;
+    background: #0a0f14;
+  }
+  .alt-bar {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(229, 168, 75, .34), rgba(115, 183, 255, .20));
+    box-shadow: inset 1px 0 0 rgba(229, 168, 75, .72);
+  }
+  .alt-bar span {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    color: #cbb98f;
+    font: 6px/1 var(--mono);
+    letter-spacing: .02em;
+  }
+  .alt-copy { min-width: 0; }
+  .alt-copy h2 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .alt-copy p {
+    margin: 6px 0 0;
+    max-width: 760px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    color: var(--chrome-muted);
+  }
+  .alt-copy b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .alt-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    font: 8px/1.3 var(--mono);
+    color: var(--chrome-faint);
+  }
+  .alt-legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .alt-legend i {
+    width: 4px;
+    height: 8px;
+    border-radius: 1px;
+    background: var(--chrome-amber);
+    opacity: .7;
+  }
+  .alt-legend i.is-blue { background: var(--chrome-accent); }
+
+  .page-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    font: 9px/1.4 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .noscript {
+    margin: 16px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-muted);
+    font-size: 11px;
+  }
+
+  /* Responsive ------------------------------------------------------------- */
+  @media (max-width: 1100px) {
+    .page { padding: 24px 20px 38px; }
+    .study-head { grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; }
+    h1 { font-size: 27px; }
+    .one-line { max-width: 700px; }
+    .app-head-meta .app-model { display: none; }
+    .transcript-scroll { padding: 14px 18px 40px; }
+    .entry.is-user { width: 82%; }
+    .entry.is-assistant { width: 97%; }
+    .map-bay { gap: 8px; padding: 12px 10px 9px; }
+    .notes { grid-template-columns: 1fr; }
+    .rule-note { margin-left: 0; text-align: left; }
+  }
+  @media (max-width: 860px) {
+    .study-head { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; }
+    h1 { font-size: 26px; }
+    .one-line { font-size: 11px; }
+    .spec { padding: 8px 10px 9px; }
+    .spec-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+      padding: 7px 0;
+    }
+    .spec dl { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; }
+    .spec-row { min-height: 19px; }
+    .transcript-scroll { padding: 14px 16px 38px; }
+    .entry.is-user { width: 84%; }
+    .entry.is-assistant { width: 100%; }
+    .entry-text { font-size: 12px; }
+    .turn-meta { font-size: 7px; }
+    .app-head-meta .app-cost { display: none; }
+    .compare-pop { width: 276px; max-width: min(276px, calc(100vw - 28px)); }
+  }
+  @media (max-width: 700px) {
+    h1 { font-size: 24px; }
+    .study-head { padding-bottom: 12px; }
+    .spec-controls { grid-template-columns: 1fr; }
+    .spec dl { grid-template-columns: 1fr 1fr; }
+    .control-row { gap: 8px; }
+    .stage-right { display: none; }
+    .app-head { padding: 0 11px; }
+    .app-id { display: none; }
+    .app-title { font-size: 11px; }
+    .transcript-scroll { padding: 12px 12px 34px; }
+    .turn + .turn { margin-top: 14px; }
+    .turn-head { gap: 5px; }
+    .turn-meta { display: none; }
+    .entry { padding: 9px 10px 10px; }
+    .entry.is-user { width: 90%; }
+    .entry.is-assistant { width: 100%; }
+    .entry.is-tool {
+      grid-template-columns: 2px 34px 38px minmax(0, 1fr);
+      gap: 6px;
+      margin-left: 10px;
+    }
+    .composer-hint { display: none; }
+    .session-foot .foot-extra { display: none; }
+    .map-bay { gap: 7px; padding: 10px 8px 8px; }
+    .map-col { width: 64px; }
+    .minimap { width: 64px; padding: 8px 6px 7px 2px; }
+    .map-col-head { font-size: 6.5px; }
+    .ruler-col { width: 20px; }
+    .ruler-col .map-col-head span { display: none; }
+    .ruler { width: 20px; }
+    .compare-pop { width: 260px; max-width: min(260px, calc(100vw - 24px)); }
+    .alt-body { gap: 16px; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 18px 12px 28px; }
+    .kicker { font-size: 9px; letter-spacing: .11em; }
+    h1 { font-size: 23px; }
+    .one-line { font-size: 10.5px; }
+    .spec { padding: 8px 9px; }
+    .spec-row dt { font-size: 8px; }
+    .spec-row dd { font-size: 9px; }
+    .stage { margin-top: 12px; }
+    .stage-left { gap: 7px; }
+    .stage-title { font-size: 8px; letter-spacing: .08em; }
+    .stage-state { font-size: 7px; }
+    .app-head-meta { display: none; }
+    .transcript-scroll { padding: 10px 10px 30px; }
+    .entry.is-user { width: 94%; }
+    .entry-text { font-size: 11.5px; line-height: 1.55; }
+    .entry.is-tool {
+      height: 22px;
+      grid-template-columns: 2px 30px 34px minmax(0, 1fr);
+      gap: 5px;
+      padding: 0 7px;
+    }
+    .composer-tools .composer-chip.is-static { display: none; }
+    .session-foot { padding: 0 9px; font-size: 7px; }
+    .session-foot .foot-right { display: none; }
+    .map-bay { gap: 6px; padding: 9px 7px 8px; }
+    .map-col { width: 64px; }
+    .minimap { width: 64px; padding: 8px 5px 7px 2px; }
+    .map-col-head b { font-size: 6.5px; }
+    .map-col-head span { font-size: 6px; }
+    .ruler-col { width: 20px; }
+    .ruler { width: 20px; }
+    .ruler-label { left: 1px; font-size: 5.5px; }
+    .ruler-label::before { width: 3px; }
+    .compare-pop { width: 244px; max-width: min(244px, calc(100vw - 20px)); }
+    .alt { padding: 12px 12px 13px; }
+    .alt-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .alt-note { text-align: left; }
+    .alt-body { flex-direction: column; gap: 12px; }
+    .alt-rail { width: 72px; height: 264px; }
+    .alt-copy h2 { font-size: 12px; }
+  }
+  @media (max-width: 420px) {
+    .app-title { max-width: 150px; }
+    .entry.is-tool { margin-left: 0; }
+    .map-bay { gap: 5px; padding: 9px 6px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .band,
+    .compare-pop,
+    .scan button,
+    .proof-toggle,
+    .composer-box { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / transcript minimap · model study</div>
+      <h1>Same bands, two groupings.</h1>
+      <p class="one-line">
+        The production message map beside a turn annotation layer on one seeded transcript.
+        The <b>same rail</b> (68 × 353 at desktop), the band tops and heights, the viewport
+        and the scroll mapping stay fixed; the turn model only adds a boundary, a wash, a
+        spine and a turn-aware hover. <b>Max band delta is measured live, not assumed.</b>
+      </p>
+    </div>
+
+    <aside class="spec" aria-label="Comparison readouts and controls">
+      <div class="spec-head"><span>messages vs turns</span><span id="specState">live · linked</span></div>
+
+      <div class="spec-controls">
+        <div class="control-row">
+          <span class="control-label">Scan<span class="control-sub">jump among turns</span></span>
+          <div class="scan">
+            <button type="button" id="prevTurn" aria-label="Jump to previous turn">← turn</button>
+            <output class="scan-readout" id="scanReadout" aria-live="polite">turn 01 / 10</output>
+            <button type="button" id="nextTurn" aria-label="Jump to next turn">turn →</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <span class="control-label">Proof<span class="control-sub">band outlines</span></span>
+          <button type="button" class="proof-toggle" id="proofToggle" aria-pressed="false">show outlines</button>
+        </div>
+      </div>
+
+      <dl>
+        <div class="spec-row"><dt>Rail</dt><dd id="railSpec">68 × 353px</dd></div>
+        <div class="spec-row"><dt>Surface</dt><dd id="surfaceSpec">46 × 326px</dd></div>
+        <div class="spec-row"><dt>Transcript</dt><dd id="transcriptSpec">10 turns · 50 bands</dd></div>
+        <div class="spec-row"><dt>Scale</dt><dd id="scaleSpec">0.120× · 1 : 8.3</dd></div>
+        <div class="spec-row"><dt>Map window</dt><dd id="windowSpec">—</dd></div>
+        <div class="spec-row"><dt>Viewport</dt><dd id="viewportSpec">—</dd></div>
+        <div class="spec-row"><dt>Band Δtop</dt><dd class="is-equal" id="deltaTopSpec">0.00px</dd></div>
+        <div class="spec-row"><dt>Band Δheight</dt><dd class="is-equal" id="deltaHeightSpec">0.00px</dd></div>
+      </dl>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Minimap comparison study">
+    <div class="stage-head">
+      <div class="stage-left">
+        <span class="stage-title">one transcript · two maps</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-state" id="stageState">turn 03 · 34% · linked</span>
+      </div>
+      <div class="stage-right">hover a band · click a band → its block · drag / wheel → scrub both</div>
+    </div>
+
+    <div class="app" id="app">
+      <header class="app-head">
+        <div class="app-head-main">
+          <span class="app-status"><i aria-hidden="true"></i>done</span>
+          <span class="app-id">5eed-turn5</span>
+          <h2 class="app-title">Message bands vs turn annotation</h2>
+        </div>
+        <div class="app-head-meta">
+          <span class="app-model">claude-sonnet-4.6</span>
+          <span class="app-sep app-model">·</span>
+          <span id="appTurnCount">10 turns</span>
+          <span class="app-sep">·</span>
+          <span class="app-cost">$0.00</span>
+        </div>
+      </header>
+
+      <div class="session" id="session">
+        <div class="transcript-scroll" id="transcript" tabindex="0" aria-label="Seeded session transcript">
+          <div class="transcript" id="transcriptInner"></div>
+        </div>
+
+        <div class="map-bay" id="mapBay" aria-label="Two minimap rails">
+          <div class="map-col">
+            <div class="map-col-head"><b>messages</b><span>as-is</span></div>
+            <aside class="minimap" id="mapMessages" aria-label="Message-band minimap">
+              <div class="track" id="trackMessages" role="presentation" aria-hidden="true">
+                <div class="surface" id="surfaceMessages">
+                  <div class="mm-page" id="pageMessages" aria-hidden="true"></div>
+                  <div class="mm-bracket" id="bracketMessages" aria-hidden="true"></div>
+                  <div class="mm-window" id="windowMessages" aria-hidden="true"></div>
+                </div>
+              </div>
+            </aside>
+            <div class="map-foot"><b id="footBands">50</b> bands</div>
+          </div>
+
+          <div class="ruler-col" aria-hidden="true">
+            <div class="map-col-head"><b>turn</b><span>index</span></div>
+            <div class="ruler" id="ruler">
+              <div class="ruler-viewport" id="rulerViewport">
+                <div class="ruler-page" id="rulerPage"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-col">
+            <div class="map-col-head is-turns"><b>turns</b><span>annotation</span></div>
+            <aside class="minimap" id="mapTurns" aria-label="Turn-annotated minimap">
+              <div class="track" id="trackTurns" role="presentation" aria-hidden="true">
+                <div class="surface" id="surfaceTurns">
+                  <div class="mm-page" id="pageTurns" aria-hidden="true"></div>
+                  <div class="mm-bracket" id="bracketTurns" aria-hidden="true"></div>
+                  <div class="mm-window" id="windowTurns" aria-hidden="true"></div>
+                </div>
+              </div>
+            </aside>
+            <div class="map-foot"><b id="footTurns2">10</b> turns <span class="equal" id="footEqual">= 50</span></div>
+          </div>
+        </div>
+
+        <div class="compare-pop" id="comparePop" data-mode="messages" aria-hidden="true"></div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer-box">
+          <textarea
+            class="composer-input"
+            id="composerInput"
+            rows="1"
+            aria-label="Message draft (mock, not sent)"
+            placeholder="Message Skein…  (mock — drafts stay on this page)"
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-tools">
+              <button type="button" class="composer-chip" disabled title="Attachments are disabled in this mock">Attach</button>
+              <span class="composer-chip is-static">sonnet-4.6</span>
+              <span class="composer-chip is-static">effort high</span>
+            </div>
+            <div class="composer-actions">
+              <span class="composer-hint">send is disabled in this mock</span>
+              <button type="submit" class="composer-send" disabled aria-label="Send disabled in this mock">Send</button>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <footer class="session-foot">
+        <span><b id="footTurnCount">10</b> turns</span>
+        <span class="foot-sep">·</span>
+        <span><b id="footBandCount">50</b> bands</span>
+        <span class="foot-sep foot-extra">·</span>
+        <span class="foot-extra"><b id="footToolCount">20</b> tool rows</span>
+        <span class="foot-right">draft · not sent · mock</span>
+      </footer>
+    </div>
+
+    <div class="stage-foot">
+      <div class="metrics" aria-label="Live comparison metrics">
+        <span class="metric"><b id="mBands">50</b> bands</span>
+        <span class="metric"><b id="mTurns">10</b> turns</span>
+        <span class="metric"><b id="mRail">68</b>px rail</span>
+        <span class="metric"><b id="mWindow">—</b> map window</span>
+        <span class="metric"><b id="mViewport">—</b> viewport</span>
+        <span class="metric"><b id="mDelta" class="metric-equal">0.00 / 0.00</b>px Δtop / Δheight</span>
+        <span class="metric"><b id="mChecked">50 / 50</b> bands checked</span>
+        <span class="metric"><b id="mLinked">linked</b> scroll</span>
+        <span class="metric"><b id="mReflow">0.00</b>px hover shift</span>
+      </div>
+      <p class="rule-note">
+        <b>Same bands:</b> both rails render one band list from one measurement pass.
+        The turn model adds a slab, a 1px boundary, a spine and the hover counts; it never
+        changes a band top, height or the rail box. <b>Hover:</b> one absolute card, no
+        reserved flow, no rail widening.
+      </p>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="How the study works">
+    <article class="note">
+      <span class="note-index">01 · the invariant</span>
+      <h2>The bands are one data set, rendered twice.</h2>
+      <p>
+        The transcript is measured once. Both rails receive the <b>same band markup</b>
+        with the same top and height strings. The turn map adds slabs and spines around
+        those rects. The live check reads both DOMs and reports the <b>max Δtop</b> and
+        <b>Δheight</b>, so a layout drift cannot hide behind the copy.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">02 · the annotation</span>
+      <h2>Grouping without one solid turn bar.</h2>
+      <p>
+        Each turn gets a <b>1px boundary</b> at its first band, a very quiet alternating
+        wash behind its span, and a <b>1px spine</b> on the rail edge. Short turns still
+        read as turns because the boundary and the ruler tick do not depend on band
+        height. The hover card names the turn and splits <b>user / asst / tool</b> counts.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">03 · the tradeoff</span>
+      <h2>The shape survives; the boundary costs a little quiet.</h2>
+      <p>
+        In a long session the message bands show where the text and work sit inside a
+        turn. The turn layer is best when turns are tall enough for the boundary to fall
+        in a real gap. When turns are very short, the wash starts to look like a second
+        rhythm over the bands. The <b>same rail, same scroll</b> lets you judge that
+        directly instead of comparing two different maps.
+      </p>
+    </article>
+  </section>
+
+  <section class="alt" aria-label="Separate alternative">
+    <div class="alt-head">
+      <span class="alt-kicker">Separate alternative · not the primary comparison</span>
+      <span class="alt-note">one bar per turn · message bands discarded</span>
+    </div>
+    <div class="alt-body">
+      <div class="alt-rail" aria-hidden="true">
+        <div class="alt-track" id="altTrack"></div>
+      </div>
+      <div class="alt-copy">
+        <h2>One proportional bar per turn scans faster and says less.</h2>
+        <p>
+          This is the model the main comparison deliberately avoids: each turn is a single
+          block sized by its total content, coloured as a mix of prompt and work. It is
+          easier to count and easier to jump, but the <b>message-level shape is gone</b>:
+          a long tool run and a long answer look the same, and the two turns with the same
+          duration are indistinguishable. The primary study keeps every band and adds the
+          turn layer instead, so the tradeoff is visible rather than assumed.
+        </p>
+        <div class="alt-legend">
+          <span><i aria-hidden="true"></i>turn span</span>
+          <span><i class="is-blue" aria-hidden="true"></i>prompt share (not drawn separately)</span>
+          <span>labels appear only where the bar is tall enough</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-foot">
+    <span>Standalone study · one transcript · two matched rails · fixed 0.120× target scale</span>
+    <span>Local only · no network · no upload · no commit</span>
+  </div>
+
+  <noscript>
+    <div class="noscript">This study renders its seeded transcript and both maps locally with JavaScript. No network is used.</div>
+  </noscript>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ----------------------------------------------------------------------
+     Seeded transcript. One source for the transcript, both maps and the
+     hover card. Ten turns, 50 bands, mixed text, tool, queued and async rows.
+     ---------------------------------------------------------------------- */
+  const SEED = [
+    {
+      time: '09:12',
+      user: [
+        'Row 9 has a problem. After an hour with two open valves the soil at the far end is still dust, while the first trees stand in mud. Compare the two gauges for me and leave the valves alone until then.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:13',
+          text: [
+            'I compared it with 30 days of readings. The plan was using the pump pressure, and the emitters need the pressure at the far end, so the first trees got twice as much water as the last ones at the end of the line. The pipe and the pump were not the problem.',
+            'The fix takes the start time from the far gauge and leaves the pump setting untouched. The hand switch adds the missing minutes before closing the valve, so a run after a rain day still gives the same share.',
+          ],
+        },
+        { kind: 'tool', tool: 'search', status: 'completed', command: 'rg -n "far gauge" notes/drip-lines' },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Read drip-plan.ts · 214 lines' },
+        { kind: 'tool', tool: 'shell', status: 'completed', command: 'pnpm test -- drip-plan' },
+        {
+          kind: 'assistant',
+          time: '09:15',
+          text: [
+            'At the first and last tree the share is now the same. The run stays 64 minutes on both slopes; only the start time changes with the tank level.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '09:19',
+      user: [
+        'And valve 7 opens row 8 since we replanted. The posts are right, the list is not.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:20',
+          text: [
+            'The list was reading the old plan instead of the posts. Once the rows were renumbered, the plan and the post no longer had the same number, so the spare valve was off by one row.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Read valve-names.md · 112 lines' },
+        {
+          kind: 'assistant',
+          time: '09:21',
+          text: [
+            'I take the number from the posts first and use the old plan only for the spare valve. The pipes are still in place, so nothing has to be dug up.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '09:28',
+      user: [
+        'Every autumn somebody asks which row was the best one, and the log cannot answer because it only knows crates. Give each row its own section with a total. The crate lines come from the day sheets and are never edited by hand.',
+        'A section starts with the row number, the crates and the names of the pickers. The whole log still has to fit on the sheet that hangs by the shed door, and all totals are taken from the day sheets.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:30',
+          text: [
+            'The grouping can be a heading over the existing crate lines: a line at the first crate of each row, a quiet frame around the group, and the total on the left. The crates are still taken from the day sheets, so their numbers and weights do not depend on the grouping.',
+            'The row number comes from the same day sheets, not from a second count. A crate carries its row number, and the group is the first and last of its crates. A heading can never change a crate because it is written above and beside lines that already exist.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Read harvest-log.md' },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Edit harvest-log.md · +14 −2' },
+        { kind: 'tool', tool: 'shell', status: 'completed', command: 'pnpm test -- harvest-rows' },
+        { kind: 'tool', tool: 'search', status: 'completed', command: 'rg -n "row-number" notes' },
+        { kind: 'tool', tool: 'agent', status: 'async', command: 'subagent · compare crate labels' },
+        {
+          kind: 'assistant',
+          time: '09:34',
+          text: [
+            'The risk is a crowded page. With nine rows on one sheet, most headings land in gaps that are only two or three lines tall, so the frame has to be very light and the heading has to carry the grouping.',
+          ],
+        },
+        {
+          kind: 'assistant',
+          time: '09:35',
+          text: [
+            'If the frame is too dark, the crates disappear and the log becomes a list of boxes. If it is too light, the rows only show in the total. The middle is a thin line, a short heading and a pale grey.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '09:38',
+      user: [
+        'No changes to crate numbers, please.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:38',
+          text: [
+            'Agreed. Same crates, different heading.',
+          ],
+        },
+        { kind: 'tool', tool: 'shell', status: 'completed', command: 'node tools/check-harvest.mjs' },
+      ],
+    },
+    {
+      time: '09:44',
+      user: [
+        'Rain is forecast from Tuesday. How many crates can the two sheds take, and where do the pears go?',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:45',
+          text: [
+            'The lower shed holds less than 200 crates, so two loads plus the empty boxes still fit in a wet week. The pears go to the shelf by the door and their number is limited by the cold store, so they sit in front of the apples instead of behind them.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Edit shed-plan.md' },
+        {
+          kind: 'assistant',
+          time: '09:46',
+          text: [
+            'The shelf height is fixed at five crates. The apples below can wait, but the pears never change their place for a new load or for a late picking.',
+          ],
+        },
+        { kind: 'tool', tool: 'search', status: 'failed', command: 'rg -n "wet week" notes/2025-plan.md' },
+        {
+          kind: 'assistant',
+          time: '09:47',
+          text: [
+            'The failed search is the one to watch: last year has no note on wet weeks because nobody wrote one down. The new plan must not repeat that.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '09:52',
+      user: [
+        'Rosa asked for variety names on the row signs. Is there any room left?',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:53',
+          text: [
+            'The label is enough for the variety, but the row needs a lasting mark. A number on the post plus a coloured ribbon shows where rows start without printing long names on a small sign.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Read row-signs.md' },
+        {
+          kind: 'assistant',
+          time: '09:54',
+          text: [
+            'The chalk line between the blocks is help for the planting, not a lasting mark. It shows the same rows for both blocks so the crew can check the spacing without counting trees.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '09:58',
+      user: [
+        'Tree 12 was grafted late and tree 15 did not take. Please enter both under row 4.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '09:59',
+          text: [
+            'The late graft keeps its white ribbon until the first leaves open. Its tree has the same number in both lists, and the row total counts it without changing it.',
+          ],
+        },
+        { kind: 'tool', tool: 'agent', status: 'async', command: 'subagent · check graft photos' },
+        { kind: 'tool', tool: 'shell', status: 'completed', command: 'pnpm check' },
+        { kind: 'tool', tool: 'agent', status: 'queued', command: 'subagent · measure new shoots' },
+        {
+          kind: 'assistant',
+          time: '10:01',
+          text: [
+            'The failed graft stays red. The ribbon for the row is pale yellow, so it does not hide the red mark or the number of the tree.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '10:03',
+      user: ['Go ahead.'],
+      items: [
+        {
+          kind: 'assistant',
+          time: '10:03',
+          text: [
+            'The trees are unchanged, the numbers are unchanged, and the ribbons are the only addition.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '10:08',
+      user: [
+        'The shop sent back two crates because nobody could read the label. It needs the row, the variety, the picking date and a crate number.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '10:09',
+          text: [
+            'The label can show both numbers: the crate number for the store and the row number for the orchard. The middle stays the same line with the variety and the date of the picking.',
+            'For a mixed crate, the label shows the row and the date; the varieties go on the last line. For a full crate, the variety name is shortened and the number of the picker goes underneath.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Edit crate-label.md' },
+        { kind: 'tool', tool: 'search', status: 'completed', command: 'rg -n "label" notes/cold-store' },
+        { kind: 'tool', tool: 'web', status: 'completed', command: 'web · paper label sizes' },
+        {
+          kind: 'assistant',
+          time: '10:11',
+          text: [
+            'The label is fixed to the short side, not to the lid. That keeps it readable when the crate is stacked in the store, and the same label on the other side has the same number.',
+          ],
+        },
+      ],
+    },
+    {
+      time: '10:14',
+      user: [
+        'Write the crew a note about the last rows.',
+      ],
+      items: [
+        {
+          kind: 'assistant',
+          time: '10:15',
+          text: [
+            'The note compares two ways to pick the last rows. The first way is the plan from last week. The second keeps every row on the same day and with the same crew and adds a break, a second cart, a rain cover and a check at noon.',
+          ],
+        },
+        { kind: 'tool', tool: 'file', status: 'completed', command: 'Edit notes/tomorrow.md' },
+        {
+          kind: 'assistant',
+          time: '10:16',
+          text: [
+            'The advice is to keep the plan from last week and add the second cart only when the crew is larger than about six people. Below that, the extra cart costs more time than it saves.',
+          ],
+        },
+      ],
+    },
+  ];
+
+  const TOOL_FILL = {
+    shell: '#e5a84b',
+    file: '#6fa8ff',
+    search: '#4fc3c8',
+    agent: '#b39cff',
+    web: '#6fce93',
+  };
+  const STATUS_EDGE = {
+    completed: '#74c08a',
+    failed: '#e06c75',
+    queued: '#627182',
+    async: '#d9a441',
+    running: '#73b7ff',
+  };
+  const TYPE_WORD = { shell: 'shell', file: 'file', search: 'search', agent: 'agent', web: 'web' };
+  const STATUS_WORD = { completed: 'done', failed: 'fail', queued: 'queue', async: 'async', running: 'run' };
+  const TARGET_SCALE = 0.12;
+  const MIN_BAND = 2;
+  const MIN_BRACKET = 20;
+
+  /* ----------------------------------------------------------------------
+     DOM
+     ---------------------------------------------------------------------- */
+  const transcript = document.getElementById('transcript');
+  const transcriptInner = document.getElementById('transcriptInner');
+  const session = document.getElementById('session');
+  const mapBay = document.getElementById('mapBay');
+  const pop = document.getElementById('comparePop');
+
+  const refs = {
+    messages: {
+      root: document.getElementById('mapMessages'),
+      track: document.getElementById('trackMessages'),
+      surface: document.getElementById('surfaceMessages'),
+      page: document.getElementById('pageMessages'),
+      bracket: document.getElementById('bracketMessages'),
+      window: document.getElementById('windowMessages'),
+    },
+    turns: {
+      root: document.getElementById('mapTurns'),
+      track: document.getElementById('trackTurns'),
+      surface: document.getElementById('surfaceTurns'),
+      page: document.getElementById('pageTurns'),
+      bracket: document.getElementById('bracketTurns'),
+      window: document.getElementById('windowTurns'),
+    },
+  };
+
+  const rulerPage = document.getElementById('rulerPage');
+  const rulerViewport = document.getElementById('rulerViewport');
+  const altTrack = document.getElementById('altTrack');
+
+  const stageState = document.getElementById('stageState');
+  const specState = document.getElementById('specState');
+  const scanReadout = document.getElementById('scanReadout');
+  const prevTurnBtn = document.getElementById('prevTurn');
+  const nextTurnBtn = document.getElementById('nextTurn');
+  const proofToggle = document.getElementById('proofToggle');
+  const composer = document.getElementById('composer');
+  const composerInput = document.getElementById('composerInput');
+
+  const railSpec = document.getElementById('railSpec');
+  const surfaceSpec = document.getElementById('surfaceSpec');
+  const transcriptSpec = document.getElementById('transcriptSpec');
+  const scaleSpec = document.getElementById('scaleSpec');
+  const windowSpec = document.getElementById('windowSpec');
+  const viewportSpec = document.getElementById('viewportSpec');
+  const deltaTopSpec = document.getElementById('deltaTopSpec');
+  const deltaHeightSpec = document.getElementById('deltaHeightSpec');
+  const appTurnCount = document.getElementById('appTurnCount');
+  const footBands = document.getElementById('footBands');
+  const footTurns2 = document.getElementById('footTurns2');
+  const footEqual = document.getElementById('footEqual');
+  const footTurnCount = document.getElementById('footTurnCount');
+  const footBandCount = document.getElementById('footBandCount');
+  const footToolCount = document.getElementById('footToolCount');
+  const mBands = document.getElementById('mBands');
+  const mTurns = document.getElementById('mTurns');
+  const mRail = document.getElementById('mRail');
+  const mWindow = document.getElementById('mWindow');
+  const mViewport = document.getElementById('mViewport');
+  const mDelta = document.getElementById('mDelta');
+  const mChecked = document.getElementById('mChecked');
+  const mLinked = document.getElementById('mLinked');
+  const mReflow = document.getElementById('mReflow');
+
+  /* ----------------------------------------------------------------------
+     State
+     ---------------------------------------------------------------------- */
+  const state = {
+    proof: false,
+    initialScroll: false,
+    activeKey: null,
+    activeMode: null,
+    hoverTimer: 0,
+    drag: null,
+    lastPointer: null,
+  };
+
+  const geometry = {
+    scale: 0,
+    mapHeight: 0,
+    surfaceHeight: 0,
+    windowHeight: 0,
+    maxWindowTop: 0,
+    windowTop: 0,
+    maxScroll: 0,
+    overlayHeight: 0,
+    maxOverlayTop: 0,
+    windowed: false,
+    content: 0,
+    viewport: 0,
+    scrollTop: 0,
+    scrollPercent: 0,
+    currentTurn: 0,
+    proofTop: 0,
+    proofHeight: 0,
+    proofWidth: 0,
+    proofMismatch: 0,
+    proofOutlines: false,
+  };
+
+  const entries = [];
+  const turns = [];
+  let entryNodes = [];
+  let layoutFrame = 0;
+  let syncFrame = 0;
+  let lastRailBox = null;
+  let lastHoverSnapshot = null;
+
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const round = (n) => Math.round(n * 10) / 10;
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const escapeHtml = (text) => String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  const clean = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+  const cutHead = (text, max) => {
+    const value = clean(text);
+    if (value.length <= max) return value;
+    const slice = value.slice(0, max);
+    const space = slice.lastIndexOf(' ');
+    return (space >= Math.floor(max * 0.6) ? slice.slice(0, space) : slice).replace(/\s+$/, '') + '…';
+  };
+
+  function toolClass(kind) {
+    return TOOL_FILL[kind] ? 'is-' + kind : 'is-file';
+  }
+
+  /* ----------------------------------------------------------------------
+     Render the seeded transcript
+     ---------------------------------------------------------------------- */
+  function renderTranscript() {
+    let html = '';
+    let key = 0;
+    SEED.forEach((turn, turnIndex) => {
+      const toolCount = turn.items.filter((item) => item.kind === 'tool').length;
+      const assistantCount = turn.items.filter((item) => item.kind === 'assistant').length;
+      const messageCount = 1 + assistantCount;
+      const turnNo = turnIndex + 1;
+
+      html += '<section class="turn" data-turn="' + turnNo + '" data-time="' + turn.time + '">';
+      html += '<div class="turn-head">' +
+        '<span class="turn-id">T' + pad2(turnNo) + '</span>' +
+        '<span class="turn-sep">·</span>' +
+        '<span class="turn-time">' + turn.time + '</span>' +
+        '<span class="turn-meta">' + messageCount + ' messages · ' + toolCount + ' tools</span>' +
+        '</div>';
+
+      key += 1;
+      html += '<article class="entry is-user" data-kind="user" data-turn="' + turnNo + '" data-key="b' + key + '">' +
+        '<div class="entry-head"><span class="entry-role">you</span><span>·</span><span class="entry-time">' + turn.time + '</span></div>' +
+        turn.user.map((paragraph) => '<p class="entry-text">' + escapeHtml(paragraph) + '</p>').join('') +
+        '</article>';
+
+      turn.items.forEach((item) => {
+        key += 1;
+        if (item.kind === 'assistant') {
+          html += '<article class="entry is-assistant" data-kind="assistant" data-turn="' + turnNo + '" data-key="b' + key + '">' +
+            '<div class="entry-head"><span class="entry-role">agent</span><span>·</span><span class="entry-time">' + item.time + '</span></div>' +
+            item.text.map((paragraph) => '<p class="entry-text">' + escapeHtml(paragraph) + '</p>').join('') +
+            '</article>';
+          return;
+        }
+        const status = item.status || 'completed';
+        const kind = item.tool || 'file';
+        html += '<div class="entry is-tool ' + toolClass(kind) + ' status-' + status + '" ' +
+          'data-kind="tool" data-turn="' + turnNo + '" data-key="b' + key + '" ' +
+          'data-tool="' + escapeHtml(kind) + '" data-status="' + escapeHtml(status) + '" ' +
+          'style="--tone:' + (TOOL_FILL[kind] || TOOL_FILL.file) + ';--edge:' + (STATUS_EDGE[status] || STATUS_EDGE.completed) + '">' +
+          '<i class="tool-edge" aria-hidden="true"></i>' +
+          '<span class="tool-type">' + (TYPE_WORD[kind] || kind) + '</span>' +
+          '<span class="tool-status">' + (STATUS_WORD[status] || status) + '</span>' +
+          '<code class="tool-cmd">' + escapeHtml(item.command) + '</code>' +
+          '</div>';
+      });
+
+      html += '</section>';
+    });
+
+    html += '<div class="end-note">end of seeded transcript · ' + SEED.length + ' turns</div>';
+    transcriptInner.innerHTML = html;
+    entryNodes = Array.from(transcriptInner.querySelectorAll('.entry'));
+  }
+
+  /* ----------------------------------------------------------------------
+     Measure content-space entries and group them into turns
+     ---------------------------------------------------------------------- */
+  function readEntries() {
+    const scrollerRect = transcript.getBoundingClientRect();
+    const origin = scrollerRect.top - transcript.scrollTop;
+    entries.length = 0;
+
+    entryNodes.forEach((node, index) => {
+      const rect = node.getBoundingClientRect();
+      const kind = node.dataset.kind || 'assistant';
+      const tool = node.dataset.tool || '';
+      const status = node.dataset.status || '';
+      const textNode = node.querySelector('.entry-text');
+      const commandNode = node.querySelector('.tool-cmd');
+      entries.push({
+        index,
+        key: node.dataset.key,
+        turn: Number(node.dataset.turn),
+        kind,
+        tool,
+        status,
+        top: round2(rect.top - origin),
+        height: round2(rect.height),
+        text: textNode ? clean(textNode.textContent) : '',
+        command: commandNode ? clean(commandNode.textContent) : '',
+        mapTop: 0,
+        mapHeight: 0,
+        node,
+      });
+    });
+
+    turns.length = 0;
+    SEED.forEach((seedTurn, index) => {
+      const turnNo = index + 1;
+      const list = entries.filter((entry) => entry.turn === turnNo);
+      const first = list[0];
+      const last = list[list.length - 1];
+      const userEntries = list.filter((entry) => entry.kind === 'user');
+      const assistantEntries = list.filter((entry) => entry.kind === 'assistant');
+      const toolEntries = list.filter((entry) => entry.kind === 'tool');
+      const agentEntries = toolEntries.filter((entry) => entry.tool === 'agent');
+      turns.push({
+        index: turnNo,
+        time: seedTurn.time,
+        entries: list,
+        userEntries,
+        assistantEntries,
+        toolEntries,
+        agentEntries,
+        top: first ? first.top : 0,
+        bottom: last ? last.top + last.height : 0,
+        mapTop: 0,
+        mapHeight: 0,
+        opening: userEntries[0] ? userEntries[0].text : '',
+        reply: assistantEntries.length ? assistantEntries[assistantEntries.length - 1].text : '',
+      });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     Render both maps from the same band strings
+     ---------------------------------------------------------------------- */
+  function bandMarkup(entry) {
+    const classes = ['band'];
+    if (entry.kind === 'user') classes.push('is-user');
+    else if (entry.kind === 'assistant') classes.push('is-assistant');
+    else {
+      classes.push('is-tool', toolClass(entry.tool));
+      if (entry.status) classes.push('status-' + entry.status);
+    }
+    const style = 'top:' + round2(entry.mapTop) + 'px;height:' + round2(entry.mapHeight) + 'px';
+    return '<span class="' + classes.join(' ') + '" data-key="' + escapeHtml(entry.key) + '" ' +
+      'data-turn="' + entry.turn + '" style="' + style + '"></span>';
+  }
+
+  function turnMarkup(turn) {
+    return '<div class="turn-slab' + (turn.index % 2 === 0 ? ' is-alt' : '') + '" ' +
+      'data-turn="' + turn.index + '" style="top:' + round2(turn.mapTop) + 'px;height:' + round2(turn.mapHeight) + 'px"></div>';
+  }
+
+  function spineMarkup(turn) {
+    return '<div class="turn-spine" data-turn="' + turn.index + '" ' +
+      'style="top:' + round2(turn.mapTop) + 'px;height:' + round2(turn.mapHeight) + 'px"></div>';
+  }
+
+  function ruleMarkup(turn) {
+    return '<div class="turn-rule" data-turn="' + turn.index + '" ' +
+      'style="top:' + round2(Math.max(0, turn.mapTop - 1)) + 'px"></div>';
+  }
+
+  function renderMaps() {
+    const bands = entries.map(bandMarkup).join('');
+    const slabs = turns.map(turnMarkup).join('');
+    const spines = turns.map(spineMarkup).join('');
+    const rules = turns.map(ruleMarkup).join('');
+
+    refs.messages.page.style.height = round2(geometry.mapHeight) + 'px';
+    refs.turns.page.style.height = round2(geometry.mapHeight) + 'px';
+    refs.messages.page.innerHTML = bands;
+    refs.turns.page.innerHTML = slabs + bands + spines + rules;
+    refs.messages.page.classList.toggle('is-proof', state.proof);
+    refs.turns.page.classList.toggle('is-proof', state.proof);
+  }
+
+  function renderRuler() {
+    rulerPage.innerHTML = turns.map((turn) =>
+      '<div class="ruler-label" data-turn="' + turn.index + '" style="top:' + round2(turn.mapTop - 4) + 'px"><b>' + pad2(turn.index) + '</b></div>'
+    ).join('');
+  }
+
+  function renderAlt() {
+    const trackHeight = altTrack.clientHeight;
+    if (!trackHeight || !geometry.content) return;
+    const scale = (trackHeight - 12) / geometry.content;
+    altTrack.innerHTML = turns.map((turn) => {
+      const top = turn.top * scale + 6;
+      const height = Math.max(3, (turn.bottom - turn.top) * scale);
+      return '<div class="alt-bar" style="top:' + round2(top) + 'px;height:' + round2(height) + 'px">' +
+        (height >= 14 ? '<span>T' + pad2(turn.index) + '</span>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  /* ----------------------------------------------------------------------
+     Layout
+     ---------------------------------------------------------------------- */
+  function layout() {
+    const surfaceHeight = Math.min(
+      refs.messages.surface.clientHeight,
+      refs.turns.surface.clientHeight,
+    );
+    if (!surfaceHeight || !transcript.clientHeight) return;
+
+    readEntries();
+
+    geometry.surfaceHeight = surfaceHeight;
+    geometry.content = transcript.scrollHeight;
+    geometry.viewport = transcript.clientHeight;
+    geometry.maxScroll = Math.max(0, geometry.content - geometry.viewport);
+
+    const scaled = geometry.content * TARGET_SCALE;
+    geometry.windowed = scaled > surfaceHeight + 0.5;
+    geometry.scale = geometry.content > 0
+      ? (geometry.windowed ? TARGET_SCALE : surfaceHeight / geometry.content)
+      : 0;
+    geometry.mapHeight = geometry.content * geometry.scale;
+    geometry.windowHeight = Math.min(surfaceHeight, geometry.mapHeight);
+    const maxOverlay = Math.max(1, geometry.windowHeight - 2);
+    geometry.overlayHeight = geometry.windowHeight > 0
+      ? Math.round(clamp(
+        geometry.viewport * geometry.scale,
+        Math.min(MIN_BRACKET, maxOverlay),
+        maxOverlay,
+      ))
+      : 0;
+    geometry.maxOverlayTop = Math.max(0, geometry.windowHeight - geometry.overlayHeight);
+    geometry.maxWindowTop = Math.max(0, geometry.mapHeight - geometry.windowHeight);
+
+    entries.forEach((entry) => {
+      entry.mapTop = entry.top * geometry.scale;
+      entry.mapHeight = Math.max(MIN_BAND, entry.height * geometry.scale);
+    });
+    turns.forEach((turn) => {
+      turn.mapTop = turn.top * geometry.scale;
+      turn.mapHeight = Math.max(MIN_BAND, (turn.bottom - turn.top) * geometry.scale);
+    });
+
+    renderMaps();
+    renderRuler();
+    renderAlt();
+
+    if (!state.initialScroll) {
+      state.initialScroll = true;
+      const anchor = turns[2] ? turns[2].top : 0;
+      transcript.scrollTop = clamp(anchor - 16, 0, geometry.maxScroll);
+    }
+
+    syncViewport();
+    measureProof();
+    updateMeta();
+
+    const railBox = refs.messages.track.getBoundingClientRect();
+    lastRailBox = {
+      width: round2(railBox.width),
+      height: round2(refs.messages.track.getBoundingClientRect().height),
+    };
+    geometry.proofOutlines = state.proof;
+  }
+
+  /* ----------------------------------------------------------------------
+     The only scroll path. Both maps and the ruler share one transform.
+     ---------------------------------------------------------------------- */
+  function syncViewport() {
+    if (!geometry.mapHeight) return;
+
+    const scrollTop = clamp(transcript.scrollTop, 0, geometry.maxScroll);
+    const progress = geometry.maxScroll > 0 ? clamp(scrollTop / geometry.maxScroll, 0, 1) : 0;
+    const windowTop = geometry.maxWindowTop * progress;
+    const overlayTop = Math.round(clamp(
+      scrollTop * geometry.scale - windowTop,
+      0,
+      geometry.maxOverlayTop,
+    ));
+
+    geometry.scrollTop = scrollTop;
+    geometry.scrollPercent = Math.round(progress * 100);
+    geometry.windowTop = windowTop;
+
+    const transform = 'translateY(' + round2(-windowTop) + 'px)';
+    refs.messages.page.style.transform = transform;
+    refs.turns.page.style.transform = transform;
+    rulerPage.style.transform = transform;
+
+    [refs.messages.bracket, refs.turns.bracket].forEach((bracket) => {
+      bracket.style.top = overlayTop + 'px';
+      bracket.style.height = geometry.overlayHeight + 'px';
+    });
+
+    [refs.messages.window, refs.turns.window].forEach((stripe) => {
+      if (!geometry.windowed) {
+        stripe.hidden = true;
+        return;
+      }
+      stripe.hidden = false;
+      stripe.style.top = (windowTop / geometry.mapHeight * 100) + '%';
+      stripe.style.height = (geometry.windowHeight / geometry.mapHeight * 100) + '%';
+    });
+
+    const center = scrollTop + geometry.viewport / 2;
+    let current = turns[0] ? turns[0].index : 0;
+    turns.forEach((turn) => {
+      if (center >= turn.top - 0.5) current = turn.index;
+    });
+    geometry.currentTurn = current;
+
+    const currentLabel = turns[current - 1];
+    stageState.textContent = 'turn ' + pad2(current) + ' · ' + geometry.scrollPercent + '% · linked';
+    stageState.classList.add('is-open');
+    const readoutText = 'turn ' + pad2(current) + ' / ' + pad2(turns.length);
+    if (scanReadout.textContent !== readoutText) scanReadout.textContent = readoutText;
+    prevTurnBtn.disabled = current <= 1;
+    nextTurnBtn.disabled = current >= turns.length;
+
+    document.querySelectorAll('.ruler-label').forEach((label) => {
+      label.classList.toggle('is-current', Number(label.dataset.turn) === current);
+    });
+
+    const overlayPercent = geometry.windowHeight > 0
+      ? Math.round((geometry.overlayHeight / geometry.windowHeight) * 100)
+      : 0;
+    const windowPercent = geometry.mapHeight > 0
+      ? Math.round((geometry.windowHeight / geometry.mapHeight) * 100)
+      : 100;
+
+    windowSpec.textContent = Math.round(geometry.windowHeight) + ' / ' +
+      Math.round(geometry.mapHeight) + 'px · ' + windowPercent + '%';
+    viewportSpec.textContent = geometry.overlayHeight + 'px · ' + overlayPercent + '%';
+    mWindow.textContent = Math.round(geometry.windowHeight) + ' / ' + Math.round(geometry.mapHeight) + 'px';
+    mViewport.textContent = geometry.overlayHeight + 'px · ' + overlayPercent + '%';
+    mLinked.textContent = 'linked';
+    if (currentLabel) stageState.setAttribute('data-turn', String(current));
+
+    document.body.dataset.scrollTop = String(round2(scrollTop));
+    document.body.dataset.scrollPercent = String(geometry.scrollPercent);
+    document.body.dataset.windowTop = String(round2(windowTop));
+    document.body.dataset.currentTurn = String(current);
+  }
+
+  /* ----------------------------------------------------------------------
+     Live proof: compare the DOM rects of both band sets.
+     ---------------------------------------------------------------------- */
+  function measureProof() {
+    const messageBands = Array.from(refs.messages.page.querySelectorAll('.band'));
+    const turnBands = Array.from(refs.turns.page.querySelectorAll('.band'));
+    const messageRect = refs.messages.surface.getBoundingClientRect();
+    const turnRect = refs.turns.surface.getBoundingClientRect();
+
+    const byKey = new Map();
+    messageBands.forEach((band) => {
+      const rect = band.getBoundingClientRect();
+      byKey.set(band.dataset.key, {
+        top: rect.top - messageRect.top,
+        height: rect.height,
+        width: rect.width,
+      });
+    });
+
+    let maxTop = 0;
+    let maxHeight = 0;
+    let maxWidth = 0;
+    let mismatch = 0;
+    const seen = new Set();
+
+    turnBands.forEach((band) => {
+      const key = band.dataset.key;
+      const rect = band.getBoundingClientRect();
+      const other = byKey.get(key);
+      seen.add(key);
+      if (!other) {
+        mismatch += 1;
+        return;
+      }
+      maxTop = Math.max(maxTop, Math.abs((rect.top - turnRect.top) - other.top));
+      maxHeight = Math.max(maxHeight, Math.abs(rect.height - other.height));
+      maxWidth = Math.max(maxWidth, Math.abs(rect.width - other.width));
+    });
+    mismatch += messageBands.length - seen.size;
+
+    geometry.proofTop = maxTop;
+    geometry.proofHeight = maxHeight;
+    geometry.proofWidth = maxWidth;
+    geometry.proofMismatch = mismatch;
+
+    deltaTopSpec.textContent = maxTop.toFixed(2) + 'px';
+    deltaHeightSpec.textContent = maxHeight.toFixed(2) + 'px';
+    deltaTopSpec.classList.toggle('is-equal', maxTop < 0.01);
+    deltaHeightSpec.classList.toggle('is-equal', maxHeight < 0.01);
+    mDelta.textContent = maxTop.toFixed(2) + ' / ' + maxHeight.toFixed(2);
+    mChecked.textContent = (messageBands.length - mismatch) + ' / ' + messageBands.length;
+
+    const railA = refs.messages.root.getBoundingClientRect();
+    const railB = refs.turns.root.getBoundingClientRect();
+    const railsEqual = Math.abs(railA.width - railB.width) < 0.01 &&
+      Math.abs(railA.height - railB.height) < 0.01;
+    const surfaceA = refs.messages.surface.getBoundingClientRect();
+    const surfaceB = refs.turns.surface.getBoundingClientRect();
+    const surfacesEqual = Math.abs(surfaceA.width - surfaceB.width) < 0.01 &&
+      Math.abs(surfaceA.height - surfaceB.height) < 0.01;
+
+    document.body.dataset.bandCount = String(messageBands.length);
+    document.body.dataset.turnCount = String(turns.length);
+    document.body.dataset.maxTopDelta = maxTop.toFixed(2);
+    document.body.dataset.maxHeightDelta = maxHeight.toFixed(2);
+    document.body.dataset.maxWidthDelta = maxWidth.toFixed(2);
+    document.body.dataset.bandMismatches = String(mismatch);
+    document.body.dataset.railWidth = String(round2((railA.width + railB.width) / 2));
+    document.body.dataset.railHeight = String(round2((railA.height + railB.height) / 2));
+    document.body.dataset.railIdentical = String(railsEqual);
+    document.body.dataset.surfaceWidth = String(round2((surfaceA.width + surfaceB.width) / 2));
+    document.body.dataset.surfaceHeight = String(round2((surfaceA.height + surfaceB.height) / 2));
+    document.body.dataset.surfaceIdentical = String(surfacesEqual);
+
+    railSpec.textContent = Math.round(railA.width) + ' × ' + Math.round(railA.height) + 'px';
+    surfaceSpec.textContent = Math.round(surfaceA.width) + ' × ' + Math.round(surfaceA.height) + 'px';
+    mRail.textContent = String(Math.round(railA.width));
+  }
+
+  /* ----------------------------------------------------------------------
+     Session metadata
+     ---------------------------------------------------------------------- */
+  function updateMeta() {
+    const toolCount = entries.filter((entry) => entry.kind === 'tool').length;
+    const bandCount = entries.length;
+    const count = turns.length;
+    const label = plural(count, 'turn', 'turns');
+
+    appTurnCount.textContent = label;
+    footBands.textContent = String(bandCount);
+    footTurns2.textContent = String(count);
+    footEqual.textContent = '= ' + bandCount;
+    footTurnCount.textContent = String(count);
+    footBandCount.textContent = String(bandCount);
+    footToolCount.textContent = String(toolCount);
+    mBands.textContent = String(bandCount);
+    mTurns.textContent = String(count);
+    transcriptSpec.textContent = count + ' turns · ' + bandCount + ' bands';
+    scaleSpec.textContent = geometry.scale.toFixed(3) + '× · 1 : ' +
+      (geometry.scale > 0 ? (1 / geometry.scale).toFixed(1) : '—');
+    specState.textContent = 'live · linked';
+    document.body.dataset.toolCount = String(toolCount);
+  }
+
+  /* ----------------------------------------------------------------------
+     Hover card
+     ---------------------------------------------------------------------- */
+  function entryAt(mapY) {
+    let hit = null;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    entries.forEach((entry) => {
+      if (mapY >= entry.mapTop - 0.5 && mapY <= entry.mapTop + entry.mapHeight + 0.5) {
+        hit = entry;
+        return;
+      }
+      const distance = mapY < entry.mapTop
+        ? entry.mapTop - mapY
+        : mapY > entry.mapTop + entry.mapHeight
+          ? mapY - (entry.mapTop + entry.mapHeight)
+          : 0;
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = entry;
+      }
+    });
+    if (hit) return hit;
+    return nearestDistance <= 3.5 ? nearest : null;
+  }
+
+  function entryAtClient(mode, clientY) {
+    const surfaceRect = refs[mode].surface.getBoundingClientRect();
+    if (clientY < surfaceRect.top || clientY > surfaceRect.bottom) return null;
+    const mapY = clientY - surfaceRect.top + geometry.windowTop;
+    return entryAt(mapY);
+  }
+
+  function clearHover() {
+    state.activeKey = null;
+    state.activeMode = null;
+    pop.classList.remove('is-open');
+    pop.setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('.band.is-hot, .turn-slab.is-hot, .turn-rule.is-hot').forEach((node) => {
+      node.classList.remove('is-hot');
+    });
+  }
+
+  function applyHover(entry, mode) {
+    state.activeKey = entry.key;
+    state.activeMode = mode;
+    document.querySelectorAll('.band.is-hot, .turn-slab.is-hot, .turn-rule.is-hot').forEach((node) => {
+      node.classList.remove('is-hot');
+    });
+    [refs.messages, refs.turns].forEach((railRef) => {
+      const band = railRef.page.querySelector('.band[data-key="' + entry.key + '"]');
+      if (band) band.classList.add('is-hot');
+    });
+    const slab = refs.turns.page.querySelector('.turn-slab[data-turn="' + entry.turn + '"]');
+    if (slab) slab.classList.add('is-hot');
+    const rule = refs.turns.page.querySelector('.turn-rule[data-turn="' + entry.turn + '"]');
+    if (rule) rule.classList.add('is-hot');
+  }
+
+  function turnOf(entry) {
+    return turns[entry.turn - 1];
+  }
+
+  function previewFor(entry) {
+    if (entry.kind === 'tool') {
+      return {
+        label: (TYPE_WORD[entry.tool] || 'tool') + ' · ' + (STATUS_WORD[entry.status] || entry.status),
+        text: entry.command || 'no command recorded',
+      };
+    }
+    return {
+      label: entry.kind === 'user' ? 'user prompt' : 'assistant text',
+      text: entry.text || 'no text in this entry',
+    };
+  }
+
+  function buildPop(entry, mode) {
+    const turn = turnOf(entry);
+    const preview = previewFor(entry);
+    const index = entry.index + 1;
+    const total = entries.length;
+    const roleName = entry.kind === 'tool' ? (TYPE_WORD[entry.tool] || 'tool') : entry.kind;
+    const roleClass = entry.kind === 'user' ? 'is-user' : entry.kind === 'assistant' ? 'is-assistant' : 'is-tool';
+    const toolRole = TOOL_FILL[entry.tool] || '#8b9bb0';
+    let head = '';
+    let body = '';
+    let foot = '';
+
+    if (mode === 'messages') {
+      head = '<div class="pop-head">' +
+        '<span class="pop-dot"></span>' +
+        '<span class="pop-role">' + roleName + '</span>' +
+        '<span class="pop-block">block ' + pad2(index) + ' / ' + pad2(total) + '</span>' +
+        '<span class="pop-time">' + turn.time + '</span>' +
+        '</div>';
+      body = '<div class="pop-body">' +
+        '<span class="pop-k">' + escapeHtml(preview.label) + '</span>' +
+        '<p class="pop-line">' + escapeHtml(cutHead(preview.text, 170)) + '</p>' +
+        '</div>';
+      foot = '<div class="pop-foot">' +
+        '<span class="pop-ref">map top ' + round(entry.mapTop) + ' · h ' + round(entry.mapHeight) + '</span>' +
+        '<span class="pop-equal">Δ 0.00px</span>' +
+        '</div>';
+    } else {
+      const userCount = turn.userEntries.length;
+      const assistantCount = turn.assistantEntries.length;
+      const toolCount = turn.toolEntries.length;
+      const agentCount = turn.agentEntries.length;
+      head = '<div class="pop-head">' +
+        '<span class="pop-dot"></span>' +
+        '<span class="pop-role">turn ' + pad2(turn.index) + '</span>' +
+        '<span class="pop-block">block ' + pad2(index) + ' / ' + pad2(total) + '</span>' +
+        '<span class="pop-time">' + turn.time + '</span>' +
+        '</div>';
+      body = '<div class="pop-body">' +
+        '<span class="pop-k">hovered band · ' + escapeHtml(preview.label) + '</span>' +
+        '<p class="pop-line">' + escapeHtml(cutHead(preview.text, 150)) + '</p>' +
+        '<div class="pop-split">' +
+          '<span class="is-user-pill"><i></i>' + userCount + ' user</span>' +
+          '<span class="is-asst-pill"><i></i>' + assistantCount + ' asst</span>' +
+          '<span class="is-tool-pill"><i></i>' + toolCount + ' tool' + (toolCount === 1 ? '' : 's') + '</span>' +
+          (agentCount ? '<span><i style="--split:#d9a441"></i>' + agentCount + ' agent</span>' : '') +
+        '</div>' +
+        '</div>';
+      foot = '<div class="pop-foot">' +
+        '<span class="pop-ref">' + turn.entries.length + ' bands · span ' +
+          round(turn.mapHeight) + 'px</span>' +
+        '<span class="pop-equal">Δ 0.00px</span>' +
+        '</div>';
+    }
+
+    pop.className = 'compare-pop is-open ' + roleClass;
+    pop.dataset.mode = mode;
+    pop.style.setProperty('--tool-role', toolRole);
+    pop.setAttribute('aria-hidden', 'false');
+    pop.innerHTML = head + body + foot;
+    return { mode, entry };
+  }
+
+  function positionPop() {
+    const sessionRect = session.getBoundingClientRect();
+    const bayRect = mapBay.getBoundingClientRect();
+    const cardWidth = pop.offsetWidth;
+    const cardHeight = pop.offsetHeight;
+    const left = clamp(
+      bayRect.left - sessionRect.left - cardWidth - 12,
+      8,
+      Math.max(8, sessionRect.width - cardWidth - 8),
+    );
+    let anchor = sessionRect.height / 2;
+    if (state.activeMode) {
+      const band = refs[state.activeMode].page.querySelector('.band.is-hot');
+      if (band) {
+        const rect = band.getBoundingClientRect();
+        anchor = rect.top + rect.height / 2 - sessionRect.top;
+      }
+    }
+    const top = clamp(
+      anchor - cardHeight / 2,
+      8,
+      Math.max(8, sessionRect.height - cardHeight - 8),
+    );
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+
+  function showFor(entry, mode) {
+    window.clearTimeout(state.hoverTimer);
+    state.hoverTimer = 0;
+    const wasOpen = pop.classList.contains('is-open');
+    if (!wasOpen) beginHoverProof();
+    const wasSame = state.activeKey === entry.key && state.activeMode === mode;
+    applyHover(entry, mode);
+    if (wasSame) {
+      positionPop();
+      return;
+    }
+    pop.style.visibility = 'hidden';
+    buildPop(entry, mode);
+    positionPop();
+    pop.style.visibility = '';
+    stageState.textContent = 'hover · ' + (mode === 'messages' ? 'message' : 'turn') + ' · block ' +
+      pad2(entry.index + 1) + ' / ' + pad2(entries.length);
+    stageState.classList.add('is-open');
+  }
+
+  function scheduleHide() {
+    if (state.drag) return;
+    window.clearTimeout(state.hoverTimer);
+    state.hoverTimer = window.setTimeout(() => {
+      state.hoverTimer = 0;
+      if (!state.drag) {
+        clearHover();
+        stageState.classList.remove('is-open');
+        syncViewport();
+      }
+    }, 70);
+  }
+
+  function updateHover(mode, clientX, clientY) {
+    state.lastPointer = { mode, x: clientX, y: clientY };
+    if (state.drag) {
+      clearHover();
+      return;
+    }
+    const entry = entryAtClient(mode, clientY);
+    if (!entry) {
+      scheduleHide();
+      return;
+    }
+    showFor(entry, mode);
+  }
+
+  /* ----------------------------------------------------------------------
+     Drag, click and wheel. One transcript, one scroll position.
+     ---------------------------------------------------------------------- */
+  function maxScroll() {
+    return Math.max(0, transcript.scrollHeight - transcript.clientHeight);
+  }
+
+  function jumpToEntry(entry) {
+    if (!entry) return;
+    transcript.scrollTop = clamp(entry.top, 0, maxScroll());
+    syncViewport();
+    stageState.textContent = 'block ' + pad2(entry.index + 1) + ' · top';
+    stageState.classList.add('is-open');
+  }
+
+  function bindRail(mode) {
+    const rail = refs[mode];
+    rail.track.addEventListener('pointermove', (event) => {
+      if (state.drag) {
+        if (state.drag.pointerId !== event.pointerId) return;
+        if (Math.abs(event.clientY - state.drag.startY) > 3) state.drag.moved = true;
+        if (!state.drag.moved) return;
+        const delta = ((event.clientY - state.drag.startY) / state.drag.travel) * state.drag.max;
+        transcript.scrollTop = clamp(state.drag.startScroll + delta, 0, state.drag.max);
+        requestSync();
+        stageState.textContent = 'drag · ' + Math.round(clamp(transcript.scrollTop / Math.max(1, state.drag.max), 0, 1) * 100) + '%';
+        stageState.classList.add('is-open');
+        return;
+      }
+      updateHover(mode, event.clientX, event.clientY);
+    });
+
+    rail.track.addEventListener('pointerenter', (event) => {
+      if (!state.drag) updateHover(mode, event.clientX, event.clientY);
+    });
+
+    rail.track.addEventListener('pointerleave', () => {
+      state.lastPointer = null;
+      if (!state.drag) scheduleHide();
+    });
+
+    rail.track.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      window.clearTimeout(state.hoverTimer);
+      state.hoverTimer = 0;
+      clearHover();
+      const surfaceRect = rail.surface.getBoundingClientRect();
+      if (surfaceRect.height <= 0 || geometry.scale <= 0) return;
+      const bracketRect = rail.bracket.getBoundingClientRect();
+      const overBracket = event.clientY >= bracketRect.top && event.clientY <= bracketRect.bottom;
+      const hit = entryAtClient(mode, event.clientY);
+      let startScroll = transcript.scrollTop;
+
+      if (!overBracket && !hit) {
+        const y = clamp(event.clientY - surfaceRect.top, 0, surfaceRect.height);
+        const contentY = (y + geometry.windowTop) / geometry.scale;
+        startScroll = clamp(
+          contentY - transcript.clientHeight / 2,
+          0,
+          maxScroll(),
+        );
+        transcript.scrollTop = startScroll;
+        syncViewport();
+      }
+
+      state.drag = {
+        mode,
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        startScroll,
+        max: maxScroll(),
+        travel: Math.max(1, geometry.windowHeight - geometry.overlayHeight),
+        moved: false,
+        hit,
+      };
+      rail.track.classList.add('is-dragging');
+      rail.track.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    const endDrag = (event) => {
+      if (!state.drag) return;
+      if (event && state.drag.pointerId !== event.pointerId) return;
+      const dragState = state.drag;
+      state.drag = null;
+      rail.track.classList.remove('is-dragging');
+      if (event && rail.track.hasPointerCapture(event.pointerId)) {
+        rail.track.releasePointerCapture(event.pointerId);
+      }
+      if (!dragState.moved && dragState.hit) {
+        jumpToEntry(dragState.hit);
+      } else {
+        syncViewport();
+        stageState.classList.remove('is-open');
+      }
+    };
+
+    rail.track.addEventListener('pointerup', endDrag);
+    rail.track.addEventListener('pointercancel', endDrag);
+    rail.track.addEventListener('lostpointercapture', endDrag);
+
+    rail.track.addEventListener('wheel', (event) => {
+      if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+      event.preventDefault();
+      clearHover();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? transcript.clientHeight : 1;
+      transcript.scrollTop += event.deltaY * unit;
+      requestSync();
+    }, { passive: false });
+  }
+
+  function requestSync() {
+    if (syncFrame) return;
+    syncFrame = requestAnimationFrame(() => {
+      syncFrame = 0;
+      syncViewport();
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     Turn scanning
+     ---------------------------------------------------------------------- */
+  function scrollToTurn(index) {
+    const turn = turns[clamp(index - 1, 0, turns.length - 1)];
+    if (!turn) return;
+    transcript.scrollTop = clamp(turn.top, 0, maxScroll());
+    clearHover();
+    syncViewport();
+    stageState.textContent = 'turn ' + pad2(turn.index) + ' · top';
+    stageState.classList.add('is-open');
+  }
+
+  prevTurnBtn.addEventListener('click', () => {
+    scrollToTurn(Math.max(1, geometry.currentTurn - 1));
+  });
+  nextTurnBtn.addEventListener('click', () => {
+    scrollToTurn(Math.min(turns.length, geometry.currentTurn + 1));
+  });
+
+  /* ----------------------------------------------------------------------
+     Proof outlines
+     ---------------------------------------------------------------------- */
+  proofToggle.addEventListener('click', () => {
+    state.proof = !state.proof;
+    geometry.proofOutlines = state.proof;
+    proofToggle.setAttribute('aria-pressed', String(state.proof));
+    proofToggle.textContent = state.proof ? 'hide outlines' : 'show outlines';
+    refs.messages.page.classList.toggle('is-proof', state.proof);
+    refs.turns.page.classList.toggle('is-proof', state.proof);
+    document.body.dataset.proofOutlines = String(state.proof);
+  });
+
+  /* ----------------------------------------------------------------------
+     Layout lifecycle
+     ---------------------------------------------------------------------- */
+  function scheduleLayout() {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      clearHover();
+      layout();
+    });
+  }
+
+  transcript.addEventListener('scroll', () => {
+    if (pop.classList.contains('is-open')) {
+      clearHover();
+    }
+    requestSync();
+  }, { passive: true });
+
+  window.addEventListener('resize', scheduleLayout);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleLayout).catch(() => {});
+  }
+
+  const resizeObserver = new ResizeObserver(scheduleLayout);
+  resizeObserver.observe(transcript);
+  resizeObserver.observe(transcriptInner);
+  resizeObserver.observe(refs.messages.surface);
+  resizeObserver.observe(refs.turns.surface);
+  resizeObserver.observe(rulerViewport);
+
+  /* Hover reflow check: compare the rail, surface and page boxes before/after. */
+  function snapshotLayout() {
+    const railA = refs.messages.root.getBoundingClientRect();
+    const railB = refs.turns.root.getBoundingClientRect();
+    const surfaceA = refs.messages.surface.getBoundingClientRect();
+    return {
+      railA: [railA.width, railA.height],
+      railB: [railB.width, railB.height],
+      surfaceA: [surfaceA.width, surfaceA.height],
+      appWidth: document.getElementById('app').getBoundingClientRect().width,
+      transcriptWidth: transcript.getBoundingClientRect().width,
+      transcriptHeight: transcript.scrollHeight,
+    };
+  }
+
+  function beginHoverProof() {
+    lastHoverSnapshot = snapshotLayout();
+    requestAnimationFrame(() => {
+      if (!lastHoverSnapshot) return;
+      const after = snapshotLayout();
+      const before = lastHoverSnapshot;
+      const deltas = [
+        Math.abs(after.railA[0] - before.railA[0]),
+        Math.abs(after.railA[1] - before.railA[1]),
+        Math.abs(after.railB[0] - before.railB[0]),
+        Math.abs(after.railB[1] - before.railB[1]),
+        Math.abs(after.surfaceA[0] - before.surfaceA[0]),
+        Math.abs(after.surfaceA[1] - before.surfaceA[1]),
+        Math.abs(after.appWidth - before.appWidth),
+        Math.abs(after.transcriptWidth - before.transcriptWidth),
+        Math.abs(after.transcriptHeight - before.transcriptHeight),
+      ];
+      const delta = Math.max(...deltas);
+      mReflow.textContent = delta.toFixed(2);
+      document.body.dataset.hoverReflow = delta.toFixed(2);
+      lastHoverSnapshot = null;
+    });
+  }
+
+  // The hover snapshot is captured around the first open so it measures the
+  // full reveal. The card is absolute and pointer-events: none, so a zero
+  // result is expected even when the card crosses the transcript.
+
+  /* ----------------------------------------------------------------------
+     Init
+     ---------------------------------------------------------------------- */
+  renderTranscript();
+  bindRail('messages');
+  bindRail('turns');
+  composer.addEventListener('submit', (event) => event.preventDefault());
+  composerInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) event.preventDefault();
+  });
+
+  document.body.dataset.hoverReflow = '0.00';
+  document.body.dataset.proofOutlines = 'false';
+  mReflow.textContent = '0.00';
+
+  requestAnimationFrame(() => {
+    layout();
+    requestAnimationFrame(() => {
+      layout();
+      const railA = refs.messages.root.getBoundingClientRect();
+      const railB = refs.turns.root.getBoundingClientRect();
+      document.body.dataset.railWidth = String(round2((railA.width + railB.width) / 2));
+      document.body.dataset.railHeight = String(round2((railA.height + railB.height) / 2));
+      document.body.dataset.railIdentical = String(
+        Math.abs(railA.width - railB.width) < 0.01 &&
+        Math.abs(railA.height - railB.height) < 0.01,
+      );
+    });
+  });
+})();
+</script>
+</body>
+</html>

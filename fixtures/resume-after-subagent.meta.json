@@ -1,0 +1,33 @@
+{
+  "name": "resume-after-subagent",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": null,
+  "resume": "f0e1d2c3-0000-4000-8000-003000000000",
+  "mode": "default",
+  "extra": [],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--resume",
+    "f0e1d2c3-0000-4000-8000-003000000000"
+  ],
+  "turns": [
+    "What did your subagent find earlier? One sentence, please."
+  ],
+  "startedAt": "2026-03-02T12:00:00.000Z",
+  "durationMs": 6850,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\resume-after-subagent.jsonl",
+    "bytes": 14096,
+    "events": 28
+  }
+}

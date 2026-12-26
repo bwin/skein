@@ -1,0 +1,4129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein - Claude Code skills, surfaced</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* Page chrome ---------------------------------------------------------- */
+  /* STUDY CHROME — light. Only --chrome-* belongs at page level. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --page: var(--chrome-paper);
+    --panel: var(--chrome-paper-soft);
+    --ink: var(--chrome-ink);
+    --ink-2: var(--chrome-ink-soft);
+    --line: var(--chrome-rule);
+    --line-2: var(--chrome-rule-strong);
+    --accent: var(--chrome-accent);
+    --blocked: var(--chrome-amber);
+    --bg: var(--chrome-paper);
+    --bg-raised: var(--chrome-paper-raised);
+    --panel-2: var(--chrome-paper-deep);
+    --line-soft: var(--chrome-rule-soft);
+    --line-strong: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+  }
+
+  * { box-sizing: border-box; scrollbar-color: #c7beae transparent; }
+  html { scrollbar-color: #c7beae transparent; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  button { font: inherit; }
+  a { color: var(--chrome-accent); }
+  code {
+    font-family: var(--mono);
+    font-size: .92em;
+    color: #3a342b;
+    background: #e7e0d3;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+  [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: 34px 34px 48px;
+  }
+
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+
+  h1 {
+    max-width: 22ch;
+    margin: 10px 0 0;
+    font-size: clamp(30px, 3.4vw, 46px);
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+
+  .one-line {
+    max-width: 74ch;
+    margin: 12px 0 0;
+    color: var(--chrome-muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .one-line b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .one-line code { background: #e7e0d3; color: #3a342b; }
+
+  .verdict-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 15px;
+  }
+  .verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+    color: var(--chrome-muted);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .verdict b {
+    color: var(--chrome-ink-soft);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .verdict.is-good { border-color: #b9d3c2; background: #eef5ef; }
+  .verdict.is-good b { color: var(--chrome-done); }
+  .verdict.is-warn { border-color: #d8c39d; background: #f7efdf; }
+  .verdict.is-warn b { color: var(--chrome-amber); }
+
+  .spec {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-done); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 9px 11px 11px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font-family: var(--mono);
+    font-size: 8.5px;
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt { color: var(--chrome-faint); letter-spacing: .06em; text-transform: uppercase; }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: 8px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+  .spec-note code { background: #e7e0d3; color: #3a342b; }
+
+  /* Sticky jump bar ------------------------------------------------------- */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    margin: 0 -2px;
+    overflow-x: auto;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: rgba(244, 241, 234, .96);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+    backdrop-filter: blur(6px);
+  }
+  .jump a {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 11px;
+    border-right: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+    text-decoration: none;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color .12s ease, background .12s ease;
+  }
+  .jump a:last-child { border-right: 0; }
+  .jump a b { color: var(--chrome-muted); font-weight: 500; }
+  .jump a:hover, .jump a:focus-visible { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .jump a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -2px; }
+  .jump a.is-current b { color: var(--chrome-amber); }
+  .jump a.is-current { background: #f2ede3; color: var(--chrome-ink-soft); }
+
+  /* Study sections -------------------------------------------------------- */
+  .study {
+    margin-top: 38px;
+    scroll-margin-top: 56px;
+  }
+  .study-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .study-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .study-num {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 7px;
+    border: 1px solid #d8c39d;
+    background: #f3ead8;
+    color: var(--chrome-amber);
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .study-tag {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .study-heading h2 {
+    margin: 0;
+    font-size: clamp(20px, 2.3vw, 28px);
+    line-height: 1.16;
+    letter-spacing: -.022em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .study-what {
+    max-width: 92ch;
+    margin: 7px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.58;
+  }
+  .study-what b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .study-what code { background: #e7e0d3; color: #3a342b; }
+  .study-source {
+    flex: none;
+    max-width: 340px;
+    text-align: right;
+    font: 8px/1.55 var(--mono);
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+  }
+  .study-source code { background: #e7e0d3; color: #3a342b; }
+
+  .stage {
+    margin-top: 12px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+    min-width: 0;
+  }
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    min-height: 40px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title {
+    font: 8.5px/1.3 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-state {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .06em;
+    color: var(--chrome-accent);
+    white-space: nowrap;
+  }
+  .stage-spacer { flex: 1; min-width: 0; }
+  .stage-note {
+    font: 8px/1.3 var(--mono);
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+  }
+  .seg button {
+    height: 23px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 8px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -1px 0 rgba(42, 98, 143, .5);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -1px; }
+
+  .stage-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin: 8px 1px 0;
+    color: var(--chrome-faint);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .03em;
+  }
+  .stage-foot b { color: var(--chrome-muted); font-weight: 500; }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten. App tokens live only on the mock.
+     ========================================================================== */
+  .app {
+    --app-bg:#080b0f; --app-panel:#0b1016; --app-line:#1d2833;
+    --app-text:#e8eef6; --app-text-2:#c4d1df; --app-muted:#8c9bac;
+    --app-accent:#73b7ff; --app-run:#e5a84b; --app-done:#59c98b;
+    --app-fail:#f07171; --app-async:#b39cff; --app-faint:#627182;
+    --app-panel-2:#101721; --app-line-soft:#141d27; --app-line-strong:#2d3a48;
+    --app-skill:#f08bb4;
+    --bg:var(--app-bg); --bg-raised:#0b0f14; --panel:var(--app-panel); --panel-2:var(--app-panel-2);
+    --line:var(--app-line); --line-2:#293745; --line-soft:var(--app-line-soft); --line-strong:var(--app-line-strong);
+    --text:var(--app-text); --text-2:var(--app-text-2); --ink:var(--app-text); --ink-2:var(--app-text-2);
+    --muted:var(--app-muted); --faint:var(--app-faint); --accent:var(--app-accent); --run:var(--app-run);
+    --done:var(--app-done); --fail:var(--app-fail); --async:var(--app-async);
+    --queued:#8394a8; --page:var(--app-bg);
+    --mm-w: 66px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 640px;
+    min-width: 0;
+    min-height: 0;
+    background: var(--app-bg);
+    color-scheme: dark;
+    color: var(--app-text);
+    font-family: var(--sans);
+    font-size: 13px;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .app ::selection { background: #274763; color: var(--text); }
+  .app * { scrollbar-color: #2b3745 transparent; }
+  .app code { background: #18212b; color: #d4e4f4; }
+  .app ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--app-accent);
+    outline-offset: 1px;
+  }
+
+  /* Header --------------------------------------------------------------- */
+  .app-head {
+    flex: none;
+    position: relative;
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    padding: 10px 15px 9px;
+    border-bottom: 1px solid var(--app-line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 3px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    background: #18140d;
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: h-pulse 1.4s ease-in-out infinite;
+  }
+  .status-pill.is-done { border-color: #24402f; background: #0d1711; color: var(--done); }
+  .status-pill.is-done i { animation: none; box-shadow: none; }
+  @keyframes h-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .app-id {
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    color: #5f7081;
+    white-space: nowrap;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .app-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 550;
+    letter-spacing: -.01em;
+    color: #edf5ff;
+  }
+  .title-derived {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid #2f4a63;
+    background: #0d1a26;
+    color: #9cc8f0;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin-top: 3px;
+    font: 8px/1.4 var(--mono);
+    color: #627182;
+  }
+  .head-dot { color: #394554; }
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .stat { display: flex; flex-direction: column; gap: 2px; min-width: 34px; }
+  .stat-label {
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .stat-value { font: 10px/1.2 var(--mono); color: #d2e1f0; white-space: nowrap; }
+  .stat-value em { font-style: normal; color: #7f90a2; }
+  .stat-ctx { min-width: 82px; }
+  .ctx-readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 9px/1.2 var(--mono);
+    color: #c4d1df;
+    white-space: nowrap;
+  }
+  .ctx-ring {
+    position: relative;
+    flex: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: conic-gradient(var(--app-accent) var(--pct, 12.0%), #22303c 0);
+  }
+  .ctx-ring::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: #0b0f14;
+  }
+  .ctx-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 23px;
+    padding: 0 7px;
+    border: 1px solid #26333f;
+    background: #0b1015;
+    color: #c4d1df;
+    font: 9px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctx-btn:hover { border-color: #3b5269; color: #eaf4ff; }
+  .ctx-btn b { color: var(--app-accent); font-weight: 500; }
+  .ctx-btn[aria-expanded="true"] { border-color: #3b5269; background: #131c25; color: #eaf4ff; }
+  .ctx-wrap { position: relative; display: inline-flex; }
+  .lib-toggle {
+    height: 23px;
+    padding: 0 7px;
+    border: 1px solid #26333f;
+    background: #0b1015;
+    color: #8fa2b5;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lib-toggle:hover { border-color: #3b5269; color: #d2e8fb; }
+  .lib-toggle[aria-pressed="true"] { border-color: #3b5269; background: #131c25; color: #cfe7ff; }
+
+  /* Body / transcript ----------------------------------------------------- */
+  .app-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+  }
+  .scroll {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 0 28px;
+    background: var(--app-bg);
+    outline: none;
+  }
+  .scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115,183,255,.65); }
+  .thread {
+    width: min(880px, 100%);
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  .tx { margin: 0 0 15px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-local .tx-role { color: #8fa2b5; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx-text {
+    margin: 0 0 8px;
+    color: #c4d1df;
+    font-size: 12.5px;
+    line-height: 1.62;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tx-text:last-child { margin-bottom: 0; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 11px; }
+  .tx-user .tx-text { color: #d3dfed; }
+  .tx-agent .tx-text { color: #c4d1df; }
+  .turn-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    margin: 15px 0 20px;
+    padding-top: 7px;
+    border-top: 1px solid #131c25;
+    font: 8px/1.4 var(--mono);
+    color: #5d6f82;
+  }
+  .turn-foot b { color: #93a4b6; font-weight: 400; }
+  .turn-foot .sep { color: #2c3a47; }
+
+  /* Tool group / generic rows --------------------------------------------- */
+  .tool-group {
+    min-width: 0;
+    border: 1px solid var(--app-line);
+    background: #0a0f14;
+  }
+  .tool-group-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 28px;
+    padding: 5px 8px;
+    border: 0;
+    background: #0b1117;
+    color: #8fa2b5;
+    font: 8.5px/1.3 var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tool-group-head:hover { background: #101923; }
+  .group-count { flex: none; color: #dbe7f3; text-transform: uppercase; letter-spacing: .04em; }
+  .group-kind { flex: none; color: #5f7081; text-transform: uppercase; letter-spacing: .1em; font-size: 7.5px; }
+  .group-mix {
+    flex: none;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+    font-size: 8px;
+  }
+  .group-spacer { flex: 1; min-width: 6px; }
+  .group-badge {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #2a3946;
+    background: #0c141b;
+    color: #8fa2b5;
+    font-size: 7px;
+    letter-spacing: .04em;
+  }
+  .tool-group-body { padding: 0 6px 6px; border-top: 1px solid #16212b; }
+
+  .gtool { margin: 4px 0; border: 1px solid #1d2833; background: #0b1117; }
+  .gtool:first-child { margin-top: 5px; }
+  .gtool-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: #aebdcc;
+    font: 9px/1.35 var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .gtool-head:hover { background: #111a23; }
+  .gtool-kind {
+    flex: none;
+    color: #5f7081;
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .gtool-name { flex: none; color: #7fd6c2; font-weight: 600; }
+  .gtool-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .gtool-status {
+    flex: none;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .gtool-result { border-top: 1px solid #16212b; padding: 6px 8px 7px; background: #080d12; }
+  .result-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    color: #5f7081;
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .result-kicker span { color: #394554; letter-spacing: 0; }
+  .result-line {
+    font: 9.5px/1.55 var(--mono);
+    color: #c4d1df;
+    overflow-wrap: anywhere;
+  }
+  .result-note {
+    margin-top: 4px;
+    color: #5d6f82;
+    font: 7.5px/1.5 var(--mono);
+    letter-spacing: .02em;
+  }
+
+  .chev {
+    flex: none;
+    position: relative;
+    width: 9px;
+    height: 9px;
+    margin-left: 1px;
+    opacity: .7;
+  }
+  .chev::before,
+  .chev::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    width: 5px;
+    height: 1px;
+    background: #8394a8;
+  }
+  .chev::before { left: 0; transform: rotate(42deg); }
+  .chev::after { right: 0; transform: rotate(-42deg); }
+  [aria-expanded="true"] > .chev::before { transform: rotate(-42deg); }
+  [aria-expanded="true"] > .chev::after { transform: rotate(42deg); }
+
+  /* Skill card ------------------------------------------------------------ */
+  .skill-card {
+    margin: 5px 0;
+    border: 1px solid #24405a;
+    border-left: 2px solid var(--app-accent);
+    background: linear-gradient(180deg, #0b1520, #0a1118);
+  }
+  .skill-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 43px;
+    padding: 6px 9px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .skill-head:hover { background: rgba(115, 183, 255, .05); }
+  .skill-kicker {
+    flex: none;
+    color: #8fdcff;
+    font-size: 7.5px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+  .skill-kicker::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 5px;
+    border: 1px solid #73b7ff;
+    transform: rotate(45deg);
+    vertical-align: 1px;
+  }
+  .skill-name { flex: none; min-width: 0; font-size: 11px; color: #eaf4ff; white-space: nowrap; }
+  .skill-ns { color: #7f90a2; font-weight: 400; }
+  .skill-source {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid #2a3946;
+    background: #0c141b;
+    color: #8fa2b5;
+    font-size: 7px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .skill-args {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #627182;
+    font-size: 8.5px;
+  }
+  .skill-loaded {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .skill-loaded::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .skill-result { border-top: 1px solid #182836; padding: 7px 9px 8px; background: #080d12; }
+
+  /* Unified skill entry --------------------------------------------------- */
+  .skill-entry {
+    margin: 5px 0;
+    border: 1px solid #1d2833;
+    background: #0b1117;
+  }
+  .skill-entry-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: #aebdcc;
+    font: 9px/1.35 var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .skill-entry-head:hover { background: #111a23; }
+  .skill-entry-result {
+    border-top: 1px solid #16212b;
+    padding: 6px 8px 7px;
+    background: #080d12;
+  }
+  .app[data-surface="after"] .skill-entry--card {
+    border: 1px solid #24405a;
+    border-left: 2px solid var(--app-accent);
+    background: linear-gradient(180deg, #0b1520, #0a1118);
+  }
+  .app[data-surface="after"] .skill-entry--card .skill-entry-head {
+    min-height: 43px;
+    padding: 6px 9px;
+    gap: 7px;
+  }
+  .app[data-surface="after"] .skill-entry--card .skill-entry-head:hover { background: rgba(115, 183, 255, .05); }
+  .app[data-surface="after"] .skill-entry--card .skill-entry-result {
+    border-top-color: #182836;
+    padding: 7px 9px 8px;
+  }
+  .app[data-surface="after"] .skill-entry--compact {
+    border: 1px solid #1d2833;
+    border-left: 2px solid var(--app-accent);
+    background: #0b1117;
+  }
+  .app[data-surface="after"] .skill-entry--compact .skill-entry-head {
+    min-height: 24px;
+    padding: 3px 8px;
+    gap: 7px;
+    font-size: 8.5px;
+  }
+  .app[data-surface="after"] .skill-entry--compact .skill-entry-head:hover { background: #111a23; }
+
+  /* Compact skill row ----------------------------------------------------- */
+  .skill-row {
+    margin: 4px 0;
+    border: 1px solid #1d2833;
+    border-left: 2px solid var(--app-accent);
+    background: #0b1117;
+  }
+  .skill-row-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 24px;
+    padding: 3px 8px;
+    border: 0;
+    background: transparent;
+    color: #b9c7d5;
+    font: 8.5px/1.3 var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .skill-row-head:hover { background: #111a23; }
+  .skill-row-kicker {
+    flex: none;
+    color: #5f7081;
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .skill-row-name { flex: none; color: #dbe7f3; }
+  .skill-row-args {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #627182;
+    font-size: 8px;
+  }
+  .skill-row-loaded {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--done);
+    font-size: 7px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .skill-row-loaded::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .skill-row-result { border-top: 1px solid #16212b; padding: 5px 8px 6px; background: #080d12; }
+
+  /* Slash command --------------------------------------------------------- */
+  .slash-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 6px;
+    max-width: 100%;
+    padding: 3px 6px;
+    border: 1px solid #2f4a63;
+    background: #0d1a26;
+    font-family: var(--mono);
+    vertical-align: middle;
+  }
+  .slash-glyph { color: #8fdcff; font-size: 11px; }
+  .slash-name {
+    min-width: 0;
+    color: #eaf4ff;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .slash-badge {
+    padding: 0 4px;
+    border: 1px solid #35506a;
+    color: #9cc8f0;
+    font-size: 7px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .slash-source {
+    color: #7f90a2;
+    font-size: 7.5px;
+    letter-spacing: .03em;
+  }
+  .slash-args {
+    margin-top: 5px;
+    color: #aebdcc;
+    font: 9px/1.55 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .slash-note {
+    margin-top: 4px;
+    color: #5f7081;
+    font: 7.5px/1.5 var(--mono);
+    letter-spacing: .02em;
+  }
+  .raw-command {
+    color: #c4d1df;
+    font: 10px/1.65 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Context popover ------------------------------------------------------- */
+  .ctx-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    width: 342px;
+    max-width: calc(100vw - 52px);
+    max-height: min(430px, calc(100vh - 140px));
+    overflow-y: auto;
+    border: 1px solid #2b3745;
+    background: #0a0f14;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .58);
+    font-family: var(--mono);
+  }
+  .ctx-pop-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    border-bottom: 1px solid #1b2732;
+    color: #8fa2b5;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ctx-pop-head b { color: var(--done); font-weight: 400; letter-spacing: .04em; }
+  .ctx-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid #26333f;
+    background: transparent;
+    color: #7f90a2;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .ctx-close:hover { border-color: #3b5269; color: #eaf4ff; }
+  .ctx-pop-body { padding: 8px 9px 9px; }
+  .ctx-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #9cc8f0;
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .ctx-status i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--done);
+  }
+  .ctx-status span { margin-left: auto; color: #526373; letter-spacing: .1em; }
+  .ctx-used {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: 4px;
+    color: #eaf4ff;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .ctx-used small { color: #7f90a2; font-size: 9px; }
+  .ctx-used b { color: var(--app-accent); font-size: 9px; font-weight: 400; }
+  .ctx-caption { margin-top: 3px; color: #5f7081; font-size: 7.5px; line-height: 1.4; }
+  .ctx-rows { margin-top: 7px; border-top: 1px solid #16212b; }
+  .ctx-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #101923;
+    font-size: 8px;
+  }
+  .ctx-row:last-child { border-bottom: 0; }
+  .ctx-row span {
+    flex: 0 0 62px;
+    color: #5f7081;
+    font-size: 7px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .ctx-row b {
+    min-width: 0;
+    color: #c4d1df;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .ctx-empty {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px dashed #1f2b37;
+    color: #5f7081;
+    font-size: 7.5px;
+    line-height: 1.5;
+  }
+  .ctx-skills {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    margin-top: 6px;
+    padding: 5px 0;
+    border: 0;
+    border-top: 1px solid #1b2732;
+    background: transparent;
+    color: #c4d1df;
+    font: 9px/1.2 var(--mono);
+    text-align: left;
+    cursor: pointer;
+  }
+  .ctx-skills:hover { color: #eaf4ff; }
+  .ctx-skills-label { flex: none; color: #eaf4ff; }
+  .ctx-skills-total { margin-left: auto; color: #eaf4ff; }
+  .ctx-skills-share { color: var(--app-run); font-size: 8px; }
+  .ctx-skills-note { color: #5f7081; font-size: 7px; letter-spacing: .03em; }
+  .ctx-skills-detail { padding: 6px 0 4px; border-top: 1px solid #101923; }
+  .ctx-detail-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 3px;
+    color: #5f7081;
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .ctx-skill-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+    color: #aebdcc;
+    font-size: 8px;
+  }
+  .ctx-skill-row span:first-child {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ctx-skill-row span:last-child { color: #d2e1f0; }
+  .ctx-detail-note {
+    margin-top: 4px;
+    color: #5f7081;
+    font-size: 7px;
+    line-height: 1.45;
+  }
+  .ctx-source-totals {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid #101923;
+    color: #5f7081;
+    font-size: 7px;
+    line-height: 1.45;
+  }
+  .ctx-note {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #1f2b37;
+    color: #5f7081;
+    font-size: 7px;
+    line-height: 1.5;
+  }
+
+  /* Minimap --------------------------------------------------------------- */
+  .mm-zone {
+    position: relative;
+    flex: 0 0 var(--mm-w);
+    display: flex;
+    min-height: 0;
+    padding: 8px 7px 8px 2px;
+  }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-band {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    min-height: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: #8b9bb0;
+    opacity: .88;
+    cursor: pointer;
+  }
+  .mm-band:hover { opacity: 1; }
+  .mm-band:focus-visible { outline: 1px solid #dcecff; outline-offset: 1px; }
+  .mm-band.is-user { left: auto; right: 4px; width: 72%; background: rgba(115, 183, 255, .34); }
+  .mm-band.is-assistant { background: rgba(229, 168, 75, .34); }
+  .mm-band.is-tool { left: 9px; right: 9px; background: rgba(89, 201, 139, .55); }
+  .mm-band.is-skill { left: 7px; right: 7px; background: rgba(240, 139, 180, .9); box-shadow: 0 0 0 1px rgba(240, 139, 180, .18); }
+  .mm-band.is-agent { left: 8px; right: 16px; background: rgba(179, 156, 255, .55); }
+  .app[data-tone="other"] .mm-band.is-skill { background: #7b8b9e; box-shadow: none; }
+  .mm-window {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    min-height: 12px;
+    border: 1px solid rgba(115, 183, 255, .58);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .06);
+    pointer-events: none;
+  }
+  .mm-label {
+    position: absolute;
+    right: calc(100% + 5px);
+    z-index: 30;
+    width: 154px;
+    padding: 5px 7px;
+    border: 1px solid #2b3a48;
+    background: #0a0f14;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .1s ease;
+    font-family: var(--mono);
+  }
+  .mm-label.is-visible { opacity: 1; }
+  .mm-label-type {
+    display: block;
+    color: #8fa2b5;
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .mm-label[data-kind="skill"] .mm-label-type { color: var(--app-skill); }
+  .mm-label[data-kind="user"] .mm-label-type { color: #7fbcf0; }
+  .mm-label[data-kind="assistant"] .mm-label-type { color: #c99a52; }
+  .mm-label-name {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #eaf4ff;
+    font-size: 9px;
+  }
+  .mm-label-sub {
+    display: block;
+    margin-top: 1px;
+    color: #627182;
+    font-size: 7px;
+    line-height: 1.4;
+  }
+
+  /* Composer -------------------------------------------------------------- */
+  .composer {
+    position: relative;
+    z-index: 15;
+    flex: none;
+    padding: 8px 14px 9px;
+    border-top: 1px solid var(--app-line-strong);
+    background: #0b0f14;
+  }
+  .composer-inner { position: relative; width: min(880px, 100%); margin: 0 auto; }
+  .composer-box {
+    padding: 7px 9px 6px;
+    border: 1px solid #2b3745;
+    background: #090d12;
+  }
+  .composer-box:focus-within { border-color: #3b5269; }
+  .composer-input {
+    display: block;
+    width: 100%;
+    min-height: 22px;
+    max-height: 72px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    resize: none;
+    overflow-y: auto;
+    background: transparent;
+    color: #dce8f4;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .composer-input::placeholder { color: #526373; }
+  .composer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 6px;
+    margin-top: 5px;
+  }
+  .model-chip,
+  .effort-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #a9cce9;
+    font: 7.5px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .model-chip { appearance: none; }
+  .model-chip:disabled { opacity: .66; cursor: default; }
+  .effort-chip { color: #8fa2b5; }
+  .effort-chip b { color: #cfe7ff; font-weight: 400; }
+  .effort-bars { display: inline-flex; gap: 1px; align-items: flex-end; }
+  .effort-bars i { width: 2px; background: #73b7ff; opacity: .8; }
+  .effort-bars i:nth-child(1) { height: 3px; }
+  .effort-bars i:nth-child(2) { height: 4px; }
+  .effort-bars i:nth-child(3) { height: 5px; }
+  .effort-bars i:nth-child(4) { height: 6px; }
+  .effort-bars i:nth-child(5) { height: 7px; opacity: .28; }
+  .effort-bars i:nth-child(6) { height: 8px; opacity: .28; }
+  .composer-spacer { flex: 1; min-width: 6px; }
+  .composer-hint {
+    color: #526373;
+    font: 7.5px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+  .composer-status { color: #5f7081; font: 7.5px/1.4 var(--mono); }
+  .composer-status.is-live { color: #9cc8f0; }
+  .btn-mini {
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid #26333f;
+    background: #0b1117;
+    color: #8fa2b5;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-mini:hover:not(:disabled) { border-color: #3b5269; color: #d2e8fb; }
+  .btn-mini:disabled { opacity: .42; cursor: default; }
+  .btn-send {
+    border-color: #315b8c;
+    background: #12304c;
+    color: #cfe7ff;
+  }
+  .btn-send:disabled { border-color: #26333f; background: #0b1117; color: #6b7c8d; }
+
+  /* Footer ---------------------------------------------------------------- */
+  .app-foot {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 28px;
+    padding: 3px 14px;
+    border-top: 1px solid var(--app-line);
+    background: #070a0d;
+    color: #627182;
+    font: 8px/1.35 var(--mono);
+    white-space: normal;
+  }
+  .foot-session { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .legend-item b { color: #93a4b6; font-weight: 400; }
+  .sw { width: 6px; height: 6px; border-radius: 1px; display: inline-block; }
+  .sw-user { background: #73b7ff; }
+  .sw-assistant { background: #e5a84b; }
+  .sw-tool { background: #59c98b; }
+  .sw-agent { background: #b39cff; }
+  .sw-skill { background: #f08bb4; }
+  .app[data-tone="other"] .legend-skill .sw-skill { background: #7b8b9e; }
+  .legend-alt { display: none; color: #5f7081; }
+  .app[data-tone="other"] .legend-skill .legend-alt { display: inline; }
+
+  /* Surface toggles ------------------------------------------------------- */
+  .app[data-surface="today"] .only-after { display: none; }
+  .app[data-surface="after"] .only-today { display: none; }
+  .app[data-session="model"] .only-slash { display: none; }
+  .app[data-session="slash"] .only-model { display: none; }
+
+  /* Panel widths ---------------------------------------------------------- */
+  .panel-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid #26333f;
+    background: transparent;
+    color: #7f90a2;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .panel-close:hover { border-color: #3b5269; color: #eaf4ff; }
+
+  @media (max-width: 1100px) {
+    .page { padding: 26px 22px 40px; }
+    .study-head { grid-template-columns: 1fr; gap: 20px; }
+    .spec { max-width: 540px; }
+    .app { height: 630px; --mm-w: 58px; }
+    .stage-note { display: none; }
+    .study-source { max-width: 280px; }
+  }
+
+  @media (max-width: 800px) {
+    .page { padding: 20px 14px 32px; }
+    h1 { font-size: 30px; max-width: 26ch; }
+    .study { margin-top: 30px; }
+    .study-heading { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .study-source { max-width: none; text-align: left; }
+    .stage-head, .stage-bar { gap: 6px 8px; }
+    .stage-spacer { display: none; }
+    .app { height: 650px; --mm-w: 54px; }
+    .app-head { flex-wrap: wrap; gap: 7px 12px; padding: 9px 12px 8px; }
+    .head-stats { width: 100%; justify-content: space-between; gap: 6px; }
+    .stat { min-width: 0; }
+    .head-title { max-width: 100%; }
+    .thread { padding: 0 14px; }
+    .mm-zone { padding-right: 5px; }
+    .mm-label { width: 132px; }
+    .composer { padding: 7px 11px 8px; }
+    .app-foot { padding: 3px 11px; }
+    .app-foot .foot-session { max-width: 46vw; }
+  }
+
+  @media (max-width: 560px) {
+    .page { padding: 16px 10px 28px; }
+    h1 { font-size: 27px; }
+    .one-line { font-size: 12px; }
+    .study-heading h2 { font-size: 21px; }
+    .study-what { font-size: 11.5px; }
+    .jump { flex-wrap: wrap; overflow-x: visible; }
+    .jump a {
+      flex: 0 0 auto;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0 8px;
+      font-size: 7.5px;
+    }
+    .study, .rec { scroll-margin-top: 84px; }
+    .app { height: 674px; --mm-w: 46px; }
+    .app-head { padding: 8px 10px 7px; }
+    .app-title { font-size: 13.5px; }
+    .title-derived { font-size: 6.5px; }
+    .head-sub { font-size: 7.5px; }
+    .head-stats { gap: 4px; }
+    .stat-label { font-size: 6.5px; }
+    .stat-value { font-size: 9px; }
+    .stat-ctx { min-width: 70px; }
+    .ctx-readout { font-size: 8px; }
+    .thread { padding: 0 11px; }
+    .tx-text { font-size: 12px; }
+    .skill-head,
+    .app[data-surface="after"] .skill-entry--card .skill-entry-head {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    .skill-head .skill-name,
+    .app[data-surface="after"] .skill-entry--card .skill-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .skill-head .skill-loaded,
+    .app[data-surface="after"] .skill-entry--card .skill-loaded {
+      order: 3;
+      margin-left: auto;
+    }
+    .skill-head .skill-source,
+    .app[data-surface="after"] .skill-entry--card .skill-source { order: 4; }
+    .skill-head > .chev,
+    .app[data-surface="after"] .skill-entry--card .skill-entry-head > .chev { order: 5; }
+    .skill-head .skill-args,
+    .app[data-surface="after"] .skill-entry--card .skill-args {
+      order: 6;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .skill-args.is-empty { display: none; }
+    .mm-zone { padding: 6px 4px 6px 1px; }
+    .mm-label { width: 116px; }
+    .composer { padding: 6px 8px 7px; }
+    .composer-hint { display: none; }
+    .model-chip, .effort-chip { font-size: 7px; }
+    .app-foot { font-size: 7px; gap: 3px 6px; padding: 3px 8px; }
+    .app-foot .foot-session { max-width: 42vw; }
+    .foot-legend { gap: 3px 7px; }
+    .ctx-pop { max-width: calc(100vw - 38px); }
+    .stage-bar { padding: 6px 8px; }
+    .stage-title { font-size: 8px; }
+    .stage-state { font-size: 7.5px; }
+    .seg button { height: 22px; padding: 0 7px; font-size: 7.5px; }
+  }
+
+  /* Picker ---------------------------------------------------------------- */
+  .picker-trigger { border-color: #315b8c; background: #0d1a26; color: #cfe7ff; }
+  .picker-trigger[aria-expanded="true"] { border-color: #4d7397; background: #14283a; }
+  .picker {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    z-index: 32;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 345px;
+    border: 1px solid #2f4052;
+    background: #0a0f14;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .62);
+    font-family: var(--mono);
+  }
+  .picker-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border-bottom: 1px solid #1b2732;
+    color: #8fa2b5;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .picker-head b { color: #cfe7ff; font-weight: 500; }
+  .picker-tag {
+    padding: 0 4px;
+    border: 1px solid #35506a;
+    color: #9cc8f0;
+    font-size: 7px;
+    letter-spacing: .06em;
+  }
+  .picker-head-note {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #526373;
+    font-size: 7px;
+    letter-spacing: .02em;
+    text-transform: none;
+  }
+  .picker-search {
+    display: flex;
+    gap: 6px;
+    padding: 7px 9px 6px;
+    border-bottom: 1px solid #141d27;
+  }
+  .picker-search input {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    padding: 0 7px;
+    border: 1px solid #22303c;
+    background: #070b0f;
+    color: #e8eef6;
+    font: 10px/1 var(--mono);
+    outline: none;
+  }
+  .picker-search input::placeholder { color: #526373; }
+  .picker-search input:focus { border-color: #3b5d7d; }
+  .picker-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 9px 7px;
+    border-bottom: 1px solid #141d27;
+  }
+  .picker-filter {
+    height: 19px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #7f90a2;
+    font: 7px/1 var(--mono);
+    letter-spacing: .03em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .picker-filter:hover { border-color: #3b5269; color: #d2e8fb; }
+  .picker-filter[aria-pressed="true"] { border-color: #35506a; background: #142231; color: #cfe7ff; }
+  .picker-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 3px 4px 4px;
+  }
+  .picker-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 6px 7px;
+    border: 0;
+    border-bottom: 1px solid #101923;
+    background: transparent;
+    color: #c4d1df;
+    text-align: left;
+    cursor: pointer;
+  }
+  .picker-item:last-child { border-bottom: 0; }
+  .picker-item:hover, .picker-item:focus-visible { background: #101923; }
+  .picker-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .picker-name { min-width: 0; color: #eaf4ff; font-size: 10px; }
+  .picker-name .ns { color: #7f90a2; }
+  .picker-source {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #2a3946;
+    color: #8fa2b5;
+    font-size: 6.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .picker-source.is-builtin { border-color: #2c4b62; color: #9cc8f0; }
+  .picker-source.is-plugin { border-color: #3e3560; color: #c7b8ff; }
+  .picker-source.is-sync { border-color: #2d4a3b; color: #8fd7b4; }
+  .picker-insert {
+    margin-left: auto;
+    color: #5f7081;
+    font-size: 6.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .picker-item:hover .picker-insert, .picker-item:focus-visible .picker-insert { color: #9cc8f0; }
+  .picker-desc {
+    color: #8fa2b5;
+    font: 10px/1.45 var(--sans);
+    overflow-wrap: anywhere;
+  }
+  .picker-catalog {
+    margin-right: 4px;
+    color: #526373;
+    font: 6.5px/1.4 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .picker-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    color: #5f7081;
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  .picker-meta b { color: #8fa2b5; font-weight: 400; }
+  .picker-empty { padding: 16px 9px; color: #627182; font: 9px/1.5 var(--mono); }
+  .picker-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 5px 9px;
+    border-top: 1px solid #1b2732;
+    color: #5f7081;
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  .picker-foot b { color: #9cc8f0; font-weight: 400; }
+  .picker-foot .spacer { flex: 1; }
+
+  /* Library --------------------------------------------------------------- */
+  .library-rail {
+    flex: 0 0 342px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--app-line-strong);
+    background: #0a0f14;
+  }
+  .library-rail[hidden] { display: none; }
+  .library-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 9px;
+    border-bottom: 1px solid #1b2732;
+    color: #8fa2b5;
+    font: 7.5px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .library-head b { color: #cfe7ff; font-weight: 500; letter-spacing: .04em; }
+  .library-head .panel-close { margin-left: auto; }
+  .library-search { padding: 7px 9px 5px; border-bottom: 1px solid #141d27; }
+  .library-search input {
+    width: 100%;
+    height: 25px;
+    padding: 0 7px;
+    border: 1px solid #22303c;
+    background: #070b0f;
+    color: #e8eef6;
+    font: 9.5px/1 var(--mono);
+    outline: none;
+  }
+  .library-search input::placeholder { color: #526373; }
+  .library-search input:focus { border-color: #3b5d7d; }
+  .library-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 5px 9px 7px;
+    border-bottom: 1px solid #141d27;
+  }
+  .library-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 5px;
+  }
+  .library-list:focus-visible { outline: 1px solid var(--app-accent); outline-offset: -1px; }
+  .lib-item {
+    margin: 0 0 4px;
+    padding: 6px 7px;
+    border: 1px solid #16212b;
+    background: #0b1117;
+  }
+  .lib-item:last-child { margin-bottom: 0; }
+  .lib-item-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .lib-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #eaf4ff;
+    font: 9.5px/1.3 var(--mono);
+  }
+  .lib-source {
+    flex: none;
+    padding: 0 4px;
+    border: 1px solid #2a3946;
+    color: #8fa2b5;
+    font: 6.5px/1.5 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .lib-source.is-builtin { border-color: #2c4b62; color: #9cc8f0; }
+  .lib-source.is-plugin { border-color: #3e3560; color: #c7b8ff; }
+  .lib-source.is-sync { border-color: #2d4a3b; color: #8fd7b4; }
+  .lib-tokens {
+    margin-left: auto;
+    flex: none;
+    color: #d2e1f0;
+    font: 8px/1.2 var(--mono);
+    white-space: nowrap;
+  }
+  .lib-tokens span { color: #5f7081; font-size: 6.5px; letter-spacing: .03em; }
+  .lib-meta {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    color: #5f7081;
+    font: 7px/1.4 var(--mono);
+  }
+  .lib-meta b { color: #8fa2b5; font-weight: 400; }
+  .lib-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .lib-action {
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    background: #0b1117;
+    color: #8fa2b5;
+    font: 6.5px/1 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .lib-action:disabled { opacity: .42; cursor: default; }
+  .lib-cost { color: #526373; font: 6.5px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  .library-empty { padding: 14px 8px; color: #627182; font: 8.5px/1.5 var(--mono); }
+  .library-foot {
+    flex: none;
+    padding: 6px 9px;
+    border-top: 1px solid #1b2732;
+    color: #5f7081;
+    font: 6.8px/1.45 var(--mono);
+  }
+  .library-foot b { color: #8fa2b5; font-weight: 400; }
+
+  /* Fallback specimen ----------------------------------------------------- */
+  .fallback {
+    margin-top: 10px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+  }
+  .fallback-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 9px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .fallback-head b { color: var(--chrome-accent); font-weight: 500; }
+  .fallback-head .fallback-note { margin-left: auto; letter-spacing: .02em; text-transform: none; }
+  .fallback-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--chrome-rule);
+  }
+  .fallback-col {
+    --app-accent:#73b7ff; --app-line:#1d2833; --app-muted:#8c9bac; --app-faint:#627182;
+    --app-text:#e8eef6; --app-text-2:#c4d1df; --app-done:#59c98b; --app-run:#e5a84b;
+    --app-skill:#f08bb4; --app-async:#b39cff;
+    min-width: 0;
+    padding: 9px 10px 10px;
+    background: #0a0f14;
+    color: #c4d1df;
+    color-scheme: dark;
+    font-family: var(--mono);
+  }
+  .fallback-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #5f7081;
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .fallback-col .raw-command { font-size: 9px; color: #aebdcc; }
+  .fallback-col .slash-chip { max-width: 100%; }
+
+  /* Recommendation -------------------------------------------------------- */
+  .rec { scroll-margin-top: 56px; }
+  .rec-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 14px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border: 1px solid #cbb98f;
+    background: linear-gradient(180deg, #f8f2e4, #f3ead8);
+  }
+  .rec-banner .rec-kicker {
+    color: var(--chrome-amber);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .rec-banner strong {
+    color: var(--chrome-ink);
+    font-size: 16px;
+    font-weight: 550;
+    letter-spacing: -.01em;
+  }
+  .rec-banner p {
+    flex: 1 1 340px;
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  .rec-banner p b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-list {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    background: var(--line);
+    display: grid;
+    gap: 1px;
+  }
+  .rec-row {
+    display: grid;
+    grid-template-columns: 46px minmax(150px, .8fr) minmax(0, 1.7fr) 74px;
+    gap: 12px;
+    align-items: baseline;
+    padding: 10px 12px;
+    background: var(--chrome-paper-soft);
+  }
+  .rec-num {
+    color: var(--chrome-amber);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .1em;
+  }
+  .rec-name { color: var(--chrome-ink); font-size: 12px; font-weight: 550; }
+  .rec-name span {
+    display: inline-block;
+    margin-left: 5px;
+    color: var(--chrome-faint);
+    font: 6.8px/1.4 var(--mono);
+    font-weight: 400;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .rec-why { margin: 0; color: var(--chrome-muted); font-size: 10.5px; line-height: 1.5; }
+  .rec-why b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-score {
+    justify-self: end;
+    padding: 0 5px;
+    border: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+    color: var(--chrome-faint);
+    font: 6.8px/1.8 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .rec-score.is-now { border-color: #b9d3c2; background: #eef5ef; color: var(--chrome-done); }
+  .rec-score.is-next { border-color: #d8c39d; background: #f7efdf; color: var(--chrome-amber); }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+  .rec-card { min-width: 0; padding: 13px 14px; background: var(--chrome-paper-soft); }
+  .rec-card h3 {
+    margin: 0 0 4px;
+    color: var(--chrome-ink);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .rec-card p { margin: 0; color: var(--chrome-muted); font-size: 10.5px; line-height: 1.55; }
+  .rec-card p + p { margin-top: 6px; }
+  .rec-card b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-card code { background: #e7e0d3; color: #3a342b; }
+  .rec-card .rec-tag {
+    display: inline-block;
+    margin-bottom: 7px;
+    color: var(--chrome-amber);
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .rec-card.is-stop { background: #f6f0e7; }
+  .rec-card.is-stop .rec-tag { color: var(--chrome-fail); }
+  .rec-tail {
+    margin: 12px 0 0;
+    color: var(--chrome-faint);
+    font: 8px/1.55 var(--mono);
+  }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--chrome-faint);
+    font: 8px/1.55 var(--mono);
+    letter-spacing: .03em;
+  }
+
+  @media (max-width: 1000px) {
+    .library-rail {
+      position: absolute;
+      top: 0;
+      right: var(--mm-w);
+      bottom: 0;
+      z-index: 14;
+      width: min(342px, calc(100% - var(--mm-w) - 8px));
+      border-left: 1px solid #2b3a48;
+      box-shadow: -18px 0 38px rgba(0, 0, 0, .42);
+    }
+    .rec-row { grid-template-columns: 38px minmax(120px, .8fr) minmax(0, 1.7fr) 68px; gap: 9px; }
+  }
+
+  @media (max-width: 800px) {
+    .picker { max-height: 310px; }
+    .fallback-body { grid-template-columns: 1fr; }
+    .rec-grid { grid-template-columns: 1fr; }
+    .rec-row { grid-template-columns: 34px 1fr auto; gap: 4px 9px; }
+    .rec-why { grid-column: 2 / -1; }
+    .rec-score { grid-column: 3; grid-row: 1; }
+    .rec-name { grid-column: 2; }
+  }
+
+  @media (max-width: 560px) {
+    .picker { max-height: 280px; }
+    .picker-head-note { display: none; }
+    .library-rail { width: calc(100% - var(--mm-w) - 6px); }
+    .library-head, .library-search, .library-filters, .library-foot { padding-left: 7px; padding-right: 7px; }
+    .fallback-head { padding: 5px 8px; }
+    .fallback-col { padding: 8px; }
+    .rec-banner { padding: 12px; }
+    .rec-banner strong { font-size: 14px; }
+    .rec-row { padding: 9px 10px; }
+    .rec-score { font-size: 6.2px; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / Claude Code skills · study</div>
+      <h1>Skills, surfaced without owning the loader.</h1>
+      <p class="one-line">
+        Claude Code discovers, budgets, loads and invokes skills. Skein can still show that they
+        happened. Six surfaces built on made-up sample sessions: a model-invoked
+        <code>Skill</code> call for <b>garden-tools:graft</b>, a live <code>/prune</code> slash
+        expansion, and a 120-entry <code>/context</code> snapshot. Today is the contrast, not the ceiling.
+      </p>
+      <div class="verdict-row" aria-label="Discovery verdict">
+        <span class="verdict"><b>loading</b> CLI-owned</span>
+        <span class="verdict is-good"><b>usage</b> app-renderable</span>
+        <span class="verdict is-warn"><b>body</b> disk-only</span>
+        <span class="verdict is-warn"><b>cost</b> tokens, not dollars</span>
+      </div>
+    </div>
+
+    <aside class="spec" aria-label="Skill study facts">
+      <div class="spec-head"><span>skill facts</span><b>report-backed</b></div>
+      <div class="spec-body">
+        <dl>
+          <div class="spec-row"><dt>Loader</dt><dd>Claude Code CLI</dd></div>
+          <div class="spec-row"><dt>Call</dt><dd><code>Skill { skill, args? }</code></dd></div>
+          <div class="spec-row"><dt>Result</dt><dd><code>Launching skill: …</code></dd></div>
+          <div class="spec-row"><dt>Slash path</dt><dd>command tags → user message</dd></div>
+          <div class="spec-row"><dt>Listing</dt><dd><b>9,000</b> tokens · 120 entries</dd></div>
+          <div class="spec-row"><dt>Share of used</dt><dd><b>22.5%</b> of 40,000</dd></div>
+          <div class="spec-row"><dt>Body</dt><dd>400 chars on disk · not in stream</dd></div>
+          <div class="spec-row"><dt>Cost</dt><dd>aggregate only · no per-skill dollars</dd></div>
+        </dl>
+        <p class="spec-note">
+          Loaded means the tool result arrived. The 9.0k is the listing, not the body. The app does
+          not own discovery, ordering, the budget or invocation — only the presentation of what happened.
+        </p>
+      </div>
+    </aside>
+  </header>
+
+  <nav class="jump" aria-label="Study sections">
+    <a href="#v00"><b>00</b> today</a>
+    <a href="#v01"><b>01</b> skill card</a>
+    <a href="#v02"><b>02</b> dense row</a>
+    <a href="#v03"><b>03</b> slash chip</a>
+    <a href="#v04"><b>04</b> context</a>
+    <a href="#v05"><b>05</b> picker</a>
+    <a href="#v06"><b>06</b> library + map</a>
+    <a href="#rec"><b>→</b> recommendation</a>
+  </nav>
+
+  <!-- 00 ------------------------------------------------------------------ -->
+  <section class="study" id="v00" aria-labelledby="v00-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">00</span>
+          <span class="study-tag">baseline · what ships today</span>
+        </div>
+        <h2 id="v00-title">A skill is just a tool with a JSON blob.</h2>
+        <p class="study-what">
+          The model-invoked path arrives as an ordinary <code>Skill</code> tool call. The app shows
+          <b>TOOL · Skill · {"skill":"garden-tools:graft"} · OK</b>, and expanding it reveals one line:
+          <b>Launching skill: garden-tools:graft</b>. The slash path is different: three command
+          lines as ordinary user text, no tool row, and the title falls back to <b>Untitled session</b>.
+        </p>
+      </div>
+      <div class="study-source">Production trace · tool group + generic <code>ToolRow</code><br>Fixtures f0e1d201 (graft) / f0e1d202 (/prune)</div>
+    </div>
+
+    <div class="stage" data-stage="00">
+      <header class="stage-bar">
+        <span class="stage-title">00 · production replay</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Today fixture">
+          <button type="button" data-session="model" aria-pressed="true">model-invoked</button>
+          <button type="button" data-session="slash" aria-pressed="false">/prune slash</button>
+        </div>
+        <span class="stage-state" data-stage-state>tool group · 4 calls</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">fixture switch · rows expand · local</span>
+      </header>
+
+      <div class="app" id="app00" data-session="model" data-surface="today">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill" data-head-status><i aria-hidden="true"></i><span>working</span></span>
+              <span class="app-id" data-head-id>f0e1d201</span>
+            </div>
+            <div class="title-row">
+              <h2 class="app-title" data-head-title>Planting plan with frost dates</h2>
+            </div>
+            <div class="head-sub" data-head-sub>claude-fable-5-2 <span class="head-dot">·</span> orchard</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value" data-stat="cost">$1.80</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value" data-stat="tokens">120k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value" data-stat="turns">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value" data-stat="msgs">8</span></span>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:12.0%"></span><span data-stat="context">120k / 1m <em>12.0%</em></span></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="only-model" data-pane="model">
+                <div class="tx tx-user" data-mm="user" data-mm-label="User · planting" data-mm-sub="prompt · two blocks">
+                  <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                  <div class="tx-user-block">
+                    <div class="tx-text">Turn https://notes.example.test/orchard/harvest-2026#rows-1-to-12-north-field into a planting plan in its own file
+
+List frost dates</div>
+                  </div>
+                </div>
+
+                <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · outline" data-mm-sub="text">
+                  <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                  <p class="tx-text">Outline is ready. Next: the harvest notes and the map of the rows.</p>
+                </div>
+
+                <div class="tx" data-mm="tool" data-mm-label="Tool group · 4 calls" data-mm-sub="Skill ×1 · update_plan ×2 · store ×1">
+                  <div class="tool-group">
+                    <button type="button" class="tool-group-head" data-expand="group00" aria-expanded="true" aria-controls="group00">
+                      <span class="group-count">4 calls</span>
+                      <span class="group-kind">tool calls</span>
+                      <span class="group-mix">Skill ×1 · mcp__seedbank__update_plan ×2 · mcp__…store ×1</span>
+                      <span class="group-spacer"></span>
+                      <span class="group-badge">OK</span>
+                      <span class="chev" aria-hidden="true"></span>
+                    </button>
+                    <div class="tool-group-body" id="group00">
+                      <div class="gtool">
+                        <button type="button" class="gtool-head" data-expand="gtool00-skill" aria-expanded="true" aria-controls="gtool00-skill">
+                          <span class="gtool-kind">tool</span>
+                          <span class="gtool-name">Skill</span>
+                          <span class="gtool-summary">{"skill":"garden-tools:graft"}</span>
+                          <span class="gtool-status">OK</span>
+                          <span class="chev" aria-hidden="true"></span>
+                        </button>
+                        <div class="gtool-result" id="gtool00-skill">
+                          <div class="result-kicker">RESULT <span>1 line</span></div>
+                          <div class="result-line">Launching skill: garden-tools:graft</div>
+                        </div>
+                      </div>
+                      <div class="gtool">
+                        <button type="button" class="gtool-head" data-expand="gtool00-plan1" aria-expanded="false" aria-controls="gtool00-plan1">
+                          <span class="gtool-kind">tool</span>
+                          <span class="gtool-name">update_plan</span>
+                          <span class="gtool-summary">{"items":[{"content":"Create the planting plan outline","status":"…"}]}</span>
+                          <span class="gtool-status">OK</span>
+                          <span class="chev" aria-hidden="true"></span>
+                        </button>
+                        <div class="gtool-result" id="gtool00-plan1" hidden>
+                          <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                          <div class="result-note">Only the Skill result is part of this sample.</div>
+                        </div>
+                      </div>
+                      <div class="gtool">
+                        <button type="button" class="gtool-head" data-expand="gtool00-batch" aria-expanded="false" aria-controls="gtool00-batch">
+                          <span class="gtool-kind">tool</span>
+                          <span class="gtool-name">mcp__store</span>
+                          <span class="gtool-summary">{"rows":{"kind":"planting","create":…}}</span>
+                          <span class="gtool-status">OK</span>
+                          <span class="chev" aria-hidden="true"></span>
+                        </button>
+                        <div class="gtool-result" id="gtool00-batch" hidden>
+                          <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                          <div class="result-note">Only the Skill result is part of this sample.</div>
+                        </div>
+                      </div>
+                      <div class="gtool">
+                        <button type="button" class="gtool-head" data-expand="gtool00-plan2" aria-expanded="false" aria-controls="gtool00-plan2">
+                          <span class="gtool-kind">tool</span>
+                          <span class="gtool-name">update_plan</span>
+                          <span class="gtool-summary">{"advance":true}</span>
+                          <span class="gtool-status">OK</span>
+                          <span class="chev" aria-hidden="true"></span>
+                        </button>
+                        <div class="gtool-result" id="gtool00-plan2" hidden>
+                          <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                          <div class="result-note">Only the Skill result is part of this sample.</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reading" data-mm-sub="text">
+                  <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                  <p class="tx-text">Reading the rest of the harvest notes first, so the plan only adds rows they leave out.</p>
+                </div>
+
+                <div class="turn-foot">
+                  <span><b>2</b> turns</span><span class="sep">·</span>
+                  <span><b>$1.80</b> session cost</span><span class="sep">·</span>
+                  <span><b>120k</b> tokens</span><span class="sep">·</span>
+                  <span>no skill body in the stream</span>
+                </div>
+              </div>
+
+              <div class="only-slash" data-pane="slash" hidden>
+                <div class="tx tx-user" data-mm="user" data-mm-label="User · /prune" data-mm-sub="raw command text">
+                  <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                  <div class="tx-user-block">
+                    <div class="raw-command">garden-tools:prune
+/garden-tools:prune
+Load the skill, run nothing else, then answer with one word only: prune-loaded</div>
+                  </div>
+                </div>
+
+                <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reply" data-mm-sub="prune-loaded">
+                  <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                  <p class="tx-text">prune-loaded</p>
+                </div>
+
+                <div class="turn-foot">
+                  <span><b>1</b> turn</span><span class="sep">·</span>
+                  <span><b>$0.02</b> header cost</span><span class="sep">·</span>
+                  <span><b>25k</b> tokens</span><span class="sep">·</span>
+                  <span>0 tool rows · no skill marker</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip00">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session" data-foot-model>main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span data-head-id-foot>f0e1d201</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>Today:</b> the skill name is hidden inside JSON, the result is one line, and the slash path has no marker at all. No body is shown — because none is in the stream.</p>
+  </section>
+
+  <!-- 01 ------------------------------------------------------------------ -->
+  <section class="study" id="v01" aria-labelledby="v01-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">01</span>
+          <span class="study-tag">skill card · recommended</span>
+        </div>
+        <h2 id="v01-title">Give the skill its own row. Keep the generic tool as contrast.</h2>
+        <p class="study-what">
+          A dedicated <b>SKILL</b> kicker, the skill name with its source namespace, optional args,
+          a <b>loaded</b> pill and the one-line result behind an expander. No body: the result is the
+          proof the tool ran, not the skill text. Unknown tools keep the generic row beside it.
+        </p>
+      </div>
+      <div class="study-source"><code>ToolEntry.name === 'Skill'</code> · <code>input.skill</code> / <code>args</code> / <code>result.text</code><br>No loader change · no body dependency.</div>
+    </div>
+
+    <div class="stage" data-stage="01">
+      <header class="stage-bar">
+        <span class="stage-title">01 · skill card</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Skill surface">
+          <button type="button" data-surface="today" data-state-text="today · generic row" aria-pressed="false">today</button>
+          <button type="button" data-surface="after" data-state-text="skill card · one result" aria-pressed="true">skill card</button>
+        </div>
+        <span class="stage-state" data-stage-state>skill card · one result</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">click the skill row to expand · local</span>
+      </header>
+
+      <div class="app" id="app01" data-surface="after">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill"><i aria-hidden="true"></i><span>working</span></span>
+              <span class="app-id">f0e1d201</span>
+            </div>
+            <div class="title-row"><h2 class="app-title">Planting plan with frost dates</h2></div>
+            <div class="head-sub">claude-fable-5-2 <span class="head-dot">·</span> orchard</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$1.80</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">120k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">8</span></span>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:12.0%"></span>120k / 1m <em>12.0%</em></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+                    <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · planting" data-mm-sub="prompt · two blocks">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block">
+                  <div class="tx-text">Turn https://notes.example.test/orchard/harvest-2026#rows-1-to-12-north-field into a planting plan in its own file
+
+List frost dates</div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · outline" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Outline is ready. Next: the harvest notes and the map of the rows.</p>
+              </div>
+
+              <div class="tx" data-mm="tool" data-mm-label="Tool group · 2 calls" data-mm-sub="Skill ×1 · update_plan ×1">
+                <div class="tool-group">
+                  <button type="button" class="tool-group-head" data-expand="group01" aria-expanded="true" aria-controls="group01">
+                    <span class="group-count">2 calls</span>
+                    <span class="group-kind">tool calls</span>
+                    <span class="group-mix">Skill ×1 · mcp__seedbank__update_plan ×1</span>
+                    <span class="group-spacer"></span>
+                    <span class="group-badge">Skill</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="tool-group-body" id="group01">
+                    <div class="skill-entry skill-entry--card">
+                      <button type="button" class="skill-entry-head" data-expand="skill01-result" aria-expanded="true" aria-controls="skill01-result">
+                        <span class="only-after skill-kicker">SKILL</span>
+                        <span class="only-after skill-name"><span class="skill-ns">garden-tools:</span>graft</span>
+                        <span class="only-after skill-source">claude.ai sync</span>
+                        <span class="only-after skill-args is-empty">args —</span>
+                        <span class="only-after skill-loaded">loaded</span>
+                        <span class="only-today gtool-kind">tool</span>
+                        <span class="only-today gtool-name">Skill</span>
+                        <span class="only-today gtool-summary">{"skill":"garden-tools:graft"}</span>
+                        <span class="only-today gtool-status">OK</span>
+                        <span class="chev" aria-hidden="true"></span>
+                      </button>
+                      <div class="skill-entry-result" id="skill01-result">
+                        <div class="result-kicker">RESULT <span>1 line</span></div>
+                        <div class="result-line">Launching skill: garden-tools:graft</div>
+                        <div class="result-note only-after">loaded means the tool result arrived · the 400-char body is on disk, not in the stream</div>
+                      </div>
+                    </div>
+
+                    <div class="gtool">
+                      <button type="button" class="gtool-head" data-expand="gtool01-plan" aria-expanded="false" aria-controls="gtool01-plan">
+                        <span class="gtool-kind">tool</span>
+                        <span class="gtool-name">update_plan</span>
+                        <span class="gtool-summary">{"items":[{"content":"Create the planting plan outline","status":"…"}]}</span>
+                        <span class="gtool-status">OK</span>
+                        <span class="chev" aria-hidden="true"></span>
+                      </button>
+                      <div class="gtool-result" id="gtool01-plan" hidden>
+                        <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                        <div class="result-note">Only the Skill result is part of this sample.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reading" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Reading the rest of the harvest notes first, so the plan only adds rows they leave out.</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>2</b> turns</span><span class="sep">·</span>
+                <span><b>$1.80</b> session cost</span><span class="sep">·</span>
+                <span><b>120k</b> tokens</span><span class="sep">·</span>
+                <span>one Skill entry · one result</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip01">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d201</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>01 keeps the card honest:</b> it names the skill and the source, but the expander is only the one-line tool result. No body viewer, no invented load state.</p>
+  </section>
+
+  <!-- 02 ------------------------------------------------------------------ -->
+  <section class="study" id="v02" aria-labelledby="v02-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">02</span>
+          <span class="study-tag">dense standalone row · optional</span>
+        </div>
+        <h2 id="v02-title">A dense standalone skill row.</h2>
+        <p class="study-what">
+          The same skill, one line: kicker, name, args, <b>loaded</b>. It stands directly in the
+          transcript as a tool call and drops the JSON. A first-class density option, not a second
+          full skill surface competing with the card in 01.
+        </p>
+      </div>
+      <div class="study-source">Same <code>Skill</code> entry · no new data<br>Standalone tool block · 24px · result behind the chevron.</div>
+    </div>
+
+    <div class="stage" data-stage="02">
+      <header class="stage-bar">
+        <span class="stage-title">02 · dense standalone row</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Skill row density">
+          <button type="button" data-surface="today" data-state-text="today · generic standalone row" aria-pressed="false">today</button>
+          <button type="button" data-surface="after" data-state-text="standalone · 24px · loaded" aria-pressed="true">dense row</button>
+        </div>
+        <span class="stage-state" data-stage-state>standalone · 24px · loaded</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">standalone tool block · local</span>
+      </header>
+
+      <div class="app" id="app02" data-surface="after">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill"><i aria-hidden="true"></i><span>working</span></span>
+              <span class="app-id">f0e1d201</span>
+            </div>
+            <div class="title-row"><h2 class="app-title">Planting plan with frost dates</h2></div>
+            <div class="head-sub">claude-fable-5-2 <span class="head-dot">·</span> orchard</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$1.80</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">120k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">8</span></span>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:12.0%"></span>120k / 1m <em>12.0%</em></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · planting" data-mm-sub="prompt · two blocks">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block">
+                  <div class="tx-text">Turn https://notes.example.test/orchard/harvest-2026#rows-1-to-12-north-field into a planting plan in its own file
+
+List frost dates</div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · outline" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Outline is ready. Next: the harvest notes and the map of the rows.</p>
+              </div>
+
+              <div class="tx" data-mm="tool" data-mm-label="Skill call · garden-tools:graft" data-mm-sub="standalone tool row">
+                <div class="skill-entry skill-entry--compact">
+                  <button type="button" class="skill-entry-head" data-expand="skill02-result" aria-expanded="true" aria-controls="skill02-result">
+                    <span class="only-after skill-row-kicker">skill</span>
+                    <span class="only-after skill-row-name">garden-tools:graft</span>
+                    <span class="only-after skill-row-args">args —</span>
+                    <span class="only-after skill-row-loaded">loaded</span>
+                    <span class="only-today gtool-kind">tool</span>
+                    <span class="only-today gtool-name">Skill</span>
+                    <span class="only-today gtool-summary">{"skill":"garden-tools:graft"}</span>
+                    <span class="only-today gtool-status">OK</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="skill-entry-result" id="skill02-result">
+                    <div class="result-kicker">RESULT <span>1 line</span></div>
+                    <div class="result-line">Launching skill: garden-tools:graft</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reading" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Reading the rest of the harvest notes first, so the plan only adds rows they leave out.</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>2</b> turns</span><span class="sep">·</span>
+                <span><b>$1.80</b> session cost</span><span class="sep">·</span>
+                <span><b>120k</b> tokens</span><span class="sep">·</span>
+                <span>standalone tool block · one result</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip02">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d201</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>Optional:</b> a first-class standalone density option. Grouped tool rows are unchanged.</p>
+  </section>
+
+  <!-- 03 ------------------------------------------------------------------ -->
+  <section class="study" id="v03" aria-labelledby="v03-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">03</span>
+          <span class="study-tag">slash chip · recommended</span>
+        </div>
+        <h2 id="v03-title">A slash skill is a command, not a tool call.</h2>
+        <p class="study-what">
+          The slash path expands to a user message with <code>&lt;command-name&gt;</code> and
+          <code>&lt;command-args&gt;</code>; there is no <code>Skill</code> tool. Render it as a
+          command chip with args and a <b>skill command</b> badge, and derive the title instead of
+          leaving <b>Untitled session</b>. The parser is version-coupled; unmatched text stays plain.
+        </p>
+      </div>
+      <div class="study-source">Fixture f0e1d202 · <code>/prune</code> → <code>/garden-tools:prune</code><br>No <code>Skill</code> tool · 8,000-char body injected.</div>
+    </div>
+
+    <div class="stage" data-stage="03">
+      <header class="stage-bar">
+        <span class="stage-title">03 · slash chip + title</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Slash surface">
+          <button type="button" data-surface="today" data-state-text="today · raw lines / Untitled" aria-pressed="false">today</button>
+          <button type="button" data-surface="after" data-state-text="chip · title derived from command" aria-pressed="true">chip + title</button>
+        </div>
+        <span class="stage-state" data-stage-state>chip · title derived from command</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">plain-text fallback below · local</span>
+      </header>
+
+      <div class="app" id="app03" data-surface="after">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill is-done"><i aria-hidden="true"></i><span>done</span></span>
+              <span class="app-id">f0e1d202</span>
+            </div>
+            <div class="title-row">
+              <h2 class="app-title" data-surface-title data-title-today="Untitled session" data-title-after="Prune">Prune</h2>
+              <span class="title-derived only-after">from /garden-tools:prune</span>
+            </div>
+            <div class="head-sub">claude-haiku-5-5 <span class="head-dot">·</span> live /prune test</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$0.02</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">25k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">1</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">2</span></span>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:2.5%"></span>25.0k / 1m <em>2.5%</em></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+                    <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · slash skill" data-mm-sub="/garden-tools:prune">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block">
+                  <div class="only-after">
+                    <div class="slash-chip" aria-label="Slash skill garden-tools:prune, command">
+                      <span class="slash-glyph" aria-hidden="true">/</span>
+                      <span class="slash-name">garden-tools:prune</span>
+                      <span class="slash-badge">skill command</span>
+                      <span class="slash-source">claude.ai sync</span>
+                    </div>
+                    <div class="slash-args">Load the skill, run nothing else, then answer with one word only: prune-loaded</div>
+                    <div class="slash-note">prompt expansion · no Skill tool call · body follows as a hidden meta message</div>
+                  </div>
+                  <div class="only-today raw-command">garden-tools:prune
+/garden-tools:prune
+Load the skill, run nothing else, then answer with one word only: prune-loaded</div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reply" data-mm-sub="prune-loaded">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">prune-loaded</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>1</b> turn</span><span class="sep">·</span>
+                <span><b>$0.02</b> header cost</span><span class="sep">·</span>
+                <span><b>25k</b> tokens</span><span class="sep">·</span>
+                <span>no Skill tool call</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip03">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-haiku-5-5 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-haiku-5-5</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d202</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+
+    <div class="fallback">
+      <div class="fallback-head">
+        <b>fallback</b>
+        <span>when the command tags do not match</span>
+        <span class="fallback-note">the tag format is internal and version-coupled; never hide unknown text</span>
+      </div>
+      <div class="fallback-body">
+        <div class="fallback-col">
+          <span class="fallback-label">tags matched → chip + title</span>
+          <div class="slash-chip">
+            <span class="slash-glyph" aria-hidden="true">/</span>
+            <span class="slash-name">garden-tools:prune</span>
+            <span class="slash-badge">skill command</span>
+          </div>
+          <div class="slash-note">derived title: <b style="color:#9cc8f0;font-weight:400">Prune</b></div>
+        </div>
+        <div class="fallback-col">
+          <span class="fallback-label">tags missing → plain text unchanged</span>
+          <div class="raw-command">garden-tools:prune
+/garden-tools:prune
+Load the skill, run nothing else, then answer with one word only: prune-loaded</div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-foot"><b>03 also fixes the title:</b> the app currently drops any prompt that starts with <code>&lt;</code>, which is why the session is “Untitled”. The chip must always have a plain-text fallback.</p>
+  </section>
+
+  <!-- 04 ------------------------------------------------------------------ -->
+  <section class="study" id="v04" aria-labelledby="v04-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">04</span>
+          <span class="study-tag">context row · recommended when data exists</span>
+        </div>
+        <h2 id="v04-title">The listing is 9.0k tokens. Show it.</h2>
+        <p class="study-what">
+          Add <b>Skills 9.0k · 22.5%</b> to the context popover, expandable to the top entries.
+          It is the listing — not the body — and it is only a snapshot after <code>/context</code>.
+          Tokens, never dollars. The popover overlays the transcript; it does not reflow it.
+        </p>
+      </div>
+      <div class="study-source">Fixture f0e1d203 · 40,000 used / 1m<br>9,000 Skills · 120 entries · 22.5% of used.</div>
+    </div>
+
+    <div class="stage" data-stage="04">
+      <header class="stage-bar">
+        <span class="stage-title">04 · context skills row</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Context popover state">
+          <button type="button" data-ctx-mode="closed" aria-pressed="false">closed</button>
+          <button type="button" data-ctx-mode="open" aria-pressed="true">open</button>
+        </div>
+        <span class="stage-state" data-stage-state>popover open · Skills row</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">click the context pill or Skills row · local</span>
+      </header>
+
+      <div class="app" id="app04" data-surface="after">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill is-done"><i aria-hidden="true"></i><span>done</span></span>
+              <span class="app-id">f0e1d203</span>
+            </div>
+            <div class="title-row">
+              <h2 class="app-title">Skill listing audit</h2>
+              <span class="title-derived">fixture</span>
+            </div>
+            <div class="head-sub">claude-fable-5-2 <span class="head-dot">·</span> /context snapshot</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$0.50</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">40.0k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">—</span></span>
+            <div class="ctx-wrap">
+              <button type="button" class="ctx-btn" data-ctx-toggle aria-expanded="true" aria-controls="ctx04">
+                <span class="ctx-ring" style="--pct:4.0%"></span>
+                <span>40.0k / 1m</span>
+                <b>4.0%</b>
+              </button>
+              <div class="ctx-pop" id="ctx04" data-ctx-pop role="group" aria-label="Session context">
+                <div class="ctx-pop-head">
+                  <span>session context</span><b>local</b>
+                  <button type="button" class="ctx-close" data-ctx-close aria-label="Close context">×</button>
+                </div>
+                <div class="ctx-pop-body">
+                  <div class="ctx-status"><i aria-hidden="true"></i> active <span>session status</span></div>
+                  <div class="ctx-used"><span>40.0k</span><small>/ 1m</small><b>4.0%</b></div>
+                  <div class="ctx-caption">used / window · as of the last request</div>
+                  <div class="ctx-rows">
+                    <div class="ctx-row"><span>Session</span><b>Skill listing audit</b></div>
+                    <div class="ctx-row"><span>Model</span><b>claude-fable-5-2</b></div>
+                    <div class="ctx-row"><span>Effort</span><b>medium</b></div>
+                  </div>
+                  <button type="button" class="ctx-skills" data-expand="skills04" aria-expanded="true" aria-controls="skills04">
+                    <span class="ctx-skills-label">Skills</span>
+                    <span class="ctx-skills-total">9.0k</span>
+                    <span class="ctx-skills-share">22.5%</span>
+                    <span class="ctx-skills-note">of used</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="ctx-skills-detail" id="skills04">
+                    <div class="ctx-detail-head"><span>top entries</span><span>tokens</span></div>
+                    <div class="ctx-skill-row"><span>harvest</span><span>480</span></div>
+                    <div class="ctx-skill-row"><span>row-review</span><span>400</span></div>
+                    <div class="ctx-skill-row"><span>soil-test</span><span>380</span></div>
+                    <div class="ctx-skill-row"><span>graft</span><span>340</span></div>
+                    <div class="ctx-skill-row"><span>weather-lookup</span><span>280</span></div>
+                    <div class="ctx-detail-note">5 of 120 entries · listing snapshot after /context</div>
+                    <div class="ctx-source-totals">plugin 6,000 · built-in 2,200 · claude.ai synced 800</div>
+                  </div>
+                  <div class="ctx-note">These are listing tokens, not cost. Replay drops the <code>/context</code> snapshot; live sessions only have it after the command runs.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · /context" data-mm-sub="command">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block"><div class="tx-text">/context</div></div>
+              </div>
+
+              <div class="tx tx-local" data-mm="tool" data-mm-label="Snapshot · /context" data-mm-sub="40,000 used">
+                <div class="tx-role"><span>snapshot</span><span class="tx-rule"></span></div>
+                <p class="tx-text">40,000 tokens used · 9,000 in Skills · 120 listing entries.</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>1</b> command</span><span class="sep">·</span>
+                <span><b>40.0k</b> used</span><span class="sep">·</span>
+                <span><b>9.0k</b> listing</span><span class="sep">·</span>
+                <span>snapshot · after /context</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip04">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d203</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>04 is data-gated:</b> the replay loader drops <code>system/local_command</code>, so this row appears only after a live <code>/context</code>. Never poll it; never turn tokens into dollars.</p>
+  </section>
+
+  <!-- 05 ------------------------------------------------------------------ -->
+  <section class="study" id="v05" aria-labelledby="v05-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">05</span>
+          <span class="study-tag">composer picker · next</span>
+        </div>
+        <h2 id="v05-title">Discover skills without owning discovery.</h2>
+        <p class="study-what">
+          A <code>/</code> picker above the composer using the CLI’s <code>initialize.commands</code>
+          catalog: source badge, catalog description, argument hint, search and source filters.
+          It inserts <code>/name </code> only. It never invokes, and it never calls the catalog
+          “what the model saw” — the listing budget may have dropped descriptions.
+        </p>
+      </div>
+      <div class="study-source"><code>initialize.commands</code> · 150 entries / 60 built-in<br>Currently discarded at spawn · needs a cache.</div>
+    </div>
+
+    <div class="stage" data-stage="05">
+      <header class="stage-bar">
+        <span class="stage-title">05 · composer picker</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Picker state">
+          <button type="button" data-picker-mode="closed" aria-pressed="false">closed</button>
+          <button type="button" data-picker-mode="open" aria-pressed="true">open</button>
+        </div>
+        <span class="stage-state" data-stage-state>picker open · catalog text</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">search + filters work · insert is local</span>
+      </header>
+
+      <div class="app" id="app05">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill"><i aria-hidden="true"></i><span>working</span></span>
+              <span class="app-id">f0e1d201</span>
+            </div>
+            <div class="title-row"><h2 class="app-title">Planting plan with frost dates</h2></div>
+            <div class="head-sub">claude-fable-5-2 <span class="head-dot">·</span> orchard</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$1.80</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">120k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">8</span></span>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:12.0%"></span>120k / 1m <em>12.0%</em></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · planting" data-mm-sub="prompt · two blocks">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block">
+                  <div class="tx-text">Turn https://notes.example.test/orchard/harvest-2026#rows-1-to-12-north-field into a planting plan in its own file
+
+List frost dates</div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · outline" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Outline is ready. Next: the harvest notes and the map of the rows.</p>
+              </div>
+
+              <div class="tx" data-mm="tool" data-mm-label="Skill call · garden-tools:graft" data-mm-sub="loaded · 1-line result">
+                <div class="skill-card">
+                  <button type="button" class="skill-head" data-expand="skill05-result" aria-expanded="true" aria-controls="skill05-result">
+                    <span class="skill-kicker">SKILL</span>
+                    <span class="skill-name"><span class="skill-ns">garden-tools:</span>graft</span>
+                    <span class="skill-source">claude.ai sync</span>
+                    <span class="skill-args is-empty">args —</span>
+                    <span class="skill-loaded">loaded</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="skill-result" id="skill05-result">
+                    <div class="result-kicker">RESULT <span>1 line</span></div>
+                    <div class="result-line">Launching skill: garden-tools:graft</div>
+                    <div class="result-note">loaded means the tool result arrived · body is not in the stream</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reading" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Reading the rest of the harvest notes first, so the plan only adds rows they leave out.</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>2</b> turns</span><span class="sep">·</span>
+                <span><b>$1.80</b> session cost</span><span class="sep">·</span>
+                <span><b>120k</b> tokens</span><span class="sep">·</span>
+                <span>picker draft is local</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip05">
+              <span class="mm-label-type">user</span>
+              <span class="mm-label-name">prompt</span>
+              <span class="mm-label-sub">band</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="picker" data-picker id="picker05" role="dialog" aria-label="Skill and command picker">
+              <div class="picker-head">
+                <b>skills &amp; commands</b>
+                <span class="picker-tag">catalog</span>
+                <span class="picker-head-note">initialize.commands · 4 fixture entries of 150</span>
+              </div>
+              <div class="picker-search">
+                <input type="search" data-picker-search placeholder="Search names, descriptions, sources…" aria-label="Search skills and commands" autocomplete="off">
+              </div>
+              <div class="picker-filters" role="group" aria-label="Filter by source">
+                <button type="button" class="picker-filter" data-picker-filter="all" aria-pressed="true">all</button>
+                <button type="button" class="picker-filter" data-picker-filter="builtin" aria-pressed="false">built-in</button>
+                <button type="button" class="picker-filter" data-picker-filter="plugin" aria-pressed="false">plugin</button>
+                <button type="button" class="picker-filter" data-picker-filter="sync" aria-pressed="false">claude.ai sync</button>
+              </div>
+              <div class="picker-list" data-picker-list>
+                <button type="button" class="picker-item" data-picker-item data-source="sync" data-name="graft" data-search="graft joining notes garden-tools graft claude.ai sync">
+                  <span class="picker-top">
+                    <span class="picker-name">graft</span>
+                    <span class="picker-source is-sync">claude.ai sync</span>
+                    <span class="picker-insert">insert /graft</span>
+                  </span>
+                  <span class="picker-desc"><span class="picker-catalog">catalog description</span>graft (joining notes ... )</span>
+                  <span class="picker-meta"><span>alias <b>garden-tools:graft</b></span><span>argument hint <b>—</b></span></span>
+                </button>
+
+                <button type="button" class="picker-item" data-picker-item data-source="sync" data-name="prune" data-search="prune trims finished rows garden-tools claude.ai sync">
+                  <span class="picker-top">
+                    <span class="picker-name">prune</span>
+                    <span class="picker-source is-sync">claude.ai sync</span>
+                    <span class="picker-insert">insert /prune</span>
+                  </span>
+                  <span class="picker-desc"><span class="picker-catalog">catalog description</span>Trims finished rows from… <span style="color:#526373">(long listing description)</span></span>
+                  <span class="picker-meta"><span>alias <b>garden-tools:prune</b></span><span>argument hint <b>—</b></span></span>
+                </button>
+
+                <button type="button" class="picker-item" data-picker-item data-source="plugin" data-name="orchard-planning:brainstorm" data-search="orchard-planning brainstorm row layout plugin variety spacing">
+                  <span class="picker-top">
+                    <span class="picker-name"><span class="ns">orchard-planning:</span>brainstorm</span>
+                    <span class="picker-source is-plugin">plugin</span>
+                    <span class="picker-insert">insert /orchard-planning:brainstorm</span>
+                  </span>
+                  <span class="picker-desc"><span class="picker-catalog">catalog description</span>(orchard-planning) Brainstorm a row layout...</span>
+                  <span class="picker-meta"><span>argument hint <b>&lt;row, variety, or spacing to plan&gt;</b></span></span>
+                </button>
+
+                <button type="button" class="picker-item" data-picker-item data-source="builtin" data-name="soil-research" data-search="soil-research research harness dynamic workflow built-in">
+                  <span class="picker-top">
+                    <span class="picker-name">soil-research</span>
+                    <span class="picker-source is-builtin">built-in</span>
+                    <span class="picker-insert">insert /soil-research</span>
+                  </span>
+                  <span class="picker-desc"><span class="picker-catalog">catalog description</span>Soil research harness — ... (dynamic workflow)</span>
+                  <span class="picker-meta"><span>argument hint <b>—</b></span></span>
+                </button>
+
+                <div class="picker-empty" data-picker-empty hidden>No catalog entry matches this search in the fixture.</div>
+              </div>
+              <div class="picker-foot">
+                <span data-picker-count>4 fixture entries</span>
+                <span class="spacer"></span>
+                <span><b>insert only</b> · no invocation · no request</span>
+                <span><b>esc</b> closes · <b>enter</b> inserts first match</span>
+              </div>
+            </div>
+
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="btn-mini picker-trigger" data-picker-toggle aria-expanded="true" aria-controls="picker05" aria-label="Open skill picker">/ skills</button>
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status" data-composer-status>draft · local</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d201</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>05 is honest about the catalog:</b> descriptions come from <code>initialize.commands</code>, not the model-facing listing. The app currently discards that response; a picker needs a server cache and a draft-session fallback.</p>
+  </section>
+
+  <!-- 06 ------------------------------------------------------------------ -->
+  <section class="study" id="v06" aria-labelledby="v06-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">06</span>
+          <span class="study-tag">library + minimap tone · conditional</span>
+        </div>
+        <h2 id="v06-title">A read-only library, and a skill band on the map.</h2>
+        <p class="study-what">
+          The library searches and filters the catalog, shows last used and listing tokens, and
+          marks body and exact per-skill cost unavailable. The minimap gets one distinct
+          <b>skill</b> band and a legend entry instead of falling through to <b>other</b>.
+          Hover or focus a band for its label; the gutter overlays the transcript.
+        </p>
+      </div>
+      <div class="study-source">Read-only · body disk-only · cost not attributable<br>Listing tokens from <code>/context</code>; map from existing <code>Skill</code> calls.</div>
+    </div>
+
+    <div class="stage" data-stage="06">
+      <header class="stage-bar">
+        <span class="stage-title">06 · library + skill tone</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Minimap skill tone">
+          <button type="button" data-tone="other" aria-pressed="false">today · other</button>
+          <button type="button" data-tone="skill" aria-pressed="true">skill tone</button>
+        </div>
+        <span class="stage-state" data-stage-state>skill band · rose · legend entry</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-note">hover/focus minimap bands · local</span>
+      </header>
+
+      <div class="app" id="app06" data-tone="skill">
+        <header class="app-head">
+          <div class="head-main">
+            <div class="head-kicker">
+              <span class="status-pill"><i aria-hidden="true"></i><span>working</span></span>
+              <span class="app-id">f0e1d201</span>
+            </div>
+            <div class="title-row"><h2 class="app-title">Planting plan with frost dates</h2></div>
+            <div class="head-sub">claude-fable-5-2 <span class="head-dot">·</span> orchard</div>
+          </div>
+          <div class="head-stats">
+            <span class="stat"><span class="stat-label">cost</span><span class="stat-value">$1.80</span></span>
+            <span class="stat"><span class="stat-label">tokens</span><span class="stat-value">120k</span></span>
+            <span class="stat"><span class="stat-label">turns</span><span class="stat-value">2</span></span>
+            <span class="stat"><span class="stat-label">msgs</span><span class="stat-value">8</span></span>
+            <button type="button" class="lib-toggle" aria-pressed="true" data-lib-toggle aria-label="Toggle skill library">library</button>
+            <span class="stat stat-ctx">
+              <span class="stat-label">context</span>
+              <span class="ctx-readout"><span class="ctx-ring" style="--pct:12.0%"></span>120k / 1m <em>12.0%</em></span>
+            </span>
+          </div>
+        </header>
+
+        <div class="app-body">
+          <div class="scroll" tabindex="0" aria-label="Session transcript">
+            <div class="thread">
+              <div class="tx tx-user" data-mm="user" data-mm-label="User · planting" data-mm-sub="prompt · two blocks">
+                <div class="tx-role"><span>user</span><span class="tx-rule"></span></div>
+                <div class="tx-user-block">
+                  <div class="tx-text">Turn https://notes.example.test/orchard/harvest-2026#rows-1-to-12-north-field into a planting plan in its own file
+
+List frost dates</div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · outline" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Outline is ready. Next: the harvest notes and the map of the rows.</p>
+              </div>
+
+              <div class="tx" data-mm="skill" data-mm-label="garden-tools:graft" data-mm-sub="loaded · 1-line result">
+                <div class="skill-card">
+                  <button type="button" class="skill-head" data-expand="skill06-result" aria-expanded="true" aria-controls="skill06-result">
+                    <span class="skill-kicker">SKILL</span>
+                    <span class="skill-name"><span class="skill-ns">garden-tools:</span>graft</span>
+                    <span class="skill-source">claude.ai sync</span>
+                    <span class="skill-args is-empty">args —</span>
+                    <span class="skill-loaded">loaded</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="skill-result" id="skill06-result">
+                    <div class="result-kicker">RESULT <span>1 line</span></div>
+                    <div class="result-line">Launching skill: garden-tools:graft</div>
+                    <div class="result-note">loaded means the tool result arrived · the body is on disk, not in this stream</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tx" data-mm="tool" data-mm-label="Tool group · 2 calls" data-mm-sub="update_plan ×2">
+                <div class="tool-group">
+                  <button type="button" class="tool-group-head" data-expand="group06" aria-expanded="true" aria-controls="group06">
+                    <span class="group-count">2 calls</span>
+                    <span class="group-kind">tool calls</span>
+                    <span class="group-mix">mcp__seedbank__update_plan ×2</span>
+                    <span class="group-spacer"></span>
+                    <span class="group-badge">OK</span>
+                    <span class="chev" aria-hidden="true"></span>
+                  </button>
+                  <div class="tool-group-body" id="group06">
+                    <div class="gtool">
+                      <button type="button" class="gtool-head" data-expand="gtool06-plan1" aria-expanded="false" aria-controls="gtool06-plan1">
+                        <span class="gtool-kind">tool</span>
+                        <span class="gtool-name">update_plan</span>
+                        <span class="gtool-summary">{"items":[{"content":"Create the planting plan outline","status":"…"}]}</span>
+                        <span class="gtool-status">OK</span>
+                        <span class="chev" aria-hidden="true"></span>
+                      </button>
+                      <div class="gtool-result" id="gtool06-plan1" hidden>
+                        <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                        <div class="result-note">Only the Skill result is part of this sample.</div>
+                      </div>
+                    </div>
+                    <div class="gtool">
+                      <button type="button" class="gtool-head" data-expand="gtool06-plan2" aria-expanded="false" aria-controls="gtool06-plan2">
+                        <span class="gtool-kind">tool</span>
+                        <span class="gtool-name">update_plan</span>
+                        <span class="gtool-summary">{"advance":true}</span>
+                        <span class="gtool-status">OK</span>
+                        <span class="chev" aria-hidden="true"></span>
+                      </button>
+                      <div class="gtool-result" id="gtool06-plan2" hidden>
+                        <div class="result-kicker">RESULT <span>not in fixture</span></div>
+                        <div class="result-note">Only the Skill result is part of this sample.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tx tx-agent" data-mm="assistant" data-mm-label="Assistant · reading" data-mm-sub="text">
+                <div class="tx-role"><span>assistant</span><span class="tx-rule"></span></div>
+                <p class="tx-text">Reading the rest of the harvest notes first, so the plan only adds rows they leave out.</p>
+              </div>
+
+              <div class="turn-foot">
+                <span><b>2</b> turns</span><span class="sep">·</span>
+                <span><b>$1.80</b> session cost</span><span class="sep">·</span>
+                <span><b>120k</b> tokens</span><span class="sep">·</span>
+                <span>skill band from the existing Skill call</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-zone" role="group" aria-label="Session minimap">
+            <div class="mm-track" data-mm-track>
+              <div class="mm-window" data-mm-window></div>
+            </div>
+            <div class="mm-label" data-mm-label role="tooltip" id="mmtip06">
+              <span class="mm-label-type">skill</span>
+              <span class="mm-label-name">garden-tools:graft</span>
+              <span class="mm-label-sub">loaded · 1-line result</span>
+            </div>
+          </div>
+
+          <aside class="library-rail" data-library aria-label="Skill library">
+            <div class="library-head">
+              <b>skill library</b>
+              <span class="lib-source">read-only</span>
+              <button type="button" class="panel-close" data-lib-close aria-label="Close skill library">×</button>
+            </div>
+            <div class="library-search">
+              <input type="search" data-lib-search-input placeholder="Search skills…" aria-label="Search skill library" autocomplete="off">
+            </div>
+            <div class="library-filters" role="group" aria-label="Filter library by source">
+              <button type="button" class="picker-filter" data-lib-filter="all" aria-pressed="true">all</button>
+              <button type="button" class="picker-filter" data-lib-filter="builtin" aria-pressed="false">built-in</button>
+              <button type="button" class="picker-filter" data-lib-filter="plugin" aria-pressed="false">plugin</button>
+              <button type="button" class="picker-filter" data-lib-filter="sync" aria-pressed="false">claude.ai sync</button>
+            </div>
+            <div class="library-list" data-lib-list tabindex="0" aria-label="Skill library entries">
+              <div class="lib-item" data-lib-item data-source="plugin" data-search="row-review plugin harbor 1 call 400">
+                <div class="lib-item-top">
+                  <span class="lib-name">garden-tools:row-review</span>
+                  <span class="lib-source is-plugin">plugin</span>
+                  <span class="lib-tokens">400 <span>tok</span></span>
+                </div>
+                <div class="lib-meta"><span>last used <b>harbor · 1 call</b></span><span>source <b>plugin</b></span></div>
+                <div class="lib-actions">
+                  <button type="button" class="lib-action" disabled>body</button>
+                  <span class="lib-cost">cost —</span>
+                </div>
+              </div>
+
+              <div class="lib-item" data-lib-item data-source="builtin" data-search="soil-test built-in f0e1d204 lantern 380">
+                <div class="lib-item-top">
+                  <span class="lib-name">soil-test</span>
+                  <span class="lib-source is-builtin">built-in</span>
+                  <span class="lib-tokens">380 <span>tok</span></span>
+                </div>
+                <div class="lib-meta"><span>last used <b>f0e1d204 · lantern</b></span><span>2 calls</span></div>
+                <div class="lib-actions">
+                  <button type="button" class="lib-action" disabled>body</button>
+                  <span class="lib-cost">cost —</span>
+                </div>
+              </div>
+
+              <div class="lib-item" data-lib-item data-source="sync" data-search="graft claude.ai sync f0e1d201 orchard 340">
+                <div class="lib-item-top">
+                  <span class="lib-name">graft</span>
+                  <span class="lib-source is-sync">claude.ai sync</span>
+                  <span class="lib-tokens">340 <span>tok</span></span>
+                </div>
+                <div class="lib-meta"><span>last used <b>f0e1d201 · orchard</b></span><span>1 call</span></div>
+                <div class="lib-actions">
+                  <button type="button" class="lib-action" disabled>body —</button>
+                  <span class="lib-cost">cost —</span>
+                </div>
+              </div>
+
+              <div class="lib-item" data-lib-item data-source="builtin" data-search="weather-lookup built-in harbor 12 calls 280">
+                <div class="lib-item-top">
+                  <span class="lib-name">weather-lookup</span>
+                  <span class="lib-source is-builtin">built-in</span>
+                  <span class="lib-tokens">280 <span>tok</span></span>
+                </div>
+                <div class="lib-meta"><span>last used <b>harbor · 12 calls</b></span><span>most used</span></div>
+                <div class="lib-actions">
+                  <button type="button" class="lib-action" disabled>body</button>
+                  <span class="lib-cost">cost —</span>
+                </div>
+              </div>
+
+              <div class="library-empty" data-lib-empty hidden>No library entry matches this search in the fixture.</div>
+            </div>
+            <div class="library-foot">
+              <span data-lib-count>4 of 120 shown</span> · tokens from <code>/context</code>, not cost. Body is disk-only; replay drops it. Exact per-skill dollars are not exposed.
+            </div>
+          </aside>
+        </div>
+
+        <section class="composer" aria-label="Prompt composer">
+          <div class="composer-inner">
+            <div class="composer-box">
+              <textarea class="composer-input" rows="1" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="composer-bar">
+                <button type="button" class="model-chip" data-model-chip disabled aria-label="Model selector (disabled in study)">claude-fable-5-2 <span aria-hidden="true">▾</span></button>
+                <span class="effort-chip">effort <b>medium</b> <span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                <span class="composer-spacer"></span>
+                <span class="composer-status">read-only study</span>
+                <button type="button" class="btn-mini" disabled aria-label="Attach files (disabled in study)">attach</button>
+                <button type="button" class="btn-mini btn-send" disabled aria-label="Send (disabled in study)">send</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="app-foot">
+          <span class="foot-session">main · claude-fable-5-2</span>
+          <span class="foot-dot">·</span>
+          <span>f0e1d201</span>
+          <span class="foot-spacer"></span>
+          <span class="foot-legend" aria-label="Minimap legend">
+            <span class="legend-item"><i class="sw sw-user"></i>user</span>
+            <span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>
+            <span class="legend-item"><i class="sw sw-tool"></i>tool</span>
+            <span class="legend-item"><i class="sw sw-agent"></i>agent</span>
+            <span class="legend-item legend-skill"><i class="sw sw-skill"></i><b>skill</b><span class="legend-alt">→ other</span></span>
+          </span>
+          <span class="foot-dot">·</span>
+          <span>mock · local</span>
+        </footer>
+      </div>
+    </div>
+    <p class="stage-foot"><b>06 is conditional:</b> the library needs session scans and a catalog cache; the tone is cheap and can ship with 01. The skill call is shown ungrouped so the band has a target; grouping itself is unchanged. The map label is a hover/focus overlay — no width change, no reflow.</p>
+  </section>
+
+  <!-- Recommendation ------------------------------------------------------ -->
+  <section class="study rec" id="rec" aria-labelledby="rec-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">→</span>
+          <span class="study-tag">recommendation · pick a direction</span>
+        </div>
+        <h2 id="rec-title">Ship the three low-risk surfaces. Stage the rest behind data.</h2>
+        <p class="study-what">
+          The card, the slash chip and the Skills context row all render facts the app already
+          receives (or can receive without owning the loader). The picker is next; the compact row
+          is a standalone density option, and the library is conditional. None of them should pretend
+          to control loading.
+        </p>
+      </div>
+      <div class="study-source">Ranked by data risk, not by visual ambition.<br>Recommendation only · no production change.</div>
+    </div>
+
+    <div class="rec-banner">
+      <span class="rec-kicker">strongest low-risk set</span>
+      <strong>01 + 03 + 04</strong>
+      <p>
+        <b>Card</b> names the skill and the result. <b>Slash chip</b> distinguishes “the user asked”
+        from “the model loaded”. <b>Skills row</b> makes the 9.0k listing visible. All three preserve
+        the generic tool row and fall back to plain text or dash when data is absent.
+      </p>
+    </div>
+
+    <div class="rec-list" role="list">
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">01</span>
+        <span class="rec-name">Skill card <span>recommended</span></span>
+        <p class="rec-why"><b>Data already in ReplayModel.</b> Dedicated kicker, name, source, args, loaded pill, one-line result. Keep the generic row for unknown tools.</p>
+        <span class="rec-score is-now">now · low risk</span>
+      </div>
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">03</span>
+        <span class="rec-name">Slash chip <span>recommended</span></span>
+        <p class="rec-why"><b>High value, version-coupled.</b> Parse the command tags, derive the title, show a skill-command badge. Unmatched text must stay plain; never hide the raw prompt.</p>
+        <span class="rec-score is-now">now · low risk</span>
+      </div>
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">04</span>
+        <span class="rec-name">Context Skills row <span>recommended when present</span></span>
+        <p class="rec-why"><b>Only after <code>/context</code>.</b> Show 9.0k · 22.5% and top entries; label it a snapshot. Replay needs a loader change to retain <code>system/local_command</code>.</p>
+        <span class="rec-score is-now">now · data-gated</span>
+      </div>
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">05</span>
+        <span class="rec-name">Composer picker <span>next</span></span>
+        <p class="rec-why"><b>Needs the catalog.</b> Capture <code>initialize.commands</code> (currently discarded), cache it for drafts, classify sources, insert <code>/name </code> only. Label descriptions as catalog text.</p>
+        <span class="rec-score is-next">next · medium</span>
+      </div>
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">02</span>
+        <span class="rec-name">Compact row <span>optional density</span></span>
+        <p class="rec-why"><b>Standalone density, not a group mode.</b> A 24px row drops the JSON; grouped tool rows keep their normal grammar. A first-class option; 01 remains the richer skill surface.</p>
+        <span class="rec-score">optional · density</span>
+      </div>
+      <div class="rec-row" role="listitem">
+        <span class="rec-num">06</span>
+        <span class="rec-name">Library + map tone <span>conditional</span></span>
+        <p class="rec-why"><b>The tone is cheap; the library is not.</b> The distinct skill band is pure presentation. History needs session scans and a catalog cache; body and exact cost stay unavailable.</p>
+        <span class="rec-score">later · conditional</span>
+      </div>
+    </div>
+
+    <div class="rec-grid">
+      <div class="rec-card is-stop">
+        <span class="rec-tag">not this study</span>
+        <h3>No loader or editor</h3>
+        <p>The CLI discovers, budgets, lists, loads and invokes. The app cannot add, remove or reorder skills, edit descriptions, raise the budget or choose a body. A settings/file editor is a different product surface.</p>
+      </div>
+      <div class="rec-card is-stop">
+        <span class="rec-tag">not live</span>
+        <h3>No body viewer</h3>
+        <p>The rendered <code>SKILL.md</code> is an <code>isMeta</code> user entry on disk. Replay drops it; the captured live stream did not carry it. A body panel would need a loader/server retention change and would still be version-gated.</p>
+      </div>
+      <div class="rec-card is-stop">
+        <span class="rec-tag">not attributable</span>
+        <h3>No per-skill dollars</h3>
+        <p>The CLI gives aggregate session cost; <code>/context</code> gives listing tokens. Any per-skill dollar badge would be an estimate. Use <b>tokens</b>, or omit the number.</p>
+      </div>
+    </div>
+
+    <p class="rec-tail">
+      Honest labels used here: <b>tokens</b>, <b>catalog description</b>, <b>loaded means the result arrived</b>.
+      A slash parser is version-coupled and always keeps a plain-text fallback. The generic tool row remains the fallback for
+      unknown tools, missing skill fields and any future rename of <code>Skill</code>.
+    </p>
+  </section>
+
+  <footer class="page-foot">
+    <span>Static study · no network, CLI or model calls · samples shaped after reports/skill-loading.md</span>
+    <span>Built 7 Dec 2026 · 00–06 + recommendation</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (selector, root) { return (root || document).querySelector(selector); };
+  var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
+
+  /* Expanders ----------------------------------------------------------- */
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-expand]");
+    if (!button) return;
+    var target = document.getElementById(button.getAttribute("data-expand"));
+    if (!target) return;
+    var open = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!open));
+    target.hidden = open;
+  });
+
+  /* Surface toggles ----------------------------------------------------- */
+  $$(".stage").forEach(function (stage) {
+    var app = $(".app", stage);
+    if (!app) return;
+    $$("button[data-surface]", stage).forEach(function (button) {
+      button.addEventListener("click", function () {
+        var key = button.getAttribute("data-surface");
+        app.setAttribute("data-surface", key);
+        var surfaceTitle = $("[data-surface-title]", app);
+        if (surfaceTitle) {
+          surfaceTitle.textContent = key === "today"
+            ? surfaceTitle.getAttribute("data-title-today")
+            : surfaceTitle.getAttribute("data-title-after");
+        }
+        $$("button[data-surface]", stage).forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+        var state = $("[data-stage-state]", stage);
+        if (state) {
+          state.textContent = button.getAttribute("data-state-text") ||
+            (key === "today" ? "today · generic row" : "surface · proposed");
+        }
+        rebuildMaps(stage);
+      });
+    });
+  });
+
+  /* 00 — today's two paths ---------------------------------------------- */
+  var todayHead = {
+    model: {
+      title: "Planting plan with frost dates",
+      id: "f0e1d201",
+      cost: "$1.80",
+      tokens: "120k",
+      turns: "2",
+      msgs: "8",
+      context: "120k / 1m",
+      pct: "12.0%",
+      status: "working",
+      model: "claude-fable-5-2",
+      project: "orchard"
+    },
+    slash: {
+      title: "Untitled session",
+      id: "f0e1d202",
+      cost: "$0.02",
+      tokens: "25k",
+      turns: "1",
+      msgs: "2",
+      context: "25.0k / 1m",
+      pct: "2.5%",
+      status: "done",
+      model: "claude-haiku-5-5",
+      project: "live /prune"
+    }
+  };
+
+  function setText(root, selector, value) {
+    var el = $(selector, root);
+    if (el) el.textContent = value;
+  }
+
+  var app00 = document.getElementById("app00");
+  if (app00) {
+    var stage00 = app00.closest(".stage");
+    var setToday = function (key) {
+      var data = todayHead[key] || todayHead.model;
+      app00.setAttribute("data-session", key);
+      $$("[data-pane]", app00).forEach(function (pane) {
+        pane.hidden = pane.getAttribute("data-pane") !== key;
+      });
+      setText(app00, "[data-head-title]", data.title);
+      setText(app00, "[data-head-id]", data.id);
+      setText(app00, "[data-head-id-foot]", data.id);
+      setText(app00, "[data-stat='cost']", data.cost);
+      setText(app00, "[data-stat='tokens']", data.tokens);
+      setText(app00, "[data-stat='turns']", data.turns);
+      setText(app00, "[data-stat='msgs']", data.msgs);
+      var ctx = $("[data-stat='context']", app00);
+      if (ctx) ctx.innerHTML = data.context + " <em>" + data.pct + "</em>";
+      var ring = $(".ctx-ring", app00);
+      if (ring) ring.style.setProperty("--pct", data.pct);
+      var sub = $("[data-head-sub]", app00);
+      if (sub) sub.innerHTML = data.model + ' <span class="head-dot">·</span> ' + data.project;
+      var modelChip = $("[data-model-chip]", app00);
+      if (modelChip) modelChip.innerHTML = data.model + ' <span aria-hidden="true">▾</span>';
+      var footModel = $("[data-foot-model]", app00);
+      if (footModel) footModel.textContent = "main · " + data.model;
+      var pill = $("[data-head-status]", app00);
+      if (pill) {
+        pill.classList.toggle("is-done", data.status === "done");
+        var label = pill.querySelector("span");
+        if (label) label.textContent = data.status;
+      }
+      var state = $("[data-stage-state]", stage00);
+      if (state) state.textContent = key === "model" ? "tool group · 4 calls" : "raw command · Untitled session";
+      rebuildMaps(stage00);
+    };
+
+    $$("button[data-session]", stage00).forEach(function (button) {
+      button.addEventListener("click", function () {
+        var key = button.getAttribute("data-session");
+        $$("button[data-session]", stage00).forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+        setToday(key);
+      });
+    });
+    setToday("model");
+  }
+
+  /* 04 — context popover ------------------------------------------------ */
+  $$("[data-ctx-toggle]").forEach(function (toggle) {
+    var wrap = toggle.closest(".ctx-wrap");
+    var pop = $("[data-ctx-pop]", wrap);
+    var stage = toggle.closest(".stage");
+    var modes = stage ? $$("button[data-ctx-mode]", stage) : [];
+    if (!pop) return;
+
+    function setOpen(open, focusToggle) {
+      pop.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      modes.forEach(function (mode) {
+        mode.setAttribute("aria-pressed", String((mode.getAttribute("data-ctx-mode") === "open") === open));
+      });
+      var state = stage ? $("[data-stage-state]", stage) : null;
+      if (state) state.textContent = open ? "popover open · Skills row" : "popover closed";
+      if (!open && focusToggle) toggle.focus();
+    }
+
+    toggle.addEventListener("click", function () { setOpen(pop.hidden, false); });
+    modes.forEach(function (mode) {
+      mode.addEventListener("click", function () { setOpen(mode.getAttribute("data-ctx-mode") === "open", false); });
+    });
+    var close = $("[data-ctx-close]", pop);
+    if (close) close.addEventListener("click", function () { setOpen(false, true); });
+
+    document.addEventListener("pointerdown", function (event) {
+      if (pop.hidden) return;
+      if (wrap.contains(event.target)) return;
+      if (event.target.closest("[data-ctx-mode]")) return;
+      setOpen(false, false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !pop.hidden) setOpen(false, true);
+    });
+  });
+
+  /* 05 — picker --------------------------------------------------------- */
+  var picker = $("[data-picker]");
+  if (picker) {
+    var pickerToggle = $("[data-picker-toggle]");
+    var pickerStage = picker.closest(".stage");
+    var pickerSearch = $("[data-picker-search]", picker);
+    var pickerFilters = $$("[data-picker-filter]", picker);
+    var pickerItems = $$("[data-picker-item]", picker);
+    var pickerCount = $("[data-picker-count]", picker);
+    var pickerEmpty = $("[data-picker-empty]", picker);
+    var pickerModes = $$("button[data-picker-mode]", pickerStage);
+    var sourceFilter = "all";
+    var composer = $(".composer-input", picker.closest(".app"));
+    var composerStatus = $("[data-composer-status]", picker.closest(".app"));
+
+    function filterPicker() {
+      var query = (pickerSearch.value || "").trim().toLowerCase();
+      var visible = 0;
+      pickerItems.forEach(function (item) {
+        var source = item.getAttribute("data-source");
+        var haystack = (item.getAttribute("data-search") || item.textContent || "").toLowerCase();
+        var match = (sourceFilter === "all" || source === sourceFilter) && (!query || haystack.indexOf(query) !== -1);
+        item.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (pickerCount) pickerCount.textContent = visible + " of " + pickerItems.length + " fixture entries";
+      if (pickerEmpty) pickerEmpty.hidden = visible !== 0;
+    }
+
+    function setPickerOpen(open, focusSearch) {
+      picker.hidden = !open;
+      pickerToggle.setAttribute("aria-expanded", String(open));
+      pickerModes.forEach(function (mode) {
+        mode.setAttribute("aria-pressed", String((mode.getAttribute("data-picker-mode") === "open") === open));
+      });
+      var state = pickerStage ? $("[data-stage-state]", pickerStage) : null;
+      if (state) state.textContent = open ? "picker open · catalog text" : "picker closed · draft stays local";
+      if (open && focusSearch) pickerSearch.focus();
+    }
+
+    pickerToggle.addEventListener("click", function () {
+      setPickerOpen(picker.hidden, picker.hidden);
+    });
+    pickerModes.forEach(function (mode) {
+      mode.addEventListener("click", function () {
+        setPickerOpen(mode.getAttribute("data-picker-mode") === "open", false);
+      });
+    });
+    pickerSearch.addEventListener("input", filterPicker);
+    pickerSearch.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        var first = pickerItems.filter(function (item) { return !item.hidden; })[0];
+        if (first) {
+          event.preventDefault();
+          first.click();
+        }
+      }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !picker.hidden) {
+        event.preventDefault();
+        setPickerOpen(false, false);
+        pickerToggle.focus();
+      }
+    });
+    pickerFilters.forEach(function (filter) {
+      filter.addEventListener("click", function () {
+        sourceFilter = filter.getAttribute("data-picker-filter");
+        pickerFilters.forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === filter));
+        });
+        filterPicker();
+      });
+    });
+    pickerItems.forEach(function (item) {
+      item.addEventListener("click", function () {
+        var name = item.getAttribute("data-name");
+        if (!name || !composer) return;
+        var insert = "/" + name + " ";
+        composer.value = composer.value.trim() ? composer.value.replace(/\s*$/, " ") + insert : insert;
+        composer.focus();
+        if (composerStatus) {
+          composerStatus.textContent = "inserted /" + name + " · not sent";
+          composerStatus.classList.add("is-live");
+        }
+        setPickerOpen(false, false);
+      });
+    });
+    setPickerOpen(true, false);
+  }
+
+  /* 06 — library -------------------------------------------------------- */
+  var library = $("[data-library]");
+  if (library) {
+    var libStage = library.closest(".stage");
+    var libToggle = $("[data-lib-toggle]", library.closest(".app"));
+    var libClose = $("[data-lib-close]", library);
+    var libSearch = $("[data-lib-search-input]", library);
+    var libFilters = $$("[data-lib-filter]", library);
+    var libItems = $$("[data-lib-item]", library);
+    var libCount = $("[data-lib-count]", library);
+    var libEmpty = $("[data-lib-empty]", library);
+    var libSource = "all";
+
+    function filterLibrary() {
+      var query = (libSearch.value || "").trim().toLowerCase();
+      var visible = 0;
+      libItems.forEach(function (item) {
+        var source = item.getAttribute("data-source");
+        var haystack = (item.getAttribute("data-search") || item.textContent || "").toLowerCase();
+        var match = (libSource === "all" || source === libSource) && (!query || haystack.indexOf(query) !== -1);
+        item.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (libCount) libCount.textContent = visible + " of 120 shown";
+      if (libEmpty) libEmpty.hidden = visible !== 0;
+    }
+
+    function setLibraryOpen(open) {
+      library.hidden = !open;
+      if (libToggle) libToggle.setAttribute("aria-pressed", String(open));
+      if (libStage) {
+        var state = $("[data-stage-state]", libStage);
+        var tone = library.closest(".app").getAttribute("data-tone");
+        if (state) state.textContent = open
+          ? (tone === "skill" ? "skill band · rose · legend entry" : "skill band · other · grey")
+          : "library closed · skill band visible";
+      }
+      requestAnimationFrame(function () { if (libStage) rebuildMaps(libStage); });
+    }
+
+    if (libToggle) {
+      libToggle.addEventListener("click", function () { setLibraryOpen(library.hidden); });
+    }
+    if (libClose) libClose.addEventListener("click", function () {
+      setLibraryOpen(false);
+      if (libToggle) libToggle.focus();
+    });
+    libSearch.addEventListener("input", filterLibrary);
+    libFilters.forEach(function (filter) {
+      filter.addEventListener("click", function () {
+        libSource = filter.getAttribute("data-lib-filter");
+        libFilters.forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === filter));
+        });
+        filterLibrary();
+      });
+    });
+  }
+
+  /* 06 — minimap tone --------------------------------------------------- */
+  var app06 = document.getElementById("app06");
+  if (app06) {
+    var stage06 = app06.closest(".stage");
+    $$("button[data-tone]", stage06).forEach(function (button) {
+      button.addEventListener("click", function () {
+        var tone = button.getAttribute("data-tone");
+        app06.setAttribute("data-tone", tone);
+        $$("button[data-tone]", stage06).forEach(function (other) {
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+        var state = $("[data-stage-state]", stage06);
+        if (state) state.textContent = tone === "skill" ? "skill band · rose · legend entry" : "skill band · other · grey";
+        rebuildMaps(stage06);
+      });
+    });
+  }
+
+  /* Minimap ------------------------------------------------------------- */
+  var mapZones = [];
+  var mapKinds = { user: "user", assistant: "assistant", tool: "tool", skill: "skill", agent: "agent" };
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function buildZone(zone) {
+    var app = zone.closest(".app");
+    var track = $("[data-mm-track]", zone);
+    var tip = $("[data-mm-label]", zone);
+    var scroll = app ? $(".scroll", app) : null;
+    if (!app || !track || !scroll) return;
+
+    $$(".mm-band", track).forEach(function (band) { band.remove(); });
+
+    var elements = $$("[data-mm]", app).filter(function (el) {
+      return el.offsetParent !== null && !el.closest("[hidden]");
+    });
+    var total = Math.max(scroll.scrollHeight, 1);
+    var tone = app.getAttribute("data-tone");
+
+    elements.forEach(function (el) {
+      var kind = el.getAttribute("data-mm");
+      var isMutedSkill = kind === "skill" && tone === "other";
+      var label = el.getAttribute("data-mm-label") || mapKinds[kind] || "band";
+      var sub = el.getAttribute("data-mm-sub") || "band";
+      var displaySub = isMutedSkill ? "today: falls through to other" : sub;
+      var top = Math.max(0, Math.min(96, (el.offsetTop / total) * 100));
+      var height = Math.max(2.4, Math.min(28, (el.offsetHeight / total) * 100));
+      var band = document.createElement("button");
+      band.type = "button";
+      band.className = "mm-band is-" + kind;
+      band.style.top = top.toFixed(2) + "%";
+      band.style.height = height.toFixed(2) + "%";
+      band.setAttribute("data-kind", isMutedSkill ? "other" : (mapKinds[kind] || "other"));
+      band.setAttribute("data-label", label);
+      band.setAttribute("data-sub", displaySub);
+      band.setAttribute("aria-label", isMutedSkill
+        ? "Skill band: " + label + ", shown as other"
+        : (mapKinds[kind] || "Band") + " band: " + label);
+      if (tip && tip.id) band.setAttribute("aria-describedby", tip.id);
+      band.addEventListener("click", function () {
+        scroll.scrollTo({ top: Math.max(0, el.offsetTop - 8), behavior: reduceMotion ? "auto" : "smooth" });
+        scroll.focus({ preventScroll: true });
+      });
+      track.appendChild(band);
+    });
+
+    updateWindow(zone);
+  }
+
+  function updateWindow(zone) {
+    var app = zone.closest(".app");
+    var scroll = app ? $(".scroll", app) : null;
+    var win = $("[data-mm-window]", zone);
+    var track = $("[data-mm-track]", zone);
+    if (!scroll || !win || !track) return;
+    var total = Math.max(scroll.scrollHeight, 1);
+    var visible = Math.min(scroll.clientHeight, total);
+    win.style.top = Math.min(96, (scroll.scrollTop / total) * 100).toFixed(2) + "%";
+    win.style.height = Math.max(4, (visible / total) * 100).toFixed(2) + "%";
+  }
+
+  function showTip(zone, band) {
+    var tip = zone._tip;
+    if (!tip || !band) return;
+    var kind = band.getAttribute("data-kind") || "other";
+    var type = $(".mm-label-type", tip);
+    var name = $(".mm-label-name", tip);
+    var sub = $(".mm-label-sub", tip);
+    if (type) type.textContent = kind === "other" ? "other" : kind;
+    if (name) name.textContent = band.getAttribute("data-label") || "band";
+    if (sub) sub.textContent = band.getAttribute("data-sub") || "band";
+    tip.setAttribute("data-kind", kind);
+    var zoneRect = zone.getBoundingClientRect();
+    var bandRect = band.getBoundingClientRect();
+    var tipHeight = tip.offsetHeight || 45;
+    var top = bandRect.top - zoneRect.top + bandRect.height / 2 - tipHeight / 2;
+    top = Math.max(4, Math.min(zoneRect.height - tipHeight - 4, top));
+    tip.style.top = top.toFixed(1) + "px";
+    tip.classList.add("is-visible");
+  }
+
+  function hideTip(zone) {
+    if (zone._tip) zone._tip.classList.remove("is-visible");
+  }
+
+  $$(".mm-zone").forEach(function (zone) {
+    var track = $("[data-mm-track]", zone);
+    var scroll = null;
+    zone._tip = $("[data-mm-label]", zone);
+    mapZones.push(zone);
+    if (!track) return;
+
+    track.addEventListener("pointerover", function (event) {
+      var band = event.target.closest(".mm-band");
+      if (band) showTip(zone, band);
+    });
+    track.addEventListener("pointerout", function (event) {
+      var band = event.target.closest(".mm-band");
+      if (!band) return;
+      var next = event.relatedTarget;
+      if (!(next && next.closest && next.closest(".mm-band"))) hideTip(zone);
+    });
+    track.addEventListener("focusin", function (event) {
+      var band = event.target.closest(".mm-band");
+      if (band) showTip(zone, band);
+    });
+    track.addEventListener("focusout", function (event) {
+      var next = event.relatedTarget;
+      if (!(next && next.closest && next.closest(".mm-band"))) hideTip(zone);
+    });
+    track.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") hideTip(zone);
+    });
+
+    var app = zone.closest(".app");
+    scroll = app ? $(".scroll", app) : null;
+    if (scroll) {
+      scroll.addEventListener("scroll", function () { updateWindow(zone); }, { passive: true });
+    }
+    zone._rebuild = function () { buildZone(zone); };
+  });
+
+  function rebuildMaps(root) {
+    var scope = root || document;
+    $$(".mm-zone", scope).forEach(function (zone) {
+      if (zone._rebuild) zone._rebuild();
+    });
+  }
+
+  function buildAllMaps() {
+    mapZones.forEach(function (zone) { buildZone(zone); });
+  }
+
+  if ("ResizeObserver" in window) {
+    $$(".app").forEach(function (app) {
+      var frame = 0;
+      var observer = new ResizeObserver(function () {
+        if (frame) cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(function () {
+          frame = 0;
+          rebuildMaps(app);
+        });
+      });
+      observer.observe(app);
+    });
+  }
+
+  window.addEventListener("resize", function () { requestAnimationFrame(buildAllMaps); });
+
+  /* Jump nav current section ------------------------------------------- */
+  var sections = $$(".study");
+  var jumpLinks = $$(".jump a");
+  function markCurrent() {
+    var y = window.scrollY + 130;
+    var current = "";
+    sections.forEach(function (section) {
+      if (section.offsetTop <= y) current = section.id;
+    });
+    jumpLinks.forEach(function (link) {
+      link.classList.toggle("is-current", link.getAttribute("href") === "#" + current);
+    });
+  }
+  window.addEventListener("scroll", markCurrent, { passive: true });
+
+  requestAnimationFrame(function () {
+    buildAllMaps();
+    markCurrent();
+  });
+})();
+</script>
+</body>
+</html>

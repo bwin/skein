@@ -1,0 +1,40 @@
+{
+  "name": "mode-manual-nosettings",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-016000000000",
+  "resume": null,
+  "mode": "manual",
+  "extra": [
+    "--setting-sources",
+    "project"
+  ],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "manual",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-016000000000",
+    "--setting-sources",
+    "project"
+  ],
+  "turns": [
+    {
+      "text": "Answer with this one word: ripe"
+    }
+  ],
+  "startedAt": "2026-03-02T14:00:00.000Z",
+  "durationMs": 3600,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\mode-manual-nosettings.jsonl",
+    "bytes": 8294,
+    "events": 11
+  }
+}

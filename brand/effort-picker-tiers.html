@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A compact five-bar effort picker with a tightened, content-sized pill and a tiered active bar: lo 7px, med 9px, hi/xhi/max 11px. All six readout states at composer and settings size, current vs variation.">
+<title>Skein — effort picker, tight + tiered</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     Study chrome — light. Only --chrome-* tokens belong at page level.
+     The product palette is scoped to the dark stage, bench and turbo strip.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, textarea { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, textarea, select, input):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 26px clamp(14px, 3.1vw, 42px) 48px;
+  }
+
+  /* Top line --------------------------------------------------------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brandline svg { width: 22px; height: 22px; flex: none; }
+  .brand-word { font-weight: 500; }
+  .brand-sub {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+    white-space: nowrap;
+  }
+  .topmeta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .pending-tag {
+    padding: 2px 6px;
+    border: 1px dashed var(--chrome-rule-strong);
+    border-radius: 2px;
+    color: var(--chrome-amber);
+    white-space: nowrap;
+  }
+
+  /* Intro ------------------------------------------------------------------ */
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: 36px;
+    align-items: start;
+    padding: 34px 0 24px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+  }
+  h1 {
+    margin: 11px 0 0;
+    font-size: 30px;
+    line-height: 1.08;
+    letter-spacing: -.028em;
+    font-weight: 620;
+    color: var(--chrome-ink);
+  }
+  .lede {
+    margin: 12px 0 0;
+    max-width: 780px;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .lede b { color: var(--chrome-ink); font-weight: 600; }
+  .lede code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  .intro-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 13px; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 5px;
+    border: 1px solid #cfc6b7;
+    border-radius: 2px;
+    background: #f0ebe1;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-muted);
+    white-space: nowrap;
+  }
+  .tag.is-accent {
+    color: var(--chrome-accent);
+    border-color: #a9c3d6;
+    background: var(--chrome-accent-soft);
+  }
+  .tag.is-warn {
+    color: var(--chrome-amber);
+    border-color: #d8c39d;
+    background: #f3ead8;
+  }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    padding: 10px 12px;
+    box-shadow: 0 16px 38px rgba(61, 51, 33, .09);
+  }
+  .spec-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-title span:last-child { letter-spacing: .06em; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .spec-row dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font: 9.5px/1.4 var(--mono);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .spec-row dd b { color: var(--chrome-ink); font-weight: 600; }
+  .spec-note {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-muted);
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .spec-note b { color: var(--chrome-ink); font-weight: 600; }
+
+  /* Shared section shell --------------------------------------------------- */
+  .section {
+    margin-top: 20px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 18px 44px rgba(61, 51, 33, .08);
+    overflow: hidden;
+  }
+  .section-head {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding: 13px 16px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .section-num {
+    width: 30px;
+    height: 22px;
+    margin-top: 1px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    font: 9px/1 var(--mono);
+    letter-spacing: .08em;
+    color: var(--chrome-amber);
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 620;
+    letter-spacing: -.012em;
+    color: var(--chrome-ink);
+  }
+  .section-head p {
+    margin: 4px 0 0;
+    max-width: 800px;
+    color: var(--chrome-muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .section-head p b { color: var(--chrome-ink); font-weight: 600; }
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .section-tag.is-live { color: var(--chrome-done); border-color: #b7d2c2; background: #edf5ef; }
+  .section-tag::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .section-body { padding: 16px; }
+
+  .reset-btn {
+    padding: 5px 8px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-muted);
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .reset-btn:hover { border-color: var(--chrome-accent); color: var(--chrome-accent); }
+  .reset-btn:focus-visible { outline-color: var(--chrome-accent); }
+
+  /* Dark product surfaces -------------------------------------------------- */
+  .stage,
+  .bench,
+  .turbo-strip {
+    --app-bg: #080b0f;
+    --app-bg-raised: #0b0f14;
+    --app-panel: #0f141a;
+    --app-panel-2: #121922;
+    --app-line: #202933;
+    --app-line-strong: #2d3a48;
+    --app-text: #e8eef6;
+    --app-text-2: #c4d1df;
+    --app-muted: #8c9bac;
+    --app-faint: #627182;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-queued: #8394a8;
+
+    --text: var(--app-text);
+    --text-2: var(--app-text-2);
+    --muted: var(--app-muted);
+    --faint: var(--app-faint);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+
+    color-scheme: dark;
+    color: var(--text);
+  }
+  .stage ::selection,
+  .bench ::selection,
+  .turbo-strip ::selection { background: #274763; color: var(--text); }
+  .stage :where(button, textarea):focus-visible,
+  .bench :where(button):focus-visible,
+  .turbo-strip :where(button):focus-visible { outline-color: var(--accent); }
+
+  /* 01 · live composer ----------------------------------------------------- */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    padding: 26px clamp(14px, 3vw, 30px) 16px;
+    background:
+      radial-gradient(58% 64% at 50% 106%, rgba(115, 183, 255, .15), transparent 72%),
+      radial-gradient(38% 40% at 18% 108%, rgba(179, 156, 255, .08), transparent 74%),
+      linear-gradient(to top, rgba(19, 31, 45, .5), rgba(8, 12, 17, 0) 64%),
+      var(--app-bg);
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    width: min(760px, 100%);
+    margin: 0 auto 10px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #4f5e6e;
+  }
+  .stage-head b { color: #6f8294; font-weight: 500; }
+  .composer-mock {
+    position: relative;
+    z-index: 1;
+    width: min(760px, 100%);
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid rgba(232, 238, 246, .16);
+    border-radius: 16px;
+    background: rgba(10, 16, 22, .74);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 0 0 1px rgba(255, 255, 255, .025);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+    cursor: text;
+  }
+  .composer-mock:focus-within {
+    border-color: rgba(115, 183, 255, .5);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      0 0 0 1px rgba(115, 183, 255, .2),
+      inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  .composer-body { padding: 10px 12px 8px; }
+  .composer-input {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    resize: none;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: #eef5fd;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .composer-input::placeholder { color: #6b7d8f; }
+  .composer-input:focus-visible { outline: none; }
+  .composer-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding: 4px 10px 10px;
+  }
+  .composer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 1 auto;
+    max-width: 30ch;
+    height: 22px;
+    min-width: 0;
+    padding: 0 7px;
+    border: 1px solid rgba(232, 238, 246, .1);
+    border-radius: 6px;
+    background: rgba(17, 24, 32, .6);
+    color: #c8d9e8;
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .chip-k {
+    flex: none;
+    color: #7f93a6;
+    font-size: 9px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .chip-v {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .composer-spacer { flex: 1; min-width: 0; }
+  .composer-caret {
+    flex: none;
+    width: 1px;
+    height: 12px;
+    background: var(--accent);
+    opacity: .55;
+  }
+  .stage-status {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    width: min(760px, 100%);
+    min-height: 30px;
+    margin: 11px auto 0;
+    font: 8.5px/1.5 var(--mono);
+    color: #5d6c7c;
+  }
+  .stage-status b { color: #c8d9e8; font-weight: 500; }
+  .status-k { color: #4f5e6e; letter-spacing: .06em; text-transform: uppercase; }
+  .status-sep { color: #2d3a48; }
+  .status-dot {
+    width: 5px;
+    height: 5px;
+    margin-right: 2px;
+    border-radius: 50%;
+    background: #3a4858;
+    box-shadow: 0 0 0 1px rgba(232, 238, 246, .04);
+  }
+  .status-dot.is-on { background: var(--accent); }
+  .status-dot.is-warn { background: var(--run); }
+
+  .tryit-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    padding: 12px 16px 14px;
+    background: var(--chrome-paper-soft);
+  }
+  .tryit-hint {
+    margin: 0;
+    color: var(--chrome-muted);
+    font: 9.5px/1.55 var(--mono);
+  }
+  .tryit-hint b { color: var(--chrome-ink); font-weight: 600; }
+  .tryit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .study-btn {
+    padding: 5px 8px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-muted);
+    font: 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .study-btn:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent); }
+  .study-btn[aria-pressed="true"] {
+    border-color: var(--chrome-accent);
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+  }
+  .study-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .study-btn:focus-visible { outline-color: var(--chrome-accent); }
+
+  /* Effort control — production geometry, tightened compact slot ----------- */
+  .effort-control {
+    --effort-value-w: 3ch;
+    --effort-pad-x: 7px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    width: fit-content;
+    height: 22px;
+    padding: 0 var(--effort-pad-x);
+    border: 1px solid rgba(232, 238, 246, .1);
+    border-radius: 6px;
+    background: rgba(17, 24, 32, .6);
+    color: #c8d9e8;
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .effort-key {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7f93a6;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .effort-key:hover:not(:disabled) { color: #c8d9e8; }
+  .effort-key:focus-visible {
+    border-radius: 2px;
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .effort-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+    height: 12px;
+  }
+  .effort-bar {
+    display: grid;
+    place-items: end center;
+    width: 8px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    line-height: 0;
+    cursor: pointer;
+  }
+  .effort-bar i {
+    display: block;
+    width: 3px;
+    height: 7px;
+    background: #3a4858;
+    transition: background-color 120ms linear;
+  }
+  .effort-bar.is-selected i {
+    height: 11px;
+    background: var(--accent);
+  }
+
+  /* Tiered selected heights: only the selected bar moves. */
+  .effort-control--tiered[data-selected="lo"] .effort-bar.is-selected i { height: 7px; }
+  .effort-control--tiered[data-selected="med"] .effort-bar.is-selected i { height: 9px; }
+  .effort-control--tiered[data-selected="hi"] .effort-bar.is-selected i,
+  .effort-control--tiered[data-selected="xhi"] .effort-bar.is-selected i,
+  .effort-control--tiered[data-selected="max"] .effort-bar.is-selected i { height: 11px; }
+
+  .effort-bar:hover:not(:disabled) i { background: #6f8294; }
+  .effort-bar.is-selected:hover:not(:disabled) i { background: var(--accent); }
+  .effort-bar:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+
+  .effort-value {
+    display: block;
+    flex: none;
+    width: max-content;
+    min-width: var(--effort-value-w);
+    max-width: none;
+    overflow: visible;
+    color: #c8d9e8;
+    text-align: left;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .effort-value.is-warn { color: var(--run); }
+
+  /* Today's compact pill keeps the original 50px CLI-era slot. */
+  .effort-control.is-legacy { --effort-value-w: 50px; }
+  .effort-control.is-legacy .effort-value {
+    width: var(--effort-value-w);
+    min-width: var(--effort-value-w);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .effort-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .effort-probe {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+    white-space: pre;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  .effort-control.is-disabled {
+    border-color: rgba(232, 238, 246, .07);
+    background: rgba(17, 24, 32, .35);
+  }
+  .effort-control.is-disabled .effort-key { color: #647585; cursor: not-allowed; }
+  .effort-control.is-disabled .effort-bar { cursor: not-allowed; }
+  .effort-control.is-disabled .effort-bar i { background: #2a3643; }
+  .effort-control.is-disabled .effort-bar.is-selected i { background: #3d5f7e; }
+  .effort-control.is-disabled .effort-value { color: #647585; }
+
+  /* 01b · max +2px, hover previews the active height ----------------------- */
+  /* The track grows to 13px but its 1px top margin keeps the 11px bars on
+     exactly the same baseline as 01. The bottom 1px padding reserves the
+     extra pixel below that baseline, so nothing clips and the max bar grows
+     1px above and 1px below the 11px footprint. */
+  .effort-control--compact.effort-control--max-tall .effort-bars {
+    height: 13px;
+    margin-top: 1px;
+  }
+  .effort-control--compact.effort-control--max-tall .effort-bar {
+    height: 13px;
+    padding-bottom: 1px;
+  }
+  .effort-control--max-tall.effort-control--tiered[data-selected="max"] .effort-bar.is-selected i,
+  .effort-control--hover-tier .effort-bar:nth-child(5):hover:not(:disabled) i {
+    height: 13px;
+  }
+  /* Hover previews the active height: lo 7 · med 9 · hi 11 · xhi 11 · max 13.
+     The selected bar already carries its active height, so hovering it is a
+     no-op beyond the existing hover colour. */
+  .effort-control--hover-tier .effort-bar:nth-child(1):hover:not(:disabled) i { height: 7px; }
+  .effort-control--hover-tier .effort-bar:nth-child(2):hover:not(:disabled) i { height: 9px; }
+  .effort-control--hover-tier .effort-bar:nth-child(3):hover:not(:disabled) i,
+  .effort-control--hover-tier .effort-bar:nth-child(4):hover:not(:disabled) i { height: 11px; }
+
+  /* Settings --------------------------------------------------------------- */
+  .effort-control--settings {
+    --effort-value-w: 58px;
+    gap: 6px;
+    height: 30px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+  .effort-control--settings .effort-bars { gap: 3px; height: 14px; }
+  .effort-control--settings .effort-bar { width: 9px; height: 14px; }
+  .effort-control--settings .effort-bar i { width: 4px; height: 8px; }
+  .effort-control--settings .effort-bar.is-selected i { height: 12px; }
+  .effort-control--settings.is-legacy .effort-value {
+    width: 58px;
+    min-width: 58px;
+  }
+  .effort-control--settings.effort-control--tiered[data-selected="lo"] .effort-bar.is-selected i { height: 8px; }
+  .effort-control--settings.effort-control--tiered[data-selected="med"] .effort-bar.is-selected i { height: 10px; }
+  .effort-control--settings.effort-control--tiered[data-selected="hi"] .effort-bar.is-selected i,
+  .effort-control--settings.effort-control--tiered[data-selected="xhi"] .effort-bar.is-selected i,
+  .effort-control--settings.effort-control--tiered[data-selected="max"] .effort-bar.is-selected i { height: 12px; }
+
+  /* 02/03 · comparison benches --------------------------------------------- */
+  .compare-group + .compare-group { margin-top: 16px; }
+  .compare-group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+  }
+  .compare-group-head h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    color: var(--chrome-ink);
+  }
+  .compare-group-head h3 span {
+    color: var(--chrome-faint);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .compare-group-head p {
+    margin: 0 0 0 auto;
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+  }
+  .bench {
+    border: 1px solid #26313d;
+    border-radius: 3px;
+    background: #090d12;
+  }
+  .bench-row { padding: 11px 13px 13px; }
+  .bench-row + .bench-row { border-top: 1px solid #1b242e; }
+  .bench-row.is-variation {
+    background: rgba(115, 183, 255, .035);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .bench-row-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+  }
+  .bench-tag {
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #7f93a6;
+  }
+  .bench-tag.is-accent { color: var(--accent); }
+  .bench-note {
+    margin-left: auto;
+    color: #4f5e6e;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    min-width: 0;
+  }
+  .pill-cell { flex: 1 1 164px; min-width: 0; max-width: 190px; }
+  .pill-cell--settings { flex-basis: 184px; max-width: 210px; }
+  .specimen { min-width: 0; }
+  .specimen .effort-control { margin-bottom: 6px; }
+  .specimen-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .specimen-line {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+  }
+  .specimen-short {
+    flex: none;
+    color: #c8d9e8;
+    font: 500 8.5px/1.2 var(--mono);
+    letter-spacing: .03em;
+  }
+  .specimen-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #627182;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .specimen-size {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #4f5e6e;
+    font: 8px/1.3 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .width-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid #1b242e;
+    color: #4f5e6e;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .03em;
+  }
+  .width-note b { color: #8c9bac; font-weight: 500; }
+  .width-note i {
+    display: inline-block;
+    width: 3px;
+    height: 9px;
+    background: var(--accent);
+  }
+
+  /* Turbo strip ------------------------------------------------------------ */
+  .turbo-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 13px 14px;
+    border: 1px solid #26313d;
+    border-radius: 3px;
+    background: #0a0e13;
+  }
+  .turbo-copy { min-width: 0; }
+  .turbo-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--run);
+  }
+  .turbo-kicker::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--run);
+  }
+  .turbo-copy h3 {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .turbo-copy p {
+    margin: 4px 0 0;
+    max-width: 620px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .turbo-copy p b { color: var(--text-2); font-weight: 500; }
+  .turbo-specimen { justify-self: end; min-width: 0; }
+  .turbo-specimen .specimen .effort-control { margin-bottom: 6px; }
+  .turbo-specimen .specimen-size { color: #6f8294; }
+  .turbo-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin-top: 7px;
+    color: #4f5e6e;
+    font: 8px/1.4 var(--mono);
+  }
+  .turbo-metrics b { color: #8c9bac; font-weight: 500; }
+
+  /* 04 · legend / notes ---------------------------------------------------- */
+  .legend-wrap { min-width: 0; }
+  .legend-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 10px;
+  }
+  .legend-table th {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--chrome-rule-strong);
+    text-align: left;
+    vertical-align: bottom;
+    color: var(--chrome-faint);
+    font: 8px/1.3 var(--mono);
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .legend-table th:nth-child(1) { width: 25%; }
+  .legend-table th:nth-child(2) { width: 10%; }
+  .legend-table th:nth-child(3) { width: 14%; }
+  .legend-table th:nth-child(4) { width: 14%; }
+  .legend-table th:nth-child(5) { width: 37%; }
+  .legend-table td {
+    padding: 7px 6px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    vertical-align: middle;
+    color: var(--chrome-ink-soft);
+  }
+  .legend-table tbody tr:last-child td { border-bottom: 0; }
+  .legend-table tbody tr:hover { background: #f7f4ed; }
+  .legend-table .legend-level { color: var(--chrome-ink); font-size: 10.5px; }
+  .legend-table .legend-short {
+    color: var(--chrome-ink);
+    font: 600 10px/1 var(--mono);
+    letter-spacing: .04em;
+  }
+  .legend-table .legend-bar {
+    color: var(--chrome-ink-soft);
+    font: 9px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .legend-table .legend-bar i {
+    display: inline-block;
+    width: 3px;
+    margin-right: 5px;
+    background: var(--chrome-accent);
+    vertical-align: -1px;
+  }
+  .legend-table .legend-bar.is-none { color: var(--chrome-faint); }
+  .legend-table .legend-full { color: var(--chrome-muted); font-size: 10px; }
+  .legend-foot {
+    margin: 8px 0 0;
+    color: var(--chrome-faint);
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .legend-foot b { color: var(--chrome-ink-soft); font-weight: 500; }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .note-card {
+    padding: 11px 12px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: #f7f4ed;
+  }
+  .note-card h3 {
+    margin: 0 0 5px;
+    color: var(--chrome-faint);
+    font: 500 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .note-card p {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .note-card p + p { margin-top: 7px; }
+  .note-card b { color: var(--chrome-ink); font-weight: 600; }
+
+  .recommend {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border: 1px solid #bfd0dd;
+    border-left: 3px solid var(--chrome-accent);
+    border-radius: 2px;
+    background: var(--chrome-accent-soft);
+  }
+  .recommend h3 {
+    margin: 0;
+    padding-top: 1px;
+    color: var(--chrome-accent);
+    font: 500 8px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .recommend p {
+    margin: 0;
+    color: #2f4b61;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .recommend b { color: #1c3b52; font-weight: 600; }
+
+  .manifest-note {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 1px dashed var(--chrome-rule-strong);
+    border-radius: 2px;
+    background: #f7f4ed;
+  }
+  .manifest-note h3 {
+    margin: 0;
+    color: var(--chrome-amber);
+    font: 500 8px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .manifest-note p {
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .manifest-note code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 22px;
+    margin-top: 20px;
+    padding-top: 13px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 9px/1.6 var(--mono);
+  }
+  .foot .foot-spacer { flex: 1; }
+  .foot b { color: var(--chrome-muted); font-weight: 500; }
+
+  /* Motion ----------------------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .effort-bar i { transition: none !important; }
+  }
+
+  /* Layout ----------------------------------------------------------------- */
+  @media (max-width: 1120px) {
+    .intro { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    .spec { max-width: 560px; }
+  }
+  @media (max-width: 980px) {
+    .page { padding: 24px 22px 42px; }
+    .section-head { grid-template-columns: 34px minmax(0, 1fr) auto; }
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 22px 16px 38px; }
+    h1 { font-size: 25px; }
+    .topbar { align-items: flex-start; }
+    .brand-sub { display: none; }
+    .topmeta { gap: 7px; }
+    .stage { padding: 18px 14px 14px; }
+    .composer-actions { gap: 5px; padding: 4px 9px 9px; }
+    .stage-status { min-height: 40px; }
+    .section-head { grid-template-columns: 1fr auto; gap: 8px 10px; }
+    .section-num { display: none; }
+    .section-body { padding: 13px; }
+    .pill-cell { flex-basis: 164px; }
+    .pill-cell--settings { flex-basis: 184px; }
+    .turbo-strip { grid-template-columns: 1fr; gap: 12px; }
+    .turbo-specimen { justify-self: start; }
+    .recommend, .manifest-note { grid-template-columns: 1fr; gap: 4px; }
+  }
+  @media (max-width: 620px) {
+    .topmeta .meta-date { display: none; }
+    .compare-group-head p { margin-left: 0; width: 100%; }
+    .legend-table { font-size: 9.5px; }
+    .legend-table th:nth-child(1) { width: 27%; }
+    .legend-table th:nth-child(2) { width: 9%; }
+    .legend-table th:nth-child(3) { width: 15%; }
+    .legend-table th:nth-child(4) { width: 15%; }
+    .legend-table th:nth-child(5) { width: 34%; }
+    .legend-table td { padding: 6px 4px; }
+    .legend-table th { padding: 4px; }
+  }
+  @media (max-width: 540px) {
+    .composer-chip .chip-k { display: none; }
+    .tryit-foot { align-items: flex-start; }
+    .tryit-hint { font-size: 9px; }
+  }
+  @media (max-width: 420px) {
+    .page { padding: 20px 13px 34px; }
+    h1 { font-size: 23px; }
+    .section-body { padding: 11px; }
+    .bench-row { padding: 10px 11px 11px; }
+    .pill-cell { flex-basis: 158px; }
+    .pill-cell--settings { flex-basis: 176px; }
+    .legend-table .legend-full { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="topbar">
+    <div class="brandline">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+        <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#2a628f" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#5b4a8a" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#736c60" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+      </svg>
+      <span class="brand-word">SKEIN</span>
+      <span class="brand-sub">/ brand studies</span>
+    </div>
+    <div class="topmeta">
+      <span>proto</span>
+      <span class="meta-date">2026-12-07</span>
+      <span class="pending-tag">index entry pending</span>
+    </div>
+  </header>
+
+  <header class="intro">
+    <div>
+      <div class="kicker">skein / control explorations / effort picker</div>
+      <h1>Effort picker — tight + tiered</h1>
+      <p class="lede">
+        The compact five-bar picker, retuned twice. The value slot now fits the
+        longest normal label (<code>xhi</code> / <code>max</code>) instead of today's
+        50px CLI-era field, and the selected bar grades with the level:
+        <b>lo</b> changes colour only, <b>med</b> lifts halfway, <b>hi</b>,
+        <b>xhi</b> and <b>max</b> reach full height. The pill is narrower and
+        content-sized, with the left and right insets mirrored. The settings control
+        keeps today's width; only its active bar grades.
+      </p>
+      <div class="intro-tags">
+        <span class="tag is-accent">variation</span>
+        <span class="tag">compact + settings</span>
+        <span class="tag">six readout states</span>
+        <span class="tag">custom label grows</span>
+      </div>
+    </div>
+    <aside class="spec" aria-label="Rendered control measurements">
+      <div class="spec-title"><span>control spec</span><span>measured 1×</span></div>
+      <dl>
+        <div class="spec-row"><dt>compact pill</dt><dd><b data-measure="compact-tight">—</b> × 22 px</dd></div>
+        <div class="spec-row"><dt>today</dt><dd><span data-measure="compact-current">—</span> × 22 px</dd></div>
+        <div class="spec-row"><dt>value slot</dt><dd><b data-measure="slot">—</b> · 3ch field</dd></div>
+        <div class="spec-row"><dt>compact insets</dt><dd><b data-measure="insets">—</b> px inside</dd></div>
+        <div class="spec-row"><dt>turbo</dt><dd><b data-measure="turbo">—</b> × 22 px</dd></div>
+        <div class="spec-row"><dt>settings</dt><dd><span data-measure="settings">—</span> × 30 px</dd></div>
+        <div class="spec-row"><dt>active bars</dt><dd>7 / 9 / 11 · 8 / 10 / 12</dd></div>
+      </dl>
+      <p class="spec-note">
+        <b>Six readout states, five levels.</b> The leading <b>effort</b> key is a
+        separate reset to the CLI default, not a sixth bar. Insets are measured
+        inside the 1px border; add 1px for the outer edge.
+      </p>
+    </aside>
+  </header>
+
+  <!-- 01 · live composer --------------------------------------------------- -->
+  <section class="section" aria-labelledby="live-title">
+    <header class="section-head">
+      <span class="section-num" aria-hidden="true">01</span>
+      <div>
+        <h2 id="live-title">Feel it in the composer row</h2>
+        <p>
+          One live compact picker. Click a bar, hover it, or tab in and use
+          <b>← → ↑ ↓</b> with <b>Home / End</b>. The <b>effort</b> key resets to the
+          CLI default (<b>?</b>). Normal labels never move the pill; the custom
+          <b>turbo</b> state grows it.
+        </p>
+      </div>
+      <span class="section-tag is-live">live</span>
+    </header>
+    <div class="stage">
+      <div class="stage-head"><span>composer context</span><span>·</span><b>effort pill is live</b></div>
+      <div class="composer-mock" aria-label="Composer context">
+        <div class="composer-body">
+          <textarea class="composer-input" rows="2" spellcheck="false" aria-label="Prompt">Refactor the attach path without changing behavior. Keep the current session shell intact.</textarea>
+        </div>
+        <div class="composer-actions">
+          <span class="composer-chip"><span class="chip-k">model</span><span class="chip-v">sonnet 5.5</span></span>
+          <div id="live-picker"></div>
+          <span class="composer-spacer"></span>
+          <span class="composer-caret" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="stage-status" aria-hidden="true">
+        <span class="status-dot" data-live-dot></span>
+        <span class="status-k">applied</span><b data-live-value>med</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">bar</span><b data-live-height>9 px</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">slot</span><b data-live-slot>—</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">pill</span><b data-live-width>—</b>
+      </div>
+    </div>
+    <div class="tryit-foot">
+      <p class="tryit-hint">
+        click a bar · arrows · Home / End · <b>effort</b> resets to <b>?</b>
+      </p>
+      <div class="tryit-actions">
+        <button class="study-btn" type="button" data-turbo aria-pressed="false">custom turbo</button>
+        <button class="study-btn" type="button" data-checking>simulate checking…</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01b · max +2px, hover previews the active height ---------------------- -->
+  <section class="section" aria-labelledby="tall-title">
+    <header class="section-head">
+      <span class="section-num" aria-hidden="true">01b</span>
+      <div>
+        <h2 id="tall-title">Max +2px, hover previews the active height</h2>
+        <p>
+          Two changes to 01, same live compact picker. The <b>max</b> bar is
+          <b>13px</b> instead of 11px, grown <b>1px above and 1px below</b> the 11px
+          footprint; the 3px bar width and the 22px pill are unchanged. Hovering any
+          bar previews the height it would have when active — <b>lo 7 · med 9 ·
+          hi 11 · xhi 11 · max 13</b> — using the existing hover colour. The selected
+          bar keeps its active height, and the <b>effort</b> key still resets to the
+          CLI default (<b>?</b>).
+        </p>
+      </div>
+      <span class="section-tag is-live">live</span>
+    </header>
+    <div class="stage">
+      <div class="stage-head"><span>composer context</span><span>·</span><b>max-tall + hover-tier</b></div>
+      <div class="composer-mock" aria-label="Composer context">
+        <div class="composer-body">
+          <textarea class="composer-input" rows="2" spellcheck="false" aria-label="Prompt">Refactor the attach path without changing behavior. Keep the current session shell intact.</textarea>
+        </div>
+        <div class="composer-actions">
+          <span class="composer-chip"><span class="chip-k">model</span><span class="chip-v">sonnet 5.5</span></span>
+          <div id="tall-picker"></div>
+          <span class="composer-spacer"></span>
+          <span class="composer-caret" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="stage-status" aria-hidden="true">
+        <span class="status-dot is-on" data-tall-dot></span>
+        <span class="status-k">applied</span><b data-tall-value>max</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">bar</span><b data-tall-height>13 px</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">slot</span><b data-tall-slot>—</b>
+        <span class="status-sep">/</span>
+        <span class="status-k">pill</span><b data-tall-width>—</b>
+      </div>
+    </div>
+    <div class="tryit-foot">
+      <p class="tryit-hint">
+        hover <b>lo / med / hi / xhi / max</b> → 7 / 9 / 11 / 11 / 13 px ·
+        arrows · Home / End · <b>effort</b> resets to <b>?</b>
+      </p>
+    </div>
+  </section>
+
+  <!-- 02 · compact comparison ------------------------------------------------ -->
+  <section class="section" aria-labelledby="compact-title">
+    <header class="section-head">
+      <span class="section-num" aria-hidden="true">02</span>
+      <div>
+        <h2 id="compact-title">Compact — today vs tight + tiered</h2>
+        <p>
+          Same labels, same order, same 22px pill. Today keeps the 50px value slot
+          and a full-height selected bar at every level; the variation uses a 3ch
+          field and grades the selected bar. Only the selected bar changes height;
+          the other four stay at 7px. The <b>?</b> state selects no bar.
+        </p>
+      </div>
+      <button class="reset-btn" type="button" data-reset-specimens>reset specimens</button>
+    </header>
+    <div class="section-body">
+      <div class="compare-group">
+        <div class="compare-group-head">
+          <h3>Compact <span>22px pill</span></h3>
+          <p>current: 50px slot · selected 11px at every level</p>
+        </div>
+        <div class="bench">
+          <div class="bench-row">
+            <div class="bench-row-head">
+              <span class="bench-tag">today</span>
+              <span class="bench-note">158.9 px · selected 11 px</span>
+            </div>
+            <div class="pill-row" data-row="compact-current"></div>
+            <div class="width-note">
+              <b data-measure="compact-current-inline">—</b> px
+              <span>·</span><span>7 px</span><span>EFFORT</span><span>·</span>
+              <i></i><i></i><i></i><i></i><i></i>
+              <span>·</span><span>50 px value field</span><span>·</span>
+              <span>7 px</span><b>× 22</b>
+            </div>
+          </div>
+          <div class="bench-row is-variation">
+            <div class="bench-row-head">
+              <span class="bench-tag is-accent">variation</span>
+              <span class="bench-note">3ch slot · ? no bar · selected 7 / 9 / 11 / 11 / 11 px</span>
+            </div>
+            <div class="pill-row" data-row="compact-tiered"></div>
+            <div class="width-note">
+              <b data-measure="compact-tight-inline">—</b> px
+              <span>·</span><span>7 px</span><span>EFFORT</span><span>·</span>
+              <i></i><i></i><i></i><i></i><i></i>
+              <span>·</span><span>3ch value field</span><span>·</span>
+              <span>7 px</span><b>× 22</b>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="turbo-strip">
+        <div class="turbo-copy">
+          <div class="turbo-kicker">custom label</div>
+          <h3>Longer values grow the pill; nothing is clipped.</h3>
+          <p>
+            <b>turbo</b> needs a 5ch field, so the pill widens to
+            <b data-measure="turbo-inline">—</b> px — still narrower than today's
+            158.9 px pill. The right inset stays 7px, the label stays whole, and
+            there is no fixed max. Normal labels stay on the 3ch field, so selecting
+            a level never moves the pill.
+          </p>
+        </div>
+        <div class="turbo-specimen">
+          <div id="turbo-picker"></div>
+          <div class="specimen-meta">
+            <div class="specimen-line"><span class="specimen-short" data-turbo-short>turbo</span><span class="specimen-name">Custom effort</span></div>
+            <div class="specimen-size" data-turbo-size>5ch slot · — px pill</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · settings comparison ----------------------------------------------- -->
+  <section class="section" aria-labelledby="settings-title">
+    <header class="section-head">
+      <span class="section-num" aria-hidden="true">03</span>
+      <div>
+        <h2 id="settings-title">Settings — tiering only</h2>
+        <p>
+          Settings keeps today's 30px pill, 58px value slot and 9px insets; only
+          the active bar grades. The compact width retune is intentionally not
+          applied here, so this row isolates the height change. All six readout
+          states are shown at 10px type with 4×8px inactive bars in a 14px track.
+        </p>
+      </div>
+      <span class="section-tag">unchanged width</span>
+    </header>
+    <div class="section-body">
+      <div class="compare-group">
+        <div class="compare-group-head">
+          <h3>Settings <span>30px pill</span></h3>
+          <p>current: 58px slot · selected 12px at every level</p>
+        </div>
+        <div class="bench">
+          <div class="bench-row">
+            <div class="bench-row-head">
+              <span class="bench-tag">today</span>
+              <span class="bench-note">58 px slot · selected 12 px</span>
+            </div>
+            <div class="pill-row" data-row="settings-current"></div>
+          </div>
+          <div class="bench-row is-variation">
+            <div class="bench-row-head">
+              <span class="bench-tag is-accent">variation</span>
+              <span class="bench-note">58 px slot · ? no bar · selected 8 / 10 / 12 / 12 / 12 px</span>
+            </div>
+            <div class="pill-row" data-row="settings-tiered"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · reading the tiers -------------------------------------------------- -->
+  <section class="section" aria-labelledby="reading-title">
+    <header class="section-head">
+      <span class="section-num" aria-hidden="true">04</span>
+      <div>
+        <h2 id="reading-title">Reading the tiers</h2>
+        <p>
+          The short readout labels are exact; the accessible names stay full.
+          The selected bar is the only thing that changes height — no neighbour
+          fills, no cumulative ramp, no sixth bar.
+        </p>
+      </div>
+      <span class="section-tag">legend + tradeoff</span>
+    </header>
+    <div class="section-body">
+      <div class="legend-wrap">
+        <table class="legend-table">
+          <thead>
+            <tr>
+              <th scope="col">Level</th>
+              <th scope="col">Short</th>
+              <th scope="col">Compact</th>
+              <th scope="col">Settings</th>
+              <th scope="col">Accessible name</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="legend-level">CLI default</td>
+              <td class="legend-short">?</td>
+              <td class="legend-bar is-none">no bar</td>
+              <td class="legend-bar is-none">no bar</td>
+              <td class="legend-full">CLI default</td>
+            </tr>
+            <tr>
+              <td class="legend-level">Low</td>
+              <td class="legend-short">lo</td>
+              <td class="legend-bar"><i style="height:7px"></i>7 px</td>
+              <td class="legend-bar"><i style="height:8px"></i>8 px</td>
+              <td class="legend-full">Low effort</td>
+            </tr>
+            <tr>
+              <td class="legend-level">Medium</td>
+              <td class="legend-short">med</td>
+              <td class="legend-bar"><i style="height:9px"></i>9 px</td>
+              <td class="legend-bar"><i style="height:10px"></i>10 px</td>
+              <td class="legend-full">Medium effort</td>
+            </tr>
+            <tr>
+              <td class="legend-level">High</td>
+              <td class="legend-short">hi</td>
+              <td class="legend-bar"><i style="height:11px"></i>11 px</td>
+              <td class="legend-bar"><i style="height:12px"></i>12 px</td>
+              <td class="legend-full">High effort</td>
+            </tr>
+            <tr>
+              <td class="legend-level">Xhigh</td>
+              <td class="legend-short">xhi</td>
+              <td class="legend-bar"><i style="height:11px"></i>11 px</td>
+              <td class="legend-bar"><i style="height:12px"></i>12 px</td>
+              <td class="legend-full">Xhigh effort</td>
+            </tr>
+            <tr>
+              <td class="legend-level">Max</td>
+              <td class="legend-short">max</td>
+              <td class="legend-bar"><i style="height:11px"></i>11 px</td>
+              <td class="legend-bar"><i style="height:12px"></i>12 px</td>
+              <td class="legend-full">Max effort</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="legend-foot">
+          <b>Not levels:</b> a custom value such as <code>turbo</code> selects no
+          bar and grows the value field; pending shows <b>…</b> (accessible:
+          <b>Checking applied effort</b>) and unknown shows <b>n/a</b> (accessible:
+          <b>Unknown effort</b>). All five bars stay inactive in both.
+        </p>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <h3>What the tiering says</h3>
+          <p>
+            Height becomes a second, glanceable intensity channel. <b>lo</b> is a
+            colour-only mark, <b>med</b> lifts halfway, and <b>hi / xhi / max</b>
+            reach full height. The row reads as a ramp even before the value slot
+            is read, without adding width, a sixth bar or a range fill.
+          </p>
+          <p>
+            Only the selected bar is accent-coloured. Its four neighbours stay at
+            the inactive height, so the control never implies “lo through hi” or a
+            cumulative spend.
+          </p>
+        </div>
+        <div class="note-card">
+          <h3>Tradeoff</h3>
+          <p>
+            At compact size, a selected <b>lo</b> or <b>med</b> bar is the same
+            height as the inactive bars, so it can read as unselected at a glance —
+            especially on a dim display. The accent colour and the short value carry
+            the selection instead. If the bar alone must announce selection,
+            today's uniform 11px is safer.
+          </p>
+          <p>
+            <b>hi / xhi / max</b> remain unmistakable. The tiering communicates
+            intensity well; it is less good at communicating “something is selected”
+            at the low end.
+          </p>
+        </div>
+      </div>
+
+      <div class="recommend">
+        <h3>Recommendation</h3>
+        <p>
+          Ship the <b>tight + tiered</b> compact pill where the value slot is always
+          visible: the composer row and the settings row. Keep today's uniform bar
+          for any context where the control appears without its readout, or where
+          the accent may be hard to see. The settings variant can adopt the tiering
+          without the width retune, as shown here.
+        </p>
+      </div>
+
+      <div class="manifest-note">
+        <h3>manifest</h3>
+        <p>
+          The <code>brand/prototypes.js</code> and <code>brand/index.html</code>
+          entry is pending until the home-dashboard study releases those files.
+          This page is reachable directly at <code>brand/effort-picker-tiers.html</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span><b>effort picker</b> · tight + tiered</span>
+    <span>compact 22 px · settings 30 px</span>
+    <span>no native tooltips</span>
+    <span>reduced motion → static</span>
+    <span class="foot-spacer"></span>
+    <span>proto · 2026-12-07</span>
+  </footer>
+
+</main>
+
+<script>
+(() => {
+  'use strict'
+
+  const LEVELS = [
+    { value: 'low', short: 'lo', full: 'Low effort', compact: 7, settings: 8 },
+    { value: 'medium', short: 'med', full: 'Medium effort', compact: 9, settings: 10 },
+    { value: 'high', short: 'hi', full: 'High effort', compact: 11, settings: 12 },
+    { value: 'xhigh', short: 'xhi', full: 'Xhigh effort', compact: 11, settings: 12 },
+    { value: 'max', short: 'max', full: 'Max effort', compact: 11, settings: 12 },
+  ]
+
+  const STATES = [
+    { value: '', short: '?', name: 'CLI default' },
+    ...LEVELS.map((level) => ({ value: level.value, short: level.short, name: level.full })),
+  ]
+
+  const shortFor = (value) => {
+    if (value === '') return '?'
+    const level = LEVELS.find((item) => item.value === value)
+    return level ? level.short : value
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  const fmt = (n) => `${(Math.round(n * 10) / 10).toFixed(1)}`
+
+  /**
+   * Mount one effort control.
+   *
+   * The compact tiered control measures `xhi` and `max` in its own font and
+   * reserves the wider of the two as the value-slot minimum. Normal labels all
+   * sit on that field; a custom label wider than the field grows it.
+   */
+  function createPicker(mount, options) {
+    const {
+      value: initialValue = '',
+      size = 'compact',
+      tiered = true,
+      legacy = false,
+      maxTall = false,
+      hoverTier = false,
+      label = 'Applied effort',
+      onChange = null,
+    } = options
+
+    let value = initialValue
+    let pending = false
+    let unknown = false
+    let initialized = false
+
+    const control = el(
+      'div',
+      [
+        'effort-control',
+        `effort-control--${size}`,
+        tiered ? 'effort-control--tiered' : '',
+        legacy ? 'is-legacy' : '',
+        maxTall ? 'effort-control--max-tall' : '',
+        hoverTier ? 'effort-control--hover-tier' : '',
+      ].filter(Boolean).join(' '),
+    )
+
+    const key = el('button', 'effort-key', size === 'settings' ? 'reset' : 'effort')
+    key.type = 'button'
+    key.setAttribute('aria-label', `${label}: reset to CLI default`)
+
+    const group = el('div', 'effort-bars')
+    group.setAttribute('role', 'radiogroup')
+    group.setAttribute('aria-label', label)
+    group.setAttribute('aria-orientation', 'horizontal')
+
+    const bars = LEVELS.map((level) => {
+      const bar = el('button', 'effort-bar')
+      bar.type = 'button'
+      bar.setAttribute('role', 'radio')
+      bar.setAttribute('aria-checked', 'false')
+      bar.setAttribute('aria-label', level.full)
+      bar.append(el('i'))
+      return bar
+    })
+    bars.forEach((bar) => group.append(bar))
+
+    const valueEl = el('span', 'effort-value')
+    valueEl.setAttribute('aria-live', 'polite')
+    valueEl.setAttribute('aria-atomic', 'true')
+    const valueShort = el('span')
+    valueShort.setAttribute('aria-hidden', 'true')
+    const valueFull = el('span', 'effort-sr')
+    valueEl.append(valueShort, valueFull)
+
+    control.append(key, group, valueEl)
+    mount.replaceChildren(control)
+
+    if (size === 'compact' && tiered) {
+      const probe = el('span', 'effort-probe')
+      control.append(probe)
+      let widest = 0
+      for (const text of ['xhi', 'max']) {
+        probe.textContent = text
+        widest = Math.max(widest, probe.getBoundingClientRect().width)
+      }
+      probe.remove()
+      if (widest > 0) {
+        control.style.setProperty('--effort-value-w', `${Math.ceil((widest + 0.01) * 10) / 10}px`)
+      }
+    }
+
+    const getView = () => {
+      const selectedIndex = pending || unknown
+        ? -1
+        : LEVELS.findIndex((level) => level.value === value)
+      const custom = !pending && !unknown && selectedIndex === -1 && value !== ''
+      const isCli = !pending && !unknown && value === ''
+      let short = ''
+      let full = ''
+      let warn = false
+
+      if (pending) {
+        short = '…'
+        full = 'Checking applied effort'
+      } else if (unknown) {
+        short = 'n/a'
+        full = 'Unknown effort'
+        warn = true
+      } else if (selectedIndex >= 0) {
+        short = LEVELS[selectedIndex].short
+        full = LEVELS[selectedIndex].full
+      } else if (isCli) {
+        short = '?'
+        full = 'CLI default'
+      } else {
+        short = value
+        full = `Custom effort: ${value}`
+        warn = true
+      }
+
+      return {
+        value,
+        pending,
+        unknown,
+        custom,
+        isCli,
+        selectedIndex,
+        short,
+        full,
+        warn,
+        selected: selectedIndex >= 0 ? LEVELS[selectedIndex].short : '',
+      }
+    }
+
+    const render = () => {
+      const view = getView()
+      const disabled = pending || unknown
+
+      control.classList.toggle('is-disabled', disabled)
+      control.classList.toggle('is-cli', view.isCli)
+      control.classList.toggle('is-custom', view.custom)
+      control.classList.toggle('is-unresolved', pending || unknown)
+      control.setAttribute('aria-busy', pending ? 'true' : 'false')
+      control.dataset.selected = view.selected
+
+      key.disabled = disabled
+
+      group.setAttribute('aria-disabled', disabled ? 'true' : 'false')
+
+      bars.forEach((bar, index) => {
+        const checked = view.selectedIndex === index
+        bar.classList.toggle('is-selected', checked)
+        bar.setAttribute('aria-checked', checked ? 'true' : 'false')
+        bar.disabled = disabled
+        bar.tabIndex = disabled ? -1 : checked || (view.selectedIndex < 0 && index === 0) ? 0 : -1
+      })
+
+      valueShort.textContent = view.short
+      valueFull.textContent = view.full
+      valueEl.classList.toggle('is-warn', view.warn)
+    }
+
+    const notify = () => {
+      if (initialized && onChange) onChange(getView())
+    }
+
+    const select = (index, focus = true) => {
+      if (pending || unknown) return
+      const level = LEVELS[index]
+      if (!level) return
+      if (focus) bars[index].focus()
+      value = level.value
+      pending = false
+      unknown = false
+      render()
+      notify()
+    }
+
+    const selectCli = () => {
+      if (pending || unknown) return
+      value = ''
+      pending = false
+      unknown = false
+      render()
+      notify()
+    }
+
+    const onKeyDown = (event, index) => {
+      if (pending || unknown) return
+      let next = index
+      switch (event.key) {
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          next = (index - 1 + LEVELS.length) % LEVELS.length
+          break
+        case 'ArrowRight':
+        case 'ArrowDown':
+          next = (index + 1) % LEVELS.length
+          break
+        case 'Home':
+          next = 0
+          break
+        case 'End':
+          next = LEVELS.length - 1
+          break
+        default:
+          return
+      }
+      event.preventDefault()
+      select(next)
+    }
+
+    key.addEventListener('click', selectCli)
+    bars.forEach((bar, index) => {
+      bar.addEventListener('click', () => select(index))
+      bar.addEventListener('keydown', (event) => onKeyDown(event, index))
+    })
+
+    render()
+    initialized = true
+
+    return {
+      control,
+      getView,
+      getValue: () => value,
+      setValue: (next) => {
+        value = next
+        pending = false
+        unknown = false
+        render()
+        notify()
+      },
+      setPending: (on) => {
+        pending = Boolean(on)
+        render()
+        notify()
+      },
+      setUnknown: (on) => {
+        unknown = Boolean(on)
+        render()
+        notify()
+      },
+      size,
+      tiered,
+      legacy,
+      maxTall,
+      hoverTier,
+    }
+  }
+
+  /* Specimens ------------------------------------------------------------- */
+  const specimenApis = []
+  const specimenRows = [
+    { id: 'compact-current', size: 'compact', tiered: false, legacy: true, label: 'Applied effort' },
+    { id: 'compact-tiered', size: 'compact', tiered: true, legacy: false, label: 'Applied effort' },
+    { id: 'settings-current', size: 'settings', tiered: false, legacy: true, label: 'Default effort' },
+    { id: 'settings-tiered', size: 'settings', tiered: true, legacy: false, label: 'Default effort' },
+  ]
+
+  const heightFor = (api, index) => {
+    if (index < 0) return null
+    if (api.maxTall && LEVELS[index].value === 'max') return 13
+    return api.size === 'settings' ? LEVELS[index].settings : LEVELS[index].compact
+  }
+
+  function updateSpecimen(cell, api) {
+    const view = api.getView()
+    const short = cell.querySelector('[data-spec-short]')
+    const name = cell.querySelector('[data-spec-name]')
+    const size = cell.querySelector('[data-spec-size]')
+    if (!short || !name || !size) return
+
+    short.textContent = view.pending ? '…' : view.unknown ? 'n/a' : view.short
+    name.textContent = view.pending
+      ? 'Checking applied effort'
+      : view.unknown
+        ? 'Unknown effort'
+        : view.custom
+          ? 'Custom effort'
+          : view.isCli
+            ? 'CLI default'
+            : view.full
+
+    if (view.selectedIndex >= 0) {
+      const height = heightFor(api, view.selectedIndex)
+      size.textContent = `active ${height} px`
+    } else if (view.custom) {
+      const width = api.control.getBoundingClientRect().width
+      size.textContent = `${view.value.length}ch slot · ${fmt(width)} px pill`
+    } else if (view.pending) {
+      size.textContent = 'checking · no selected bar'
+    } else if (view.unknown) {
+      size.textContent = 'unknown · no selected bar'
+    } else {
+      size.textContent = 'no selected bar'
+    }
+  }
+
+  for (const row of specimenRows) {
+    const mountRow = document.querySelector(`[data-row="${row.id}"]`)
+    if (!mountRow) continue
+    for (const state of STATES) {
+      const cell = el('div', `pill-cell${row.size === 'settings' ? ' pill-cell--settings' : ''}`)
+      const mount = el('div')
+      const meta = el('div', 'specimen-meta')
+      const line = el('div', 'specimen-line')
+      const short = el('span', 'specimen-short', state.short)
+      short.dataset.specShort = ''
+      const name = el('span', 'specimen-name', state.name)
+      name.dataset.specName = ''
+      line.append(short, name)
+      const size = el('div', 'specimen-size', '—')
+      size.dataset.specSize = ''
+      meta.append(line, size)
+      cell.append(mount, meta)
+      mountRow.append(cell)
+
+      let api
+      api = createPicker(mount, {
+        value: state.value,
+        size: row.size,
+        tiered: row.tiered,
+        legacy: row.legacy,
+        label: row.label,
+        onChange: () => updateSpecimen(cell, api),
+      })
+      updateSpecimen(cell, api)
+      specimenApis.push({ api, cell, initial: state.value })
+    }
+  }
+
+  /* Turbo specimen -------------------------------------------------------- */
+  const turboMount = document.getElementById('turbo-picker')
+  const turboShort = document.querySelector('[data-turbo-short]')
+  const turboSize = document.querySelector('[data-turbo-size]')
+  let turboApi
+  const updateTurbo = () => {
+    if (!turboApi) return
+    const view = turboApi.getView()
+    const width = turboApi.control.getBoundingClientRect().width
+    turboShort.textContent = view.pending ? '…' : view.short
+    if (view.custom) {
+      turboSize.textContent = `${view.value.length}ch slot · ${fmt(width)} px pill`
+    } else if (view.selectedIndex >= 0) {
+      turboSize.textContent = `active ${heightFor(turboApi, view.selectedIndex)} px · ${fmt(width)} px pill`
+    } else {
+      turboSize.textContent = `no selected bar · ${fmt(width)} px pill`
+    }
+    setMeasure('turbo-live', fmt(width))
+  }
+  turboApi = createPicker(turboMount, {
+    value: 'turbo',
+    size: 'compact',
+    tiered: true,
+    legacy: false,
+    label: 'Applied effort',
+    onChange: updateTurbo,
+  })
+  updateTurbo()
+
+  /* Reset specimens ------------------------------------------------------- */
+  document.querySelector('[data-reset-specimens]')?.addEventListener('click', () => {
+    for (const item of specimenApis) {
+      item.api.setValue(item.initial)
+    }
+    turboApi.setValue('turbo')
+    updateTurbo()
+  })
+
+  /* Live composer picker -------------------------------------------------- */
+  const liveMount = document.getElementById('live-picker')
+  const liveValue = document.querySelector('[data-live-value]')
+  const liveHeight = document.querySelector('[data-live-height]')
+  const liveSlot = document.querySelector('[data-live-slot]')
+  const liveWidth = document.querySelector('[data-live-width]')
+  const liveDot = document.querySelector('[data-live-dot]')
+  const turboButton = document.querySelector('[data-turbo]')
+  const checkingButton = document.querySelector('[data-checking]')
+  let checkingTimer = null
+  let liveApi
+
+  const updateLive = () => {
+    if (!liveApi) return
+    const view = liveApi.getView()
+    const width = liveApi.control.getBoundingClientRect().width
+    const slot = liveApi.control.querySelector('.effort-value').getBoundingClientRect().width
+    const height = heightFor(liveApi, view.selectedIndex)
+
+    liveValue.textContent = view.pending
+      ? 'checking…'
+      : view.unknown
+        ? 'unknown'
+        : view.custom
+          ? view.value
+          : view.isCli
+            ? '? CLI default'
+            : `${view.short} · ${view.full}`
+    liveHeight.textContent = height ? `${height} px` : 'no selected bar'
+    liveSlot.textContent = `${fmt(slot)} px`
+    liveWidth.textContent = `${fmt(width)} px`
+    liveDot.classList.toggle('is-on', view.selectedIndex >= 0)
+    liveDot.classList.toggle('is-warn', view.custom || view.unknown)
+    turboButton.setAttribute('aria-pressed', view.value === 'turbo' ? 'true' : 'false')
+    turboButton.disabled = view.pending || view.unknown
+    checkingButton.disabled = view.pending || view.unknown
+    checkingButton.textContent = view.pending ? 'checking…' : 'simulate checking…'
+  }
+
+  liveApi = createPicker(liveMount, {
+    value: 'medium',
+    size: 'compact',
+    tiered: true,
+    legacy: false,
+    label: 'Applied effort',
+    onChange: updateLive,
+  })
+  updateLive()
+
+  turboButton.addEventListener('click', () => {
+    if (!liveApi) return
+    const isTurbo = liveApi.getValue() === 'turbo'
+    liveApi.setValue(isTurbo ? 'medium' : 'turbo')
+  })
+
+  checkingButton.addEventListener('click', () => {
+    if (!liveApi || liveApi.getView().pending) return
+    if (checkingTimer) clearTimeout(checkingTimer)
+    liveApi.setPending(true)
+    checkingTimer = setTimeout(() => {
+      liveApi.setPending(false)
+      checkingTimer = null
+    }, 1500)
+  })
+
+  /* 01b · max-tall + hover-tier composer picker --------------------------- */
+  const tallMount = document.getElementById('tall-picker')
+  const tallValue = document.querySelector('[data-tall-value]')
+  const tallHeight = document.querySelector('[data-tall-height]')
+  const tallSlot = document.querySelector('[data-tall-slot]')
+  const tallWidth = document.querySelector('[data-tall-width]')
+  const tallDot = document.querySelector('[data-tall-dot]')
+  let tallApi
+
+  const updateTall = () => {
+    if (!tallApi) return
+    const view = tallApi.getView()
+    const width = tallApi.control.getBoundingClientRect().width
+    const slot = tallApi.control.querySelector('.effort-value').getBoundingClientRect().width
+    const height = heightFor(tallApi, view.selectedIndex)
+
+    tallValue.textContent = view.pending
+      ? 'checking…'
+      : view.unknown
+        ? 'unknown'
+        : view.custom
+          ? view.value
+          : view.isCli
+            ? '? CLI default'
+            : `${view.short} · ${view.full}`
+    tallHeight.textContent = height ? `${height} px` : 'no selected bar'
+    tallSlot.textContent = `${fmt(slot)} px`
+    tallWidth.textContent = `${fmt(width)} px`
+    tallDot.classList.toggle('is-on', view.selectedIndex >= 0)
+  }
+
+  tallApi = createPicker(tallMount, {
+    value: 'max',
+    size: 'compact',
+    tiered: true,
+    legacy: false,
+    maxTall: true,
+    hoverTier: true,
+    label: 'Applied effort',
+    onChange: updateTall,
+  })
+  updateTall()
+
+  /* Measurements ---------------------------------------------------------- */
+  function setMeasure(name, text) {
+    document.querySelectorAll(`[data-measure="${name}"]`).forEach((node) => {
+      node.textContent = text
+    })
+  }
+
+  const currentCompact = document.querySelector('[data-row="compact-current"] .effort-control')
+  const tightCompact = document.querySelector('[data-row="compact-tiered"] .effort-control')
+  const settingsCurrent = document.querySelector('[data-row="settings-current"] .effort-control')
+  const turboPill = document.querySelector('#turbo-picker .effort-control')
+
+  const currentWidth = currentCompact ? currentCompact.getBoundingClientRect().width : 0
+  const tightWidth = tightCompact ? tightCompact.getBoundingClientRect().width : 0
+  const settingsWidth = settingsCurrent ? settingsCurrent.getBoundingClientRect().width : 0
+  const turboWidth = turboPill ? turboPill.getBoundingClientRect().width : 0
+
+  let slotWidth = 0
+  let leftInset = 0
+  let rightInset = 0
+  if (tightCompact) {
+    const pillRect = tightCompact.getBoundingClientRect()
+    const keyRect = tightCompact.querySelector('.effort-key').getBoundingClientRect()
+    const valueRect = tightCompact.querySelector('.effort-value').getBoundingClientRect()
+    const style = getComputedStyle(tightCompact)
+    const borderLeft = parseFloat(style.borderLeftWidth) || 0
+    const borderRight = parseFloat(style.borderRightWidth) || 0
+    slotWidth = valueRect.width
+    leftInset = keyRect.left - (pillRect.left + borderLeft)
+    rightInset = pillRect.right - borderRight - valueRect.right
+  }
+
+  setMeasure('compact-current', fmt(currentWidth))
+  setMeasure('compact-current-inline', fmt(currentWidth))
+  setMeasure('compact-tight', fmt(tightWidth))
+  setMeasure('compact-tight-inline', fmt(tightWidth))
+  setMeasure('slot', fmt(slotWidth))
+  setMeasure('insets', `${fmt(leftInset)} / ${fmt(rightInset)}`)
+  setMeasure('turbo', fmt(turboWidth))
+  setMeasure('turbo-inline', fmt(turboWidth))
+  setMeasure('settings', fmt(settingsWidth))
+
+  /* Reveal the measurements after layout; the values are also used by tests. */
+  window.__effortStudy = {
+    getMeasurements: () => ({
+      currentWidth,
+      tightWidth,
+      settingsWidth,
+      turboWidth,
+      slotWidth,
+      leftInset,
+      rightInset,
+    }),
+    getLive: () => liveApi,
+    getTurbo: () => turboApi,
+    getTall: () => tallApi,
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Skein — settings explorations</title>
+<style>
+  :root {
+    --bg: #070b0f;
+    --panel: #0b1015;
+    --panel-2: #0e141b;
+    --line: #1c2834;
+    --line-2: #263544;
+    --text: #dbe7f2;
+    --muted: #7e8fa1;
+    --faint: #4f6072;
+    --accent: #6fc3ff;
+    --done: #57c08a;
+    --warn: #d8a657;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  .page-head {
+    max-width: 1280px; margin: 0 auto; padding: 34px 30px 20px;
+  }
+  .eyebrow { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+  h1 { margin: 9px 0 6px; font-size: 28px; letter-spacing: -.02em; font-weight: 600; }
+  .lede { margin: 0; max-width: 760px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .variants { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .variant-btn {
+    font-family: var(--mono); font-size: 11px; padding: 8px 12px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer;
+  }
+  .variant-btn.is-on { color: #061018; background: var(--accent); border-color: var(--accent); }
+  .variant-btn:hover:not(.is-on) { color: var(--text); border-color: #3a4f63; }
+
+  .stage {
+    position: relative; max-width: 1280px; margin: 0 auto 20px;
+    height: 760px; border: 1px solid var(--line); background: var(--bg); overflow: hidden;
+  }
+  /* ---- simulated app behind the overlays ---- */
+  .mock-app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .mock-top {
+    height: 40px; flex: 0 0 40px; display: flex; align-items: center; gap: 16px;
+    padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+    font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .08em;
+  }
+  .mock-brand { color: var(--text); }
+  .mock-brand b { color: var(--accent); font-weight: 500; }
+  .mock-top .sp { flex: 1; }
+  .mock-body { flex: 1; display: flex; min-height: 0; }
+  .mock-rail { width: 280px; border-right: 1px solid var(--line); background: var(--panel); padding: 10px; }
+  .mock-rail-title { font-family: var(--mono); font-size: 9px; color: var(--faint); letter-spacing: .14em; text-transform: uppercase; margin: 4px 4px 10px; }
+  .mock-row { padding: 9px 8px; border-left: 2px solid transparent; margin-bottom: 3px; }
+  .mock-row.is-sel { background: #101820; border-left-color: var(--accent); }
+  .mock-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--done); margin-right: 7px; vertical-align: 1px; }
+  .mock-row-t { font-size: 11px; color: var(--text); }
+  .mock-row-s { font-family: var(--mono); font-size: 8px; color: var(--faint); margin: 4px 0 0 13px; }
+  .mock-main { flex: 1; padding: 24px 28px; min-width: 0; }
+  .mock-kicker { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--faint); text-transform: uppercase; }
+  .mock-title { font-size: 22px; margin: 8px 0 6px; letter-spacing: -.01em; }
+  .mock-path { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .mock-line { height: 9px; background: #121b24; border-radius: 2px; margin: 14px 0; }
+  .mock-line.w1 { width: 72%; } .mock-line.w2 { width: 54%; } .mock-line.w3 { width: 64%; }
+  .mock-card { margin-top: 22px; border: 1px solid var(--line); background: var(--panel); padding: 14px; }
+  .mock-card-h { font-family: var(--mono); font-size: 9px; color: var(--done); letter-spacing: .12em; text-transform: uppercase; }
+  .mock-crew { width: 250px; border-left: 1px solid var(--line); background: var(--panel); padding: 10px; }
+  .mock-crew .mock-card { margin-top: 8px; }
+
+  /* ---- shared settings bits ---- */
+  .settings-label { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .settings-h { font-size: 18px; font-weight: 600; letter-spacing: -.01em; margin: 6px 0 4px; }
+  .settings-sub { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+  .field-label { font-size: 12px; color: var(--text); }
+  .field-note { font-size: 11px; color: var(--faint); line-height: 1.45; }
+  .input, .select {
+    height: 32px; width: 100%; padding: 0 9px; color: var(--text);
+    background: #090e13; border: 1px solid var(--line-2); border-radius: 3px;
+    font-family: var(--mono); font-size: 11px; outline: none;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); }
+  .select { font-family: var(--sans); font-size: 12px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .switch-row:first-of-type { border-top: 0; }
+  .switch-copy { font-size: 12px; line-height: 1.4; }
+  .switch-copy small { display: block; color: var(--faint); font-size: 11px; margin-top: 3px; }
+  .switch { width: 34px; height: 19px; flex: 0 0 34px; border-radius: 20px; background: #1a2530; border: 1px solid #2a3948; position: relative; cursor: pointer; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #6c7d8d; transition: .12s; }
+  .switch.is-on { background: #153c2c; border-color: #2d6a4f; }
+  .switch.is-on::after { left: 17px; background: var(--done); }
+  .btn {
+    height: 30px; padding: 0 12px; border-radius: 3px; border: 1px solid var(--line-2);
+    background: #111820; color: var(--text); font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { border-color: #3a4f63; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #061018; font-weight: 600; }
+  .btn-primary:hover { background: #8bd2ff; border-color: #8bd2ff; }
+  .btn-ghost { background: transparent; }
+  .settings-scrim { position: absolute; inset: 0; background: rgba(2, 5, 8, .62); backdrop-filter: blur(1px); }
+  .settings-toast {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #0f241b; border: 1px solid #2d6a4f; color: #b9f0d4;
+    font-family: var(--mono); font-size: 10px; padding: 8px 12px; border-radius: 3px;
+    opacity: 0; pointer-events: none; transition: .15s;
+  }
+  .settings-toast.is-on { opacity: 1; }
+
+  /* ---- A: modal ---- */
+  .settings-modal {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(620px, calc(100% - 40px)); max-height: calc(100% - 40px); overflow: auto;
+    background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  .modal-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 12px; }
+  .modal-head .sp { flex: 1; }
+  .modal-body { padding: 16px 20px 4px; }
+  .modal-foot { padding: 12px 20px 16px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .modal-foot .sp { flex: 1; }
+  .section-title { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin: 18px 0 10px; }
+  .section-title:first-child { margin-top: 0; }
+
+  /* ---- B: full page ---- */
+  .settings-full {
+    position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column;
+  }
+  .full-top {
+    height: 46px; flex: 0 0 46px; display: flex; align-items: center; gap: 14px;
+    padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .full-top .back { color: var(--accent); cursor: pointer; }
+  .full-body { flex: 1; display: flex; min-height: 0; }
+  .full-nav { width: 210px; border-right: 1px solid var(--line); padding: 16px 10px; }
+  .full-nav-item { padding: 8px 10px; font-size: 12px; color: var(--muted); border-left: 2px solid transparent; cursor: pointer; }
+  .full-nav-item.is-on { color: var(--text); border-left-color: var(--accent); background: #0f171f; }
+  .full-main { flex: 1; padding: 30px 36px; overflow: auto; }
+  .full-inner { max-width: 640px; }
+  .full-foot { padding: 14px 36px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .full-foot .sp { flex: 1; }
+
+  /* ---- C: side panel ---- */
+  .settings-panel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(390px, 88%);
+    background: var(--panel-2); border-left: 1px solid var(--line-2);
+    display: flex; flex-direction: column; box-shadow: -20px 0 60px rgba(0, 0, 0, .4);
+  }
+  .panel-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; }
+  .panel-head .sp { flex: 1; }
+  .panel-body { padding: 14px 18px; overflow: auto; flex: 1; }
+  .panel-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .panel-foot .sp { flex: 1; }
+
+  /* ---- D: modal with the section rail ---- */
+  .settings-modal-d {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(760px, calc(100% - 40px)); max-height: calc(100% - 40px);
+    background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55); display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-d-head { padding: 16px 20px 13px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 12px; }
+  .modal-d-head .sp { flex: 1; }
+  .modal-d-body { display: flex; min-height: 0; flex: 1; }
+  .modal-d-nav { width: 180px; border-right: 1px solid var(--line); padding: 10px 8px; }
+  .modal-d-nav-item {
+    width: 100%; text-align: left; padding: 8px 10px; font-size: 12px; color: var(--muted);
+    background: none; border: 0; border-left: 2px solid transparent; cursor: pointer;
+  }
+  .modal-d-nav-item.is-on { color: var(--text); border-left-color: var(--accent); background: #0f171f; }
+  .modal-d-content { flex: 1; padding: 18px 22px; overflow: auto; min-height: 0; }
+  .d-panel { display: none; }
+  .d-panel.is-on { display: block; }
+  .modal-d-foot { padding: 12px 20px 15px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .modal-d-foot .sp { flex: 1; }
+
+  .settings-modal-d.is-fixed { height: min(660px, calc(100% - 40px)); }
+  .settings-modal-d.is-fixed .modal-d-content {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+  .settings-modal-d.is-fixed .modal-d-content::-webkit-scrollbar { width: 10px; }
+  .settings-modal-d.is-fixed .modal-d-content::-webkit-scrollbar-track { background: #0a1016; }
+  .settings-modal-d.is-fixed .modal-d-content::-webkit-scrollbar-thumb {
+    background: #2a3948;
+    border-radius: 6px;
+    border: 2px solid #0a1016;
+  }
+  .settings-modal-d.is-fixed .modal-d-content::-webkit-scrollbar-thumb:hover { background: #3a4f63; }
+
+  .variant { display: none; }
+  body[data-variant="a"] #variant-a { display: block; }
+  body[data-variant="b"] #variant-b { display: flex; }
+  body[data-variant="c"] #variant-c { display: flex; }
+  body[data-variant="d"] #variant-d { display: flex; }
+  body[data-variant="e"] #variant-e { display: flex; }
+  body[data-variant="a"] #variant-a-scrim,
+  body[data-variant="c"] #variant-c-scrim,
+  body[data-variant="d"] #variant-d-scrim,
+  body[data-variant="e"] #variant-e-scrim { display: block; }
+  #variant-a-scrim, #variant-c-scrim, #variant-d-scrim, #variant-e-scrim { display: none; }
+
+  .page-foot { max-width: 1280px; margin: 0 auto; padding: 4px 30px 60px; color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 1.7; }
+  @media (max-width: 900px) {
+    .stage { height: 700px; }
+    .mock-rail { width: 220px; }
+    .mock-crew { display: none; }
+    .full-nav { width: 160px; }
+    .full-main { padding: 22px; }
+    .row-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .modal-d-body { flex-direction: column; }
+    .modal-d-nav {
+      width: auto; border-right: 0; border-bottom: 1px solid var(--line);
+      display: flex; overflow: auto; padding: 6px;
+    }
+    .modal-d-nav-item {
+      width: auto; white-space: nowrap; border-left: 0;
+      border-bottom: 2px solid transparent;
+    }
+    .modal-d-nav-item.is-on { border-left: 0; border-bottom-color: var(--accent); }
+  }
+</style>
+</head>
+<body data-variant="a">
+<div class="page-head">
+  <div class="eyebrow">skein · design exploration</div>
+  <h1>Settings page — throwaway variations</h1>
+  <p class="lede">
+    Same handful of settings in three shapes: a modal, a full page, and a side panel.
+    No persistence, no app integration. The question is which shape fits a session tool
+    with one permanent rail and a lot of in-flight state.
+  </p>
+  <div class="variants" role="group" aria-label="Settings layout variants">
+    <button type="button" class="variant-btn is-on" data-set="a">A · modal</button>
+    <button type="button" class="variant-btn" data-set="b">B · full page</button>
+    <button type="button" class="variant-btn" data-set="c">C · side panel</button>
+    <button type="button" class="variant-btn" data-set="d">D · modal + sections</button>
+    <button type="button" class="variant-btn" data-set="e">E · fixed modal</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="mock-app">
+    <div class="mock-top">
+      <span class="mock-brand">skein<b>/</b>sessions</span>
+      <span>120 sessions</span>
+      <span class="sp"></span>
+      <span>local · connected</span>
+    </div>
+    <div class="mock-body">
+      <div class="mock-rail">
+        <div class="mock-rail-title">sessions</div>
+        <div class="mock-row is-sel"><span class="mock-dot"></span><span class="mock-row-t">List the apple rows by yield…</span><div class="mock-row-s">orchard · active · $1.100</div></div>
+        <div class="mock-row"><span class="mock-dot"></span><span class="mock-row-t">Count the harvest entries</span><div class="mock-row-s">orchard · active · $0.500</div></div>
+        <div class="mock-row"><span class="mock-dot" style="background:#4f6072"></span><span class="mock-row-t">Lantern wick doc review</span><div class="mock-row-s">lantern · on disk · $1.400</div></div>
+        <div class="mock-row"><span class="mock-dot" style="background:#4f6072"></span><span class="mock-row-t">Improve the mooring plan</span><div class="mock-row-s">harbor · on disk · $0.900</div></div>
+      </div>
+      <div class="mock-main">
+        <div class="mock-kicker">session · f0e1d2c7</div>
+        <div class="mock-title">List the apple rows by yield. Keep the table short.</div>
+        <div class="mock-path">C:\work\orchard · claude-fable-5-2</div>
+        <div class="mock-line w1"></div>
+        <div class="mock-line w2"></div>
+        <div class="mock-card">
+          <div class="mock-card-h">hand-back · 12 entries</div>
+          <div class="mock-line w1"></div>
+          <div class="mock-line w3"></div>
+        </div>
+      </div>
+      <div class="mock-crew">
+        <div class="mock-rail-title">crew</div>
+        <div class="mock-card">
+          <div class="mock-card-h">completed · depth 1</div>
+          <div class="mock-line w1"></div>
+          <div class="mock-line w3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="variant-a-scrim" class="settings-scrim"></div>
+  <section id="variant-a" class="settings-modal variant" role="dialog" aria-modal="true" aria-label="Settings modal">
+    <div class="modal-head">
+      <div>
+        <div class="settings-label">settings</div>
+        <div class="settings-h">Workspace &amp; session defaults</div>
+        <div class="settings-sub">Applies to new sessions. Attached sessions keep their mode.</div>
+      </div>
+      <div class="sp"></div>
+      <button type="button" class="btn btn-ghost" data-close>close</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-title">workspace</div>
+      <div class="field">
+        <div class="field-label">Default working directory</div>
+        <div class="row-2">
+          <input class="input" value="C:\work\orchard" spellcheck="false"/>
+          <button type="button" class="btn">choose…</button>
+        </div>
+        <div class="field-note">New sessions start here. Existing sessions keep their own cwd.</div>
+      </div>
+
+      <div class="section-title">session defaults</div>
+      <div class="field">
+        <div class="field-label">Permission mode</div>
+        <select class="select">
+          <option>acceptEdits — edits approved</option>
+          <option>default — promptable tools denied</option>
+          <option>bypassPermissions — no checks</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">Default model</div>
+        <input class="input" placeholder="CLI default" spellcheck="false"/>
+        <div class="field-note">Leave blank to use whatever the CLI is configured for.</div>
+      </div>
+
+      <div class="section-title">behavior</div>
+      <div class="switch-row">
+        <div class="switch-copy">Restore the last session on launch<small>Open the most recent session at startup.</small></div>
+        <button type="button" class="switch is-on" aria-label="Toggle restore last session"></button>
+      </div>
+      <div class="switch-row">
+        <div class="switch-copy">Confirm before closing a running session<small>Show a warning if a turn is in flight.</small></div>
+        <button type="button" class="switch" aria-label="Toggle close warning"></button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="field-note">local only · no sync</span>
+      <div class="sp"></div>
+      <button type="button" class="btn" data-close>cancel</button>
+      <button type="button" class="btn btn-primary" data-save>save</button>
+    </div>
+  </section>
+
+  <section id="variant-b" class="settings-full variant" role="dialog" aria-modal="true" aria-label="Settings page">
+    <div class="full-top">
+      <span class="back" data-close>← back</span>
+      <span>settings</span>
+      <span style="color:var(--faint)">local · applies to new sessions</span>
+    </div>
+    <div class="full-body">
+      <nav class="full-nav">
+        <div class="full-nav-item is-on">General</div>
+        <div class="full-nav-item">Sessions</div>
+        <div class="full-nav-item">Permissions</div>
+        <div class="full-nav-item">About</div>
+      </nav>
+      <div class="full-main">
+        <div class="full-inner">
+          <div class="settings-label">general</div>
+          <div class="settings-h">Where new sessions start</div>
+          <div class="settings-sub">Nothing here is global to running sessions; they already carry their own cwd and mode.</div>
+
+          <div class="field" style="margin-top:24px">
+            <div class="field-label">Default working directory</div>
+            <div class="row-2">
+              <input class="input" value="C:\work\orchard" spellcheck="false"/>
+              <button type="button" class="btn">choose…</button>
+            </div>
+            <div class="field-note">The last used directory is remembered per session; this is only the fallback.</div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">Default model</div>
+            <input class="input" placeholder="CLI default" spellcheck="false"/>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-copy">Restore the last session on launch<small>Open the most recent session at startup.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle restore last session"></button>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Show the crew rail for sessions with no subagents<small>An empty rail takes space; hide it when there is nothing to show.</small></div>
+            <button type="button" class="switch" aria-label="Toggle empty crew rail"></button>
+          </div>
+
+          <div class="section-title" style="margin-top:28px">permissions</div>
+          <div class="field">
+            <div class="field-label">Default permission mode</div>
+            <select class="select">
+              <option>acceptEdits — edits approved</option>
+              <option>default — promptable tools denied</option>
+              <option>bypassPermissions — no checks</option>
+            </select>
+            <div class="field-note">Headless mode denies anything that would prompt. There is no approval modal yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="full-foot">
+      <span class="field-note">changes are local and immediate in this mock</span>
+      <div class="sp"></div>
+      <button type="button" class="btn" data-close>cancel</button>
+      <button type="button" class="btn btn-primary" data-save>save changes</button>
+    </div>
+  </section>
+
+  <div id="variant-c-scrim" class="settings-scrim"></div>
+  <aside id="variant-c" class="settings-panel variant" role="dialog" aria-modal="true" aria-label="Settings panel">
+    <div class="panel-head">
+      <div>
+        <div class="settings-label">settings</div>
+        <div class="settings-h">Defaults</div>
+        <div class="settings-sub">For new sessions only.</div>
+      </div>
+      <div class="sp"></div>
+      <button type="button" class="btn btn-ghost" data-close>close</button>
+    </div>
+    <div class="panel-body">
+      <div class="field">
+        <div class="field-label">Default working directory</div>
+        <input class="input" value="C:\work\orchard" spellcheck="false"/>
+        <div class="field-note">Last used directory still wins per session.</div>
+      </div>
+      <div class="field">
+        <div class="field-label">Permission mode</div>
+        <select class="select">
+          <option>acceptEdits — edits approved</option>
+          <option>default — promptable tools denied</option>
+          <option>bypassPermissions — no checks</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">Default model</div>
+        <input class="input" placeholder="CLI default" spellcheck="false"/>
+      </div>
+      <div class="switch-row">
+        <div class="switch-copy">Restore last session on launch</div>
+        <button type="button" class="switch is-on" aria-label="Toggle restore last session"></button>
+      </div>
+      <div class="switch-row">
+        <div class="switch-copy">Confirm before closing a running session</div>
+        <button type="button" class="switch" aria-label="Toggle close warning"></button>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <span class="field-note">no sync</span>
+      <div class="sp"></div>
+      <button type="button" class="btn btn-primary" data-save>apply</button>
+    </div>
+  </aside>
+
+  <div id="variant-d-scrim" class="settings-scrim"></div>
+  <section id="variant-d" class="settings-modal-d variant" role="dialog" aria-modal="true" aria-label="Settings modal with sections">
+    <div class="modal-d-head">
+      <div>
+        <div class="settings-label">settings</div>
+        <div class="settings-h">Workspace &amp; session defaults</div>
+        <div class="settings-sub">Applies to new sessions. Choose a section.</div>
+      </div>
+      <div class="sp"></div>
+      <button type="button" class="btn btn-ghost" data-close>close</button>
+    </div>
+    <div class="modal-d-body">
+      <nav class="modal-d-nav" aria-label="Settings sections">
+        <button type="button" class="modal-d-nav-item is-on" data-d-section="general">General</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="sessions">Sessions</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="permissions">Permissions</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="about">About</button>
+      </nav>
+      <div class="modal-d-content">
+        <div class="d-panel is-on" data-d-panel="general">
+          <div class="section-title">workspace</div>
+          <div class="field">
+            <div class="field-label">Default working directory</div>
+            <div class="row-2">
+              <input class="input" value="C:\work\orchard" spellcheck="false"/>
+              <button type="button" class="btn">choose…</button>
+            </div>
+            <div class="field-note">New sessions start here; existing sessions keep their own cwd.</div>
+          </div>
+          <div class="field">
+            <div class="field-label">Default model</div>
+            <input class="input" placeholder="CLI default" spellcheck="false"/>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Restore the last session on launch<small>Open the most recent session at startup.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle restore last session"></button>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="sessions">
+          <div class="section-title">sessions</div>
+          <div class="switch-row">
+            <div class="switch-copy">Show the crew rail for sessions with no subagents<small>Hide an empty rail to reclaim horizontal space.</small></div>
+            <button type="button" class="switch" aria-label="Toggle empty crew rail"></button>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Confirm before closing a running session<small>Warn if a turn is in flight.</small></div>
+            <button type="button" class="switch" aria-label="Toggle close warning"></button>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Open the session rail on launch at narrow widths<small>Otherwise it starts collapsed.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle rail on launch"></button>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="permissions">
+          <div class="section-title">permissions</div>
+          <div class="field">
+            <div class="field-label">Permission mode for new sessions</div>
+            <select class="select">
+              <option>acceptEdits — edits approved</option>
+              <option>default — promptable tools denied</option>
+              <option>bypassPermissions — no checks</option>
+            </select>
+            <div class="field-note">
+              Headless mode denies anything that would prompt. There is no approval modal yet;
+              bypass is the only way to run every tool.
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Default shell</div>
+            <input class="input" value="PowerShell (primary) · Bash available" spellcheck="false"/>
+            <div class="field-note">Informational; the CLI chooses its own tool.</div>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="about">
+          <div class="section-title">about</div>
+          <div class="field">
+            <div class="field-label">Skein 0.1 · mock</div>
+            <div class="field-note">
+              Sessions are read from <code>~/.claude/projects</code>. Nothing here is persisted;
+              this page only tests the layout.
+            </div>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Local only<small>No sync, no telemetry, loopback API.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle local only"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-d-foot">
+      <span class="field-note">local only · no sync</span>
+      <div class="sp"></div>
+      <button type="button" class="btn" data-close>cancel</button>
+      <button type="button" class="btn btn-primary" data-save>save</button>
+    </div>
+  </section>
+
+  <div id="variant-e-scrim" class="settings-scrim"></div>
+  <section id="variant-e" class="settings-modal-d is-fixed variant" role="dialog" aria-modal="true" aria-label="Settings modal with sections">
+    <div class="modal-d-head">
+      <div>
+        <div class="settings-label">settings</div>
+        <div class="settings-h">Workspace &amp; session defaults</div>
+        <div class="settings-sub">Fixed height; the content scrolls. Choose a section.</div>
+      </div>
+      <div class="sp"></div>
+      <button type="button" class="btn btn-ghost" data-close>close</button>
+    </div>
+    <div class="modal-d-body">
+      <nav class="modal-d-nav" aria-label="Settings sections">
+        <button type="button" class="modal-d-nav-item is-on" data-d-section="general">General</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="sessions">Sessions</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="permissions">Permissions</button>
+        <button type="button" class="modal-d-nav-item" data-d-section="about">About</button>
+      </nav>
+      <div class="modal-d-content">
+        <div class="d-panel is-on" data-d-panel="general">
+          <div class="section-title">workspace</div>
+          <div class="field">
+            <div class="field-label">Default working directory</div>
+            <div class="row-2">
+              <input class="input" value="C:\work\orchard" spellcheck="false"/>
+              <button type="button" class="btn">choose…</button>
+            </div>
+            <div class="field-note">New sessions start here; existing sessions keep their own cwd.</div>
+          </div>
+          <div class="field">
+            <div class="field-label">Default model</div>
+            <input class="input" placeholder="CLI default" spellcheck="false"/>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Restore the last session on launch<small>Open the most recent session at startup.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle restore last session"></button>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="sessions">
+          <div class="section-title">sessions</div>
+          <div class="switch-row">
+            <div class="switch-copy">Show the crew rail for sessions with no subagents<small>Hide an empty rail to reclaim horizontal space.</small></div>
+            <button type="button" class="switch" aria-label="Toggle empty crew rail"></button>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Confirm before closing a running session<small>Warn if a turn is in flight.</small></div>
+            <button type="button" class="switch" aria-label="Toggle close warning"></button>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Open the session rail on launch at narrow widths<small>Otherwise it starts collapsed.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle rail on launch"></button>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="permissions">
+          <div class="section-title">permissions</div>
+          <div class="field">
+            <div class="field-label">Permission mode for new sessions</div>
+            <select class="select">
+              <option>acceptEdits — edits approved</option>
+              <option>default — promptable tools denied</option>
+              <option>bypassPermissions — no checks</option>
+            </select>
+            <div class="field-note">
+              Headless mode denies anything that would prompt. There is no approval modal yet;
+              bypass is the only way to run every tool.
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Default shell</div>
+            <input class="input" value="PowerShell (primary) · Bash available" spellcheck="false"/>
+            <div class="field-note">Informational; the CLI chooses its own tool.</div>
+          </div>
+        </div>
+
+        <div class="d-panel" data-d-panel="about">
+          <div class="section-title">about</div>
+          <div class="field">
+            <div class="field-label">Skein 0.1 · mock</div>
+            <div class="field-note">
+              Sessions are read from <code>~/.claude/projects</code>. Nothing here is persisted;
+              this page only tests the layout.
+            </div>
+          </div>
+          <div class="switch-row">
+            <div class="switch-copy">Local only<small>No sync, no telemetry, loopback API.</small></div>
+            <button type="button" class="switch is-on" aria-label="Toggle local only"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-d-foot">
+      <span class="field-note">local only · no sync</span>
+      <div class="sp"></div>
+      <button type="button" class="btn" data-close>cancel</button>
+      <button type="button" class="btn btn-primary" data-save>save</button>
+    </div>
+  </section>
+
+  <div id="toast" class="settings-toast">saved (mock) · nothing persisted</div>
+</div>
+
+<p class="page-foot">
+  Throwaway exploration. No settings are wired into the app; every control is local to this page.
+  The likely real settings are only: default cwd, permission mode, default model, and maybe one
+  launch/close behavior. Files: <code>design/settings/preview.html</code>.
+</p>
+
+<script>
+  const body = document.body
+  const buttons = [...document.querySelectorAll('.variant-btn')]
+  const toast = document.getElementById('toast')
+
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.toggle('is-on', b === button))
+      body.dataset.variant = button.dataset.set
+    })
+  })
+
+  document.querySelectorAll('.switch').forEach((sw) => {
+    sw.addEventListener('click', () => sw.classList.toggle('is-on'))
+  })
+
+  document.querySelectorAll('.modal-d-nav-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      const modal = item.closest('.settings-modal-d')
+      if (!modal) return
+      const section = item.dataset.dSection
+      modal.querySelectorAll('.modal-d-nav-item').forEach((button) => {
+        button.classList.toggle('is-on', button === item)
+      })
+      modal.querySelectorAll('.d-panel').forEach((panel) => {
+        panel.classList.toggle('is-on', panel.dataset.dPanel === section)
+      })
+    })
+  })
+
+  document.querySelectorAll('[data-save]').forEach((button) => {
+    button.addEventListener('click', () => {
+      toast.classList.add('is-on')
+      setTimeout(() => toast.classList.remove('is-on'), 1400)
+    })
+  })
+
+  document.querySelectorAll('[data-close]').forEach((button) => {
+    button.addEventListener('click', () => {
+      buttons[0].click()
+    })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/* Overlays lane, first part. buttons.css loads here, before the composer, rails
+   and shell rules that resize the button (.btn-small, .session-new-btn,
+   .session-stop). split-button.css is the lane's second part and loads last
+   (lanes/overlays-last.css), as before the lanes. */
+@import '../../components/tooltip.css';
+@import '../../components/mcp-consent.css';
+@import '../topbar.css';
+@import '../../components/buttons.css';

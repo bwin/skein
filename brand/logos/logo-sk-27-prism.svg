@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: heavy rounded sk filled with a violet to vermilion gradient on a paper tile">
+  <defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="10" y1="52" x2="54" y2="14"><stop offset="0" stop-color="#4F2BEB"/><stop offset="0.55" stop-color="#D9267F"/><stop offset="1" stop-color="#F2541B"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="#F8F5EE"/>
+  <g transform="translate(0.12 0)">
+    <path d="M26.17 27.01 A7.2 6 0 1 0 18.97 36.56 L22.76 37.25 A7.8 6.5 0 1 1 14.95 47.6" fill="none" stroke="url(#l)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M38.8 14.1 V49.9 M49.95 25.3 L40.35 37.6 L50.55 49.9" fill="none" stroke="url(#l)" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

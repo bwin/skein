@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein icon: Sk laid out as a hank of three parallel threads, the S running over into the stem of the k, one thread coral">
+  <rect width="64" height="64" rx="14.5" fill="#123B33"/>
+  <g fill="none">
+    <path d="M55 15.8 L40.6 34.3 L55.4 53" stroke="#F3EAD7" stroke-width="8.6" stroke-linejoin="miter"/>
+    <path d="M55 15.8 L40.6 34.3 L55.4 53" stroke="#123B33" stroke-width="4.6" stroke-linejoin="miter"/>
+    <path d="M55 15.8 L40.6 34.3 L55.4 53" stroke="#F3EAD7" stroke-width="2.2" stroke-linejoin="miter"/>
+    <path d="M36.8 52.2 V25.7 A8.6 8.6 0 0 0 28.2 17.1 H17.4 A7.2 7.2 0 0 0 14.54 30.91 L21.09 33.74 A7.8 7.8 0 1 1 11.25 44.8" stroke="#F3EAD7" stroke-width="8.6" stroke-linejoin="round"/>
+    <path d="M36.8 52.2 V25.7 A8.6 8.6 0 0 0 28.2 17.1 H17.4 A7.2 7.2 0 0 0 14.54 30.91 L21.09 33.74 A7.8 7.8 0 1 1 11.25 44.8" stroke="#123B33" stroke-width="4.6" stroke-linejoin="round"/>
+    <path d="M36.8 52.2 V25.7 A8.6 8.6 0 0 0 28.2 17.1 H17.4 A7.2 7.2 0 0 0 14.54 30.91 L21.09 33.74 A7.8 7.8 0 1 1 11.25 44.8" stroke="#FF7A59" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+</svg>

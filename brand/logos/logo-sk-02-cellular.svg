@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein Cellular, lowercase sk built from square pixels">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0E141B"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="14.25" fill="none" stroke="#263544" stroke-width="1.5"/>
+  <g transform="scale(4)">
+    <path fill="#EAF4FF" d="M3 6 H7 V7 H4 V8 H6 V9 H7 V11 H6 V12 H2 V11 H5 V10 H6 V9 H3 V8 H2 V7 H3 Z"/>
+    <path fill="#6FC3FF" d="M8 3 H10 V8 H11 V7 H12 V6 H14 V7 H13 V8 H12 V9 H11 V10 H12 V11 H13 V12 H11 V11 H10 V10 H9 V12 H8 Z"/>
+  </g>
+</svg>

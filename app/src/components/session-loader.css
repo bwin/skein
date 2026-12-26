@@ -1,0 +1,86 @@
+/* Session loader ---------------------------------------------------------- */
+/* The brand/loaders.html card 01 mark: a spool with an S that keeps its shape
+   while a cyan thread runs along it. 1.6s linear, paused under reduced motion. */
+
+.session-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-10);
+  max-width: 460px;
+  text-align: center;
+}
+
+.session-loader-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.session-loader-mark svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.session-loader-thread {
+  stroke-dasharray: 30 70;
+  animation: session-loader-pull 1.6s linear infinite;
+}
+
+.session-loader-spool {
+  animation: session-loader-warm 1.6s var(--ease-loop) infinite;
+}
+
+@keyframes session-loader-pull {
+  from {
+    stroke-dashoffset: -6;
+  }
+  to {
+    stroke-dashoffset: -106;
+  }
+}
+
+@keyframes session-loader-warm {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.session-loader-label {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.session-loader-note {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+/* Centered host for the main transcript pane while a session loads from disk. */
+.session-loader-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--sp-24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-loader-thread,
+  .session-loader-spool {
+    animation-play-state: paused;
+  }
+}

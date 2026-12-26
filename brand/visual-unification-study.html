@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein visual unification study (G2): today's variants for chevrons, scrims and dialogs, popovers, disabled opacity, icon buttons, badges and eyebrows, focus ring, list-row hover, compact empty state and the scales, each re-measured from app/src and rendered side by side with one proposal.">
+<title>Skein — visual unification study (G2)</title>
+<link rel="icon" href="data:,">
+<style>
+  /* STUDY CHROME — light paper, dark app stages (same chrome as status-vocabulary.html).
+     Only --chrome-* tokens belong at page level. App tokens live on .stage. */
+  :root {
+    color-scheme: light;
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-fail: #9e3d3d;
+    --chrome-prop: #2f6b4f;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-width: 320px;
+    background: var(--chrome-paper); color: var(--chrome-ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--chrome-accent); }
+  code { font-family: var(--mono); font-size: .92em; background: var(--chrome-paper-raised); padding: 1px 4px; border-radius: 2px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 19px; margin: 0 0 6px; }
+  h3 { font-size: 13px; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .08em; color: var(--chrome-muted); }
+  p { margin: 0 0 10px; max-width: 86ch; }
+  .lede { color: var(--chrome-ink-soft); font-size: 15px; }
+  .small { font-size: 12px; color: var(--chrome-muted); }
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+    padding: 8px 0; background: var(--chrome-paper); border-bottom: 1px solid var(--chrome-rule); margin-bottom: 8px; }
+  .nav a { font-weight: 600; font-size: 12.5px; text-decoration: none; padding: 3px 7px; border-radius: 3px; font-family: var(--mono); }
+  .nav a:hover, .nav a:focus-visible { background: var(--chrome-paper-raised); outline: 1px solid var(--chrome-rule-strong); }
+  .nav .spacer { flex: 1; }
+  .ctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--chrome-ink-soft); }
+  .ctl select, .ctl input { font: inherit; }
+  .ctl label { cursor: pointer; }
+  .answer { border: 1px dashed var(--chrome-rule-strong); padding: 10px 12px; border-radius: 4px; background: var(--chrome-paper-raised); max-width: 96ch; margin-bottom: 10px; }
+  table.plain { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  table.plain th, table.plain td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--chrome-rule); vertical-align: top; }
+  table.plain th { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--chrome-muted); }
+  table.plain td code { white-space: nowrap; }
+  table.plain td.wrap-code code { white-space: normal; }
+  .scroll-x { overflow-x: auto; }
+  ul.tight { margin: 4px 0 10px; padding-left: 20px; max-width: 96ch; }
+  ul.tight li { margin-bottom: 3px; }
+  .tagx { display: inline-block; padding: 0 5px; border-radius: 2px; font-size: 10.5px; font-weight: 600; font-family: var(--mono); white-space: nowrap; }
+  .tagx.live { background: #dfe9df; color: #2f5a3a; }
+  .tagx.dead { background: #eadada; color: #7c3434; }
+  .tagx.mock { background: #e7e1d0; color: #6a5520; }
+  .tagx.gone { background: #e2e0ec; color: #4b4373; }
+  .tagx.over { background: #eadada; color: #7c3434; }
+  section.concept { margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--chrome-rule-strong); }
+  .cid { display: inline-block; font-family: var(--mono); font-size: 13px; padding: 2px 8px; margin-right: 8px; border-radius: 3px; background: var(--chrome-ink); color: var(--chrome-paper); vertical-align: 2px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 18px; margin: 8px 0 12px; font-size: 12.5px; }
+  .facts div { padding: 6px 9px; background: var(--chrome-paper-raised); border-radius: 3px; }
+  .facts b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--chrome-muted); }
+  .w36 { border-left: 3px solid var(--chrome-prop); padding: 6px 10px; background: #e6eee6; max-width: none; font-size: 13px; }
+  .w36 b { color: var(--chrome-prop); }
+  .prop-text { border-left: 3px solid var(--chrome-prop); padding: 4px 10px; margin: 8px 0; }
+  .prop-text p { margin-bottom: 6px; }
+  .statusnote { font-size: 12.5px; color: var(--chrome-ink-soft); }
+  details.locs { font-size: 12px; }
+  details.locs summary { cursor: pointer; color: var(--chrome-accent); }
+  details.locs code { font-size: 11px; }
+
+  /* ============ APP STAGE: tokens copied from app/src/styles.css :root ============ */
+  .stage {
+    --bg: #080b0f; --bg-raised: #0b0f14; --panel: #0f141a; --panel-2: #121922;
+    --line: #202933; --line-strong: #2d3a48; --text: #e8eef6; --text-2: #c4d1df;
+    --muted: #8c9bac; --faint: #627182; --accent: #73b7ff;
+    --run: #e5a84b; --done: #59c98b; --fail: #f07171; --async: #b39cff; --queued: #8394a8;
+    --surface: var(--bg);
+    background: var(--surface); color: var(--text); font-family: var(--sans);
+    font-size: 13px; line-height: normal; border-radius: 4px; border: 1px solid #1b242e;
+    padding: 12px 14px;
+  }
+  body[data-surface="panel"] .stage { --surface: #0f141a; }
+  body[data-surface="raised"] .stage { --surface: #121922; }
+  /* Zero-specificity resets (app: styles.css:46-53) so the copied component rules below win. */
+  :where(.stage) :where(button, select, input, textarea) { font: inherit; }
+  :where(.stage) :where(button) { color: inherit; }
+  .stage code { font-family: var(--mono); font-size: max(9px, 0.92em); color: #d4e4f4; background: #18212b; padding: 1px 4px; border-radius: 2px; }
+
+  /* Side-by-side grid: each card = one site; top half today, bottom half proposal. */
+  .pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; }
+  .pair { border: 1px solid #1b242e; border-radius: 3px; background: var(--bg-raised); min-width: 0; display: flex; flex-direction: column; }
+  .pair > .lab { padding: 6px 8px 5px; border-bottom: 1px solid #1b242e; font: 600 10px var(--mono); letter-spacing: .06em; color: #8c9bac; }
+  .pair > .lab small { display: block; font-weight: 400; color: #627182; letter-spacing: 0; margin-top: 1px; }
+  .pair .half { position: relative; padding: 22px 10px 12px; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pair .half::before { position: absolute; left: 8px; top: 4px; font: 600 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .pair .half.t::before { content: "today"; color: #8c9bac; }
+  .pair .half.p { border-top: 1px dashed #2d3a48; background: rgba(89, 201, 139, .035); }
+  .pair .half.p::before { content: "proposal"; color: #59c98b; }
+  .pair .half .v { font: 10px/1.35 var(--mono); color: #8c9bac; flex-basis: 100%; }
+  .pair .half .v b { color: #c4d1df; font-weight: 600; }
+  .pair .half.same::after { content: "unchanged"; position: absolute; right: 8px; top: 4px; font: 9px var(--mono); color: #627182; letter-spacing: .08em; text-transform: uppercase; }
+  .pair.is-gone { opacity: .72; }
+  .pair.is-gone > .lab { color: #b39cff; }
+
+  /* ===================== C-chevrons: today, copied ===================== */
+  .ch-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border: 0; background: #0c1116; color: #c4d1df; font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; text-align: left; cursor: pointer; }
+  .ch-head .sp { flex: 1; }
+  /* styles.css:634-656 */
+  .block-chev { flex: none; position: relative; width: 10px; height: 10px; margin-left: 2px; opacity: .72; }
+  .block-chev::before, .block-chev::after { content: ""; position: absolute; top: 4px; width: 5px; height: 1px; background: #8394a8; }
+  .block-chev::before { left: 0; transform: rotate(42deg); }
+  .block-chev::after { right: 0; transform: rotate(-42deg); }
+  [aria-expanded="true"] > .block-chev::before { transform: rotate(-42deg); }
+  [aria-expanded="true"] > .block-chev::after { transform: rotate(42deg); }
+  /* thinking.css:57-74 */
+  .ch-think { height: 24px; min-height: 24px; padding: 0 7px 0 1px; border-radius: 3px; background: transparent; }
+  .thinking-chev { flex: none; width: 10px; height: 10px; display: inline-flex; align-items: center; justify-content: center; color: #5b6e80; }
+  .thinking-chev svg { transform: rotate(0deg); transition: transform 120ms ease; }
+  [aria-expanded="true"] > .thinking-chev svg { transform: rotate(90deg); }
+  /* composer-dock.css:487-496 */
+  .composer-queue-chev { display: flex; flex: none; color: #526373; transition: transform .12s ease; }
+  [aria-expanded="false"] > .composer-queue-chev { transform: rotate(-90deg); }
+  /* compaction.css:148-173 */
+  .cmp-details summary { width: fit-content; max-width: 100%; cursor: pointer; list-style: none; color: #8294a6; font-family: var(--mono); font-size: 9px; letter-spacing: .055em; line-height: 1.4; }
+  .cmp-details summary::-webkit-details-marker { display: none; }
+  .cmp-details.today summary::before { content: '+'; display: inline-block; width: 11px; color: var(--faint); }
+  .cmp-details.today[open] summary::before { content: '\2212'; }
+  .cmp-details p { margin: 4px 0 0 11px; font: 9px var(--mono); color: #627182; }
+  /* session-header.css:240-262 */
+  .header-agent-chev { position: relative; flex: none; width: 8px; height: 8px; opacity: .65; }
+  .header-agent-chev::before { content: ''; position: absolute; left: 1px; top: 2px; width: 4px; height: 4px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
+  [aria-expanded="true"] > .header-agent-chev { transform: rotate(180deg); }
+  .ch-agent { width: auto; background: transparent; border: 1px solid transparent; border-radius: 2px; padding: 3px 6px; color: #c4d1df; letter-spacing: .06em; }
+  /* buttons.css:217-283 (split chevron, primary fill) */
+  .ch-split { display: inline-flex; height: 25px; border-radius: 5px; background: #73b7ff; color: #06121f; }
+  .ch-split .m { display: inline-flex; align-items: center; padding: 0 9px; font: 9px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .split-button-chev { display: flex; align-items: center; justify-content: center; width: 30px; height: 25px; padding: 0; border: 0; border-left: 1px solid #0b1016; border-radius: 0 4px 4px 0; background: #73b7ff; color: #06121f; cursor: pointer; }
+  .split-button-chev svg { display: block; width: 12px; height: 12px; }
+  .split-button-chev[aria-expanded='true'] svg { transform: rotate(180deg); }
+  /* Proposal: one chevron component */
+  .uc { flex: none; display: inline-flex; width: 10px; height: 10px; color: #8394a8; opacity: .72; transition: transform 120ms ease; }
+  .uc svg { display: block; width: 10px; height: 10px; }
+  [aria-expanded="true"] > .uc, details[open] > summary > .uc { transform: rotate(180deg); }
+  .uc.on-fill { color: #06121f; opacity: 1; }
+  .uc.inherit { color: currentColor; opacity: .65; }
+  .cmp-details.prop summary { display: inline-flex; align-items: center; gap: 1px; }
+  .cmp-details.prop summary .uc { width: 11px; justify-content: flex-start; }
+  @media (prefers-reduced-motion: reduce) { .uc, .thinking-chev svg, .composer-queue-chev { transition: none; } }
+  body.still .uc, body.still .thinking-chev svg, body.still .composer-queue-chev { transition: none; }
+
+  /* ===================== C-scrims: today, copied ===================== */
+  .mini-app { position: relative; height: 168px; overflow: hidden; border-radius: 2px; background: #080b0f; }
+  .mini-app .fake { position: absolute; inset: 0; padding: 10px; }
+  .mini-app .fake i { display: block; height: 6px; margin: 0 0 9px; border-radius: 1px; background: #2a3846; }
+  .mini-app .fake i:nth-child(2n) { width: 70%; background: #3c5268; }
+  .mini-app .fake i:nth-child(3n) { width: 52%; background: #59c98b; opacity: .6; }
+  .mini-app .fake b { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 3px; background: #73b7ff; opacity: .7; }
+  .scrim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .dlg { width: 82%; height: 66%; display: flex; flex-direction: column; overflow: hidden; }
+  .dlg .dh { padding: 7px 9px; border-bottom: 1px solid var(--line); font: 9px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .dlg .db { flex: 1; padding: 8px 9px; font-size: 11px; color: #c4d1df; }
+  .dlg.drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 46%; height: auto; border-right: 1px solid #2a3948; background: #090d12; box-shadow: 18px 0 60px rgba(0,0,0,.55); }
+  /* settings.css:5-26 */
+  .s-settings { background: rgba(3,6,9,.72); backdrop-filter: blur(2px); }
+  .d-settings { border: 1px solid #2a3948; border-radius: 3px; background: #0b1118; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+  /* styles.css:4004-4023 */
+  .s-palette { background: rgba(3,6,9,.68); backdrop-filter: blur(2px); align-items: flex-start; }
+  .d-palette { border: 1px solid #33475b; border-radius: 3px; background: #0c1219; box-shadow: 0 30px 90px rgba(0,0,0,.7); height: 56%; }
+  /* mcp-consent.css:3-27 */
+  .s-consent { background: rgba(3,6,9,.8); backdrop-filter: blur(2px); }
+  .d-consent { border: 1px solid #3a2f25; border-radius: 3px; background: linear-gradient(180deg, #0d1218, #0a0f14); box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+  .d-consent .dh { color: var(--run); }
+  /* styles.css:4283-4290 (inside @media max-width:1100px) */
+  .s-rail { background: rgba(3,6,9,.55); }
+  /* styles.css:3879-3887 .new-session (no TSX user) */
+  .d-newsession { border: 1px solid #314253; border-radius: 3px; background: #0e141b; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+  /* proposal */
+  .s-prop { background: rgba(3,6,9,.72); backdrop-filter: blur(2px); }
+  .d-prop { border: 1px solid #2a3948; border-radius: 3px; background: #0b1118; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+  .d-prop.consent .dh { color: var(--run); }
+
+  /* ===================== C-popovers ===================== */
+  .pop-host { position: relative; width: 100%; min-height: 96px; padding: 6px; border-radius: 2px; background: #080b0f; }
+  .pop { position: relative; font-family: var(--mono); }
+  /* buttons.css:306-361 + session-header.css:266, 314-336 */
+  .p-menu { padding: 5px; border: 0; border-radius: 5px; background: #1b242e; color: #eef5fc; box-shadow: none; width: 190px; }
+  .p-menu .it { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 3px; background: transparent; color: #eef5fc; font: 500 12px/1.25 var(--sans); text-align: left; cursor: pointer; }
+  .p-menu .it:hover, .p-menu .it.is-h { background: rgba(255,255,255,.07); }
+  /* context-status.css:115-160 */
+  .p-ctx { width: 210px; padding: 9px 10px 10px; border: 1px solid #2b3745; border-radius: 3px; background: #0b1016; box-shadow: 0 16px 36px rgba(0,0,0,.58); color: #8ca0b2; }
+  .p-head { display: flex; justify-content: space-between; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid #1b2733; color: #667a8d; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+  .p-row { font-size: 10px; color: #8da1b3; padding: 2px 0; }
+  /* tooltip.css:3-27 */
+  .p-tip { max-width: 200px; padding: 6px 9px; border: 1px solid #3a4a5c; border-radius: 4px; background: #202b36; color: #f4f8fc; box-shadow: 0 10px 28px rgba(0,0,0,.55); font: 500 12px/1.45 var(--sans); }
+  /* session-minimap.css:550-566 */
+  .p-legend { width: 190px; padding: 9px 10px 8px; border: 1px solid #2d3a48; border-radius: 3px; background: #0b0f14; box-shadow: 0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px rgba(234,244,255,.03); font-size: 9.5px; color: #8c9bac; }
+  /* session-minimap.css:718-735 */
+  .p-preview { width: 200px; padding: 9px 11px 8px; border: 1px solid #2a3744; border-radius: 3px; background: linear-gradient(180deg, rgba(234,244,255,.026), transparent 38%), linear-gradient(180deg, #101720, #0b1117); box-shadow: 0 18px 34px rgba(0,0,0,.5), 0 2px 7px rgba(0,0,0,.32), inset 0 1px 0 rgba(234,244,255,.035); font-size: 10.5px; color: #c4d1df; }
+  /* context-ring.css:115-135 (ContextRing; C5 removes it) */
+  .p-ring { width: 190px; padding: 8px 10px 9px; border: 1px solid #2b3745; border-radius: 3px; background: #0b1016; box-shadow: 0 12px 30px rgba(0,0,0,.55); font-size: 10.5px; color: #8ca0b2; }
+  /* proposal */
+  .p-prop { padding: 9px 10px 10px; border: 1px solid #2b3745; border-radius: 3px; background: #0b1016; box-shadow: 0 16px 36px rgba(0,0,0,.58); color: #8ca0b2; }
+  .p-prop.menu { padding: 5px; width: 190px; }
+  .p-prop.menu .it { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 3px; background: transparent; color: #eef5fc; font: 500 12px/1.25 var(--sans); text-align: left; cursor: pointer; }
+  .p-prop.menu .it:hover, .p-prop.menu .it.is-h { background: rgba(255,255,255,.07); }
+
+  /* ===================== C-disabled ===================== */
+  /* .btn: styles.css:215-246 geometry + buttons.css:7-98 family */
+  .btn { display: inline-flex; align-items: center; height: 25px; padding: 0 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #c3d3e3; font: 9px var(--mono); letter-spacing: .09em; text-transform: uppercase; cursor: pointer; }
+  .btn.primary { background: #73b7ff; color: #06121f; }
+  .btn:disabled { opacity: .36; cursor: default; }
+  .text-button { padding: 0; border: 0; background: none; color: #7ea7cc; font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .text-button:disabled { opacity: .35; cursor: default; }
+  .ib { flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid transparent; background: transparent; cursor: pointer; }
+  .ib svg { display: block; width: 14px; height: 14px; }
+  .mic { width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+  .mic:disabled { opacity: .4; cursor: default; }
+  .sbt { width: 22px; height: 22px; border-radius: 2px; color: #7d90a3; }
+  .sbt:disabled { opacity: .45; cursor: default; }
+  .qb { width: 20px; height: 20px; border: 0; border-radius: 3px; color: #718193; }
+  .qb.pause:disabled { opacity: .24; cursor: default; }
+  .qb.cancel { color: #627182; }
+  .qb.cancel:disabled { opacity: .3; cursor: default; }
+  .sitem { display: block; width: 180px; padding: 7px 8px; border: 0; border-radius: 3px; background: transparent; color: #eef5fc; font: 500 12px/1.25 var(--sans); text-align: left; }
+  .sitem:disabled { opacity: .5; cursor: default; }
+  .menu-bg { padding: 5px; border-radius: 5px; background: #1b242e; }
+  .cinput { width: 100%; height: 44px; resize: none; padding: 6px 8px; border: 1px solid #263542; border-radius: 3px; background: #0b1016; color: #e8eef6; font: 13px var(--sans); }
+  .cinput:disabled { opacity: .55; }
+  .rollup { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; border: 1px solid #2b3441; border-radius: 2px; background: #0d1118; color: var(--text); font: 9.5px var(--mono); text-align: left; }
+  .rollup:disabled { opacity: .65; cursor: default; }
+  .effort-row { display: inline-flex; align-items: center; gap: 6px; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #7f93a6; }
+  .effort-row i { display: inline-block; width: 4px; height: 10px; border-radius: 1px; background: #3b4a5a; }
+  .effort-row i.on { background: var(--accent); }
+  .effort-row.is-disabled { color: #647585; cursor: not-allowed; }
+  .p-dis:disabled, .p-dis[aria-disabled="true"] { opacity: .36 !important; cursor: default !important; }
+  .p-dis.effort-row { opacity: .36; color: #7f93a6; cursor: default; }
+
+  /* ===================== C-icon-buttons ===================== */
+  .ib.h-acc:hover, .ib.h-acc.is-h { background: rgba(115,183,255,.09); color: #cfe4f6; }
+  .ib.h-q:hover, .ib.h-q.is-h { background: #17212c; color: #cfe7ff; }
+  .ib.h-qa:hover, .ib.h-qa.is-h { background: rgba(115,183,255,.12); color: #cfe7ff; }
+  .ib.h-cancel:hover, .ib.h-cancel.is-h { background: #1a1012; color: #ffb0b0; }
+  .ib.h-text:hover, .ib.h-text.is-h { color: var(--text); }
+  .ib.ctxs { width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(8,12,17,.55); color: #627182; }
+  .ib.ctxs:hover, .ib.ctxs.is-h { background: #0d141b; }
+  .ib.ctxs .ringsvg { width: 18px; height: 18px; }
+  .ib.attrm { width: 18px; height: 18px; border: 0; color: var(--faint); font: 13px/1 var(--mono); }
+  .ib.attach { width: 24px; height: 24px; border-radius: 6px; color: #c3d3e3; }
+  .ib.sendic { width: 24px; height: 24px; border: 0; border-radius: 6px; background: #73b7ff; color: #06121f; }
+  .ib.ring24 { width: 24px; height: 24px; border-radius: 50%; color: #627182; }
+  .ib.u20 { width: 20px; height: 20px; border-radius: 3px; }
+  .ib.u24 { width: 24px; height: 24px; border-radius: 6px; }
+  .size-note { font: 9px var(--mono); color: #627182; }
+  .thumb { position: relative; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 2px; background: #0e141b; }
+
+  /* ===================== C-badges ===================== */
+  .bd { font-family: var(--mono); font-size: 9px; text-transform: uppercase; white-space: nowrap; }
+  /* styles.css:3257 */ .b-status { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border: 1px solid #3d3526; border-radius: 2px; background: #18140d; letter-spacing: .12em; color: var(--run); }
+  /* styles.css:2738 */ .b-conn { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 2px; letter-spacing: .08em; color: var(--faint); }
+  .b-conn i { width: 6px; height: 6px; border-radius: 50%; background: var(--done); }
+  /* transcript-tool-groups.css:108 */ .b-tgp { display: inline-flex; align-items: center; height: 15px; padding: 0 4px; border: 1px solid #2b3744; border-radius: 2px; background: #0c1218; color: #8b9dae; font: 9px/1 var(--mono); letter-spacing: .07em; }
+  /* styles.css:1247 */ .b-sbadge { display: inline-block; padding: 2px 4px; border: 1px solid #59431f; border-radius: 2px; background: #1d1710; color: var(--run); line-height: 1; letter-spacing: .07em; vertical-align: middle; }
+  /* styles.css:513 */ .b-queue { padding: 1px 5px; border: 1px solid #2b3540; border-radius: 2px; background: #0c1116; letter-spacing: .1em; color: var(--muted); }
+  /* styles.css:684 (no font-family: inherits sans) */ .b-deny { padding: 1px 4px; border: 1px solid #5b262a; border-radius: 2px; background: #231113; color: #ff9b9b; font-family: var(--sans); letter-spacing: .1em; }
+  /* styles.css:870 */ .b-tag { padding: 1px 4px; border: 1px solid #303c49; border-radius: 2px; color: #8899aa; letter-spacing: .08em; }
+  /* styles.css:1208 (sans) */ .b-rollup { padding: 1px 4px; border: 1px solid #3d335e; border-radius: 2px; color: var(--async); font-family: var(--sans); letter-spacing: .1em; }
+  /* thinking.css:114 (sans) */ .b-think { padding: 1px 4px; border: 1px solid #33404e; border-radius: 2px; color: #8b9cae; font-family: var(--sans); letter-spacing: .08em; }
+  /* mcp-consent.css:202 */ .b-mcp { padding: 1px 4px; border: 1px solid #263542; border-radius: 2px; letter-spacing: .05em; line-height: 1.35; color: #7f93a7; }
+  /* composer-dock.css:612 */ .b-qstate { display: inline-block; min-width: 52px; padding: 1px 5px; border: 1px solid #2b3540; border-radius: 3px; background: #0c1116; color: #8394a8; line-height: 1.4; letter-spacing: .08em; text-align: center; }
+  /* composer-dock.css:686 */ .b-qfiles { padding: 1px 5px; border: 1px solid #2b3540; border-radius: 3px; background: #0c1116; color: #8394a8; line-height: 1.4; letter-spacing: .05em; }
+  /* styles.css:4060 */ .b-pmode { padding: 3px 5px; border: 1px solid #24313d; border-radius: 2px; letter-spacing: .12em; color: #6d8296; }
+  /* styles.css:3513 (storybook only) */ .b-draft { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border: 1px dashed #3f586f; border-radius: 2px; background: #0d1620; letter-spacing: .12em; color: #9dc4e8; }
+  /* proposal */
+  .b-prop { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; border: 1px solid var(--pb, #2b3540); border-radius: 2px; background: var(--pbg, #0c1116); color: var(--pc, #8394a8); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .b-prop.dashed { border-style: dashed; }
+  .hmeas { font: 9px var(--mono); color: #59c98b; margin-left: 4px; }
+  .eyebrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 14px; }
+  .eb { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px solid #141b23; }
+  .eb .lbl { font: 9px var(--mono); text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+  .eb .meta { margin-left: auto; font: 9.5px var(--mono); color: #627182; white-space: nowrap; }
+
+  /* ===================== C-focus ===================== */
+  .fs { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 24px; padding: 0 8px; border: 1px solid #263542; border-radius: 3px; background: #0d1218; color: #c4d1df; font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+  .fs.row { width: 100%; justify-content: flex-start; border-color: transparent; border-radius: 2px; background: transparent; }
+  .fs.fill { background: #73b7ff; color: #06121f; border-color: transparent; }
+  .fs.menuitem { background: transparent; border-color: transparent; color: #eef5fc; font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; }
+  .fs.field { cursor: text; background: #080d12; text-transform: none; font: 12px var(--sans); }
+  .clip { width: 100%; overflow: hidden; border: 1px solid #202933; border-radius: 2px; padding: 0; background: #090d12; }
+  .fo { outline: none; }
+  .fo.o1:focus-visible, .fo.o1.is-f { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .fo.om1:focus-visible, .fo.om1.is-f { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .fo.o2:focus-visible, .fo.o2.is-f { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .fo.o0:focus-visible, .fo.o0.is-f { outline: 1px solid var(--accent); outline-offset: 0; }
+  .fo.om2:focus-visible, .fo.om2.is-f { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .fo.om3:focus-visible, .fo.om3.is-f { outline: 1px solid var(--accent); outline-offset: -3px; }
+  .fo.o5:focus-visible, .fo.o5.is-f { outline: 1px solid var(--accent); outline-offset: 5px; }
+  .fo.o4:focus-visible, .fo.o4.is-f { outline: 1px solid var(--accent); outline-offset: 4px; }
+  .fo.onfill:focus-visible, .fo.onfill.is-f { outline: 1px solid #e8eef6; outline-offset: 1px; }
+  .fo.splitfill:focus-visible, .fo.splitfill.is-f { outline: 1px solid #e8eef6; outline-offset: -2px; }
+  .fo.item60:focus-visible, .fo.item60.is-f { outline: 1px solid rgba(115,183,255,.6); outline-offset: -1px; background: rgba(255,255,255,.07); }
+  .fo.bc:focus-visible, .fo.bc.is-f, .fo.bc:focus { border-color: var(--accent); }
+  .fo.cardring { height: 40px; min-width: 150px; border-radius: 16px; border: 1px solid #2d3a48; background: #0f141a; box-shadow: 0 26px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+  .fo.cardring:focus-within, .fo.cardring.is-f { border-color: rgba(115,183,255,.5); box-shadow: 0 26px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(115,183,255,.2), inset 0 1px 0 rgba(255,255,255,.1); }
+
+  /* ===================== C-row-hover ===================== */
+  .rhost { width: 100%; padding: 6px; border-radius: 2px; }
+  .rr { display: block; width: 100%; margin: 2px 0; padding: 7px 8px; border: 1px solid transparent; border-radius: 2px; background: transparent; color: #c4d1df; font: 11.5px var(--sans); text-align: left; cursor: pointer; }
+  .rr small { display: block; font: 9px var(--mono); color: #627182; margin-top: 2px; }
+  /* styles.css:2931-2947 */ .r-session:hover, .r-session.is-h { background: #0d141b; border-color: #1a242e; }
+  /* styles.css:2958-2964 */ .r-draft { border-style: dashed; border-color: #2b4053; background: #0b141d; }
+  .r-draft:hover, .r-draft.is-h { background: #0e1a24; }
+  /* styles.css:1410-1426 */ .r-crew { border: 1px solid var(--line); border-left: 2px solid #232c37; background: #0d1218; }
+  .r-crew:hover, .r-crew.is-h { border-color: #3b4a5c; border-left-color: #4d6177; background: #101720; }
+  /* buttons.css:352, session-header.css:335 */ .r-menu:hover, .r-menu.is-h { background: rgba(255,255,255,.07); color: #eaf5ff; }
+  /* mcp-consent.css:159-174 */ .r-mcp { margin: 0; border: 0; border-bottom: 1px solid #16202a; border-radius: 0; padding: 9px 10px; }
+  .r-mcp:hover, .r-mcp.is-h { background: #0c131a; }
+  /* styles.css:1168-1186 */ .r-rollup { border-color: #2b3441; background: #0d1118; font: 9.5px var(--mono); }
+  .r-rollup:hover, .r-rollup.is-h { border-color: #485a70; background: #111822; }
+  /* styles.css:4090-4105 */ .r-palette.is-active { background: #101b26; border-color: #28445d; box-shadow: inset 2px 0 0 var(--accent); }
+  /* proposal: one translucent hover on any surface */
+  .r-prop:hover, .r-prop.is-h { background-image: linear-gradient(rgba(115,183,255,.06), rgba(115,183,255,.06)); }
+  .comp { font: 9.5px var(--mono); color: #8c9bac; }
+  .comp i { display: inline-block; width: 10px; height: 10px; border: 1px solid #2d3a48; vertical-align: -1px; margin: 0 3px 0 6px; }
+
+  /* ===================== C-empty-compact ===================== */
+  .railbox { width: 300px; max-width: 100%; min-height: 150px; border-left: 1px solid #202933; background: #090d12; }
+  .railbox .rh { display: flex; align-items: center; height: 30px; padding: 0 12px; border-bottom: 1px solid #202933; font: 10px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--text); }
+  /* styles.css:1391-1407 */
+  .rail-empty { padding: 12px; }
+  .rail-empty-title { margin-bottom: 4px; font-size: 12px; color: var(--text-2); }
+  .rail-empty-note { font-family: var(--mono); font-size: 9.5px; line-height: 1.5; color: var(--faint); }
+  .rail-empty.prop .rail-empty-title { font-weight: 560; color: #e8f2fc; }
+  /* styles.css:3608-3660 (draft pane) */
+  .draft-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; text-align: center; }
+  .draft-empty-art { width: 220px; height: 120px; display: grid; place-items: center; border: 1px dashed #2d3a48; border-radius: 3px; color: #627182; font: 9.5px var(--mono); }
+  .draft-empty-mark { font-family: var(--mono); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: #46617a; }
+  .draft-empty-title { font-size: 17px; font-weight: 560; color: #e8f2fc; }
+  .draft-empty-note { max-width: 500px; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .draft-empty-steps { display: flex; gap: 7px; margin-top: 7px; font-family: var(--mono); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: #526476; }
+  .draft-empty-steps span { padding: 3px 7px; }
+  /* styles.css:430-447 (live transcript) */
+  .empty-state { max-width: 480px; margin: 14px auto 0; }
+  .empty-title { font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
+  .empty-note { font-family: var(--mono); font-size: 10px; line-height: 1.55; color: var(--faint); }
+
+  /* ===================== C-scales ===================== */
+  .ladder { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
+  .ladder .st { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .ladder .st .n { font: 9px var(--mono); color: #627182; }
+  .ladder .st.mrg .n { color: #f07171; }
+  .rbox { width: 38px; height: 26px; border: 1px solid #73b7ff; background: #0f141a; }
+  .zrow { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; font: 10px var(--mono); color: #c4d1df; padding: 2px 0; }
+  .zrow .bar { height: 12px; background: #2d3a48; border-radius: 1px; }
+  .zrow .bar.top { background: #73b7ff; }
+  .dur-demo { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+  .dur-demo button { width: 92px; height: 26px; border: 1px solid #263542; border-radius: 3px; background: #0d1218; color: #c4d1df; font: 9px var(--mono); cursor: pointer; position: relative; overflow: hidden; }
+  .dur-demo button i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(115,183,255,.25); transition-property: width; transition-timing-function: ease; }
+  .dur-demo button.on i { width: 100%; }
+  body.still .dur-demo button i { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { .dur-demo button i { transition: none !important; } }
+</style>
+</head>
+<body data-surface="bg">
+<div class="wrap">
+  <h1>Visual unification study (G2)</h1>
+  <p class="lede">Gate G2 of the maintainability plan (decision 23). Ten concepts where the app draws one idea several ways. For each: what ships today, re-measured from <code>app/src</code> and reproduced with copied values, then one proposed value or treatment beside it. Nothing here changes the app; approved concepts are applied later by W3.6, recorded as tokens by W1.6.</p>
+  <div class="answer"><b>How to answer:</b> reply in chat per concept id, for example <b>“C-chevrons yes, C-popovers no, C-scales-font yes”</b>. An unanswered or rejected concept keeps today's per-site values behind the shared component. Status colours are already decided (proposal C, <a href="status-vocabulary.html">status-vocabulary.html</a>) and are not re-proposed here.</div>
+
+  <nav class="nav" aria-label="Concepts">
+    <a href="#summary">Summary</a>
+    <a href="#C-chevrons">C-chevrons</a>
+    <a href="#C-scrims">C-scrims</a>
+    <a href="#C-popovers">C-popovers</a>
+    <a href="#C-disabled">C-disabled</a>
+    <a href="#C-icon-buttons">C-icon-buttons</a>
+    <a href="#C-badges">C-badges</a>
+    <a href="#C-focus">C-focus</a>
+    <a href="#C-row-hover">C-row-hover</a>
+    <a href="#C-empty-compact">C-empty-compact</a>
+    <a href="#C-scales">C-scales</a>
+    <span class="spacer"></span>
+    <span class="ctl"><label for="surface">Dark surface</label>
+      <select id="surface"><option value="bg">app background #080b0f</option><option value="panel">panel #0f141a</option><option value="raised">raised #121922</option></select></span>
+    <span class="ctl"><label><input type="checkbox" id="still"> Freeze motion</label></span>
+    <span class="ctl"><label><input type="checkbox" id="force"> Show hover and focus states</label></span>
+  </nav>
+
+  <h3>How this was measured</h3>
+  <ul class="tight">
+    <li><b>Anchor:</b> the working branch of the maintainability plan at <code>282cc83</code>; no CSS or TSX file under <code>app/src</code> changed since <code>20e33e5</code>. The plan's audit was taken at <code>3d6cac2</code>; the plan marks the audit rows it re-counted with *.</li>
+    <li><b>Scope “production”</b> = every <code>*.css</code> under <code>app/src</code> except <code>app/src/mock/**</code> and <code>app/src/storybook/**</code> (27 files), plus inline <code>style=</code> in production <code>*.tsx</code>. The 21 production inline styles set only positions, sizes and CSS variables (<code>--rail-w</code>, <code>--crew-w</code>, <code>--crew-depth</code>, <code>--transcript-width</code>, <code>--composer-width</code>, <code>--mm-gap-mask</code>); none carries a value of these ten concepts. Mock and storybook counts are given separately where they change a number.</li>
+    <li><b>Tool:</b> a Node scanner that strips CSS comments, then reads every declaration <code>(?:^|[;{\s])(prop)\s*:\s*([^;{}]+)</code> across line breaks (so multi-line <code>transition</code> and <code>box-shadow</code> values count once per declaration), and a rule reader <code>([^{}]+)\{([^{}]*)\}</code> that pairs a selector regex with a property regex. Counts are distinct trimmed values with <code>!important</code> removed. Keyframe steps count as declarations.</li>
+    <li><b>Cascade:</b> <code>main.tsx</code> imports <code>App</code> (and with it every component stylesheet) before <code>styles.css</code>, <code>layout.css</code> and <code>components/buttons.css</code>. Where one selector is defined twice with equal specificity, the later file wins; such a losing declaration is marked <span class="tagx over">overridden</span>.</li>
+    <li><b>Reachability:</b> <code>Transport.tsx</code> and <code>LivePanel.tsx</code> have no importer; <code>FocusMode.tsx</code> is imported only by <code>mock/MockGallery.tsx</code>; <code>.new-session*</code> has no TSX user; <code>.draft-badge</code> is used only by <code>storybook/stories.tsx:556</code>. Their CSS still sits in production files, so it is in the <i>declared</i> count and marked <span class="tagx dead">no importer</span> or <span class="tagx mock">mock only</span>. <span class="tagx gone">C5 removes</span> marks <code>ContextRing</code>, which decision C5 deletes from the branch header. <span class="tagx live">live</span> is rendered in the app.</li>
+    <li><b>Rendered reality:</b> samples below copy the production values (class comments name the source line). No font is bundled with the app (no <code>@font-face</code>); text renders in the first installed font of the app's stacks, so badge heights without an explicit <code>height</code> are measured live in this browser and printed in green next to the sample.</li>
+  </ul>
+
+  <h2 id="summary" style="margin-top:22px">Summary</h2>
+  <div class="scroll-x"><table class="plain" id="summary-table"></table></div>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-chevrons">
+    <h2><span class="cid">C-chevrons</span>Chevrons and disclosure marks</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>6 implementations on 11 hosts: 4 disclosure looks (bars, two SVGs, a +/− glyph) and 2 menu-trigger looks (CSS border, SVG)</div>
+      <div><b>Plan audit</b>five implementations (not re-counted)</div>
+      <div><b>Search</b><code>chev|caret</code> in production <code>*.css</code>/<code>*.tsx</code>, then by behaviour: every <code>aria-expanded</code> and <code>&lt;details&gt;</code> in production TSX and the mark its host draws</div>
+    </div>
+    <p><b>Why the count differs:</b> the audit did not list the split button's own SVG chevron (<code>SplitButton.tsx:60</code>, rotates 0→180°). Hosts with <code>aria-expanded</code> but no chevron are not counted: the composer compact bar (<code>Composer.tsx:866</code>), the context ring button (<code>ContextStatus.tsx:401</code>), the palette combobox (<code>CommandPalette.tsx:390</code>) and the user-message clamp toggle, which prints the words “expand”/“collapse” (<code>Transcript.tsx:1076</code>). <code>.palette-caret</code> “›” is a prompt marker, not a disclosure. Click any sample to toggle it.</p>
+    <div class="stage"><div class="pairs" id="chev-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="chev-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> one <code>Chevron</code> SVG, 10×10, a ∨ drawn as <code>M2.5 4 5 6.5 7.5 4</code> with a 1.2px <code>currentColor</code> stroke. Closed points down, open points up (<code>rotate(180deg)</code>), 120ms ease, no transition under reduced motion. Each host keeps its position and colour; only the mark changes.</p>
+      <p><b>Why this one:</b> down-closed, up-open is what 8 of the 11 hosts already do (the six block heads and both menu triggers). 120ms is what the two animated chevrons use today. An SVG stroke renders crisp at 1×, where the two 42° 1px bars of <code>.block-chev</code> anti-alias into a soft blur.</p>
+      <p><b>Consequences:</b> the thinking head and the queue toggle change from “› closed, ∨ open” (tree style) to “∨ closed, ∧ open”. The compaction “+/−” becomes a chevron in the same 11px slot. The split button's mark shrinks from 12px to 10px inside an unchanged 24/30px button. The block heads gain a 120ms rotation they do not have today. The test <code>assistant-turn-collapse</code> pins <code>.block-chev</code> (plan Appendix A), so the component keeps that class on the block heads. No geometry changes: every mark stays in a box of the same or smaller size.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> the <code>Chevron</code> component's variants collapse to one (tokens <code>--chevron-size: 10px</code>, <code>--chevron-stroke: 1.2px</code>, <code>--dur-fast: 120ms</code>); sites: <code>styles.css:634–656</code> (.block-chev on 6 hosts), <code>thinking.css:57–74</code>, <code>composer-dock.css:487–496</code>, <code>compaction.css:164–173</code>, <code>session-header.css:240–262</code>, <code>buttons.css:233–236, 281–283</code>.</p>
+    <p class="statusnote"><b>Status colours:</b> no interaction.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-scrims">
+    <h2><span class="cid">C-scrims</span>Scrims and dialog surfaces</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>4 scrim alphas (.55, .68, .72, .80), all <code>rgba(3, 6, 9, α)</code>; 3 live dialog surface/border pairs, plus 1 with no TSX user</div>
+      <div><b>Plan audit</b>four scrim alphas between .55 and .80; three dialog surface and border pairs (not re-counted)</div>
+      <div><b>Search</b>rules whose selector matches <code>scrim|backdrop|overlay|modal|dialog|consent|palette|-sheet</code> and that declare <code>background|border|box-shadow|backdrop-filter|z-index</code>; production</div>
+    </div>
+    <p>Each card is a miniature of the app (fake rows behind the scrim) at the real alpha and blur, with the dialog's surface, border, radius and shadow copied. The rail scrim exists only at ≤1100px (inside <code>@media (max-width: 1100px)</code>) and sits behind a drawer, not a dialog.</p>
+    <div class="stage"><div class="pairs" id="scrim-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="scrim-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> two scrim tiers instead of four values. <b>Modal:</b> <code>rgba(3, 6, 9, .72)</code> + <code>blur(2px)</code> for Settings, the command palette and MCP consent. <b>Drawer:</b> the rail's <code>rgba(3, 6, 9, .55)</code>, no blur, unchanged. <b>One dialog surface:</b> <code>#0b1118</code>, border <code>1px #2a3948</code>, radius 3px, shadow <code>0 24px 80px rgba(0,0,0,.6)</code>.</p>
+      <p><b>Why this one:</b> .72 and the Settings pair are the middle of today's range, so no dialog moves far. The drawer is a different thing (a peek over a usable app, closed by a click on the scrim), so it keeps its lighter, unblurred scrim as a named second tier.</p>
+      <p><b>Consequences:</b> the MCP consent dialog loses its amber-brown border <code>#3a2f25</code> and its gradient; its amber eyebrow stays, so it still reads as a warning. Its scrim lightens from .80 to .72. The palette's border darkens from <code>#33475b</code> to <code>#2a3948</code> and its shadow shortens. The consent dialog still cannot be dismissed by a scrim click (C6), and every z-index stays as it is (consent 110 &gt; palette 100 &gt; settings 90).</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> tokens <code>--scrim-modal</code>, <code>--scrim-drawer</code>, <code>--dialog-bg</code>, <code>--dialog-border</code>, <code>--dialog-radius</code>, <code>--dialog-shadow</code>; sites: <code>settings.css:5, 17</code>, <code>styles.css:4004, 4014</code>, <code>mcp-consent.css:3, 15</code>; <code>styles.css:4285</code> takes <code>--scrim-drawer</code> with no visible change. <code>.new-session</code> (<code>styles.css:3879</code>, no TSX user) is left to the dead-code sweep.</p>
+    <p class="statusnote"><b>Status colours:</b> the consent eyebrow uses <code>--run</code> amber; it is not a status word, so it stays amber under proposal C.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-popovers">
+    <h2><span class="cid">C-popovers</span>Popover surfaces</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>5 live surface treatments (menus, context popover, tooltip, minimap legend, minimap preview), plus the ring tooltip that C5 removes; <span id="shadow-count"></span></div>
+      <div><b>Plan audit</b>menus <code>#1b242e</code> without border; context popover <code>#0b1016</code> with border; tooltip <code>#202b36</code>; 56 distinct <code>box-shadow</code> values across all CSS (re-counted *)</div>
+      <div><b>Search</b>surfaces: rules for every floating element (<code>position: fixed|absolute</code> with a background and a border or shadow) found from the <code>.tooltip</code>, <code>-pop</code>, <code>-menu</code>, <code>-legend</code>, <code>-preview</code> classes; shadows: every <code>box-shadow</code> declaration, distinct values</div>
+    </div>
+    <p><b>Why the shadow count differs:</b> this scanner reads multi-line values as one declaration and counts keyframe steps; it finds <span id="shadow-count2"></span>. The audit's 56 lies between the two scopes; its method is not recorded. Surfaces are shown static (they are not anchored to a trigger here); menu rows respond to hover.</p>
+    <div class="stage"><div class="pairs" id="pop-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="pop-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> one popover surface for menus, the context popover, the minimap legend and the minimap preview: <code>#0b1016</code>, border <code>1px #2b3745</code>, radius 3px, shadow <code>0 16px 36px rgba(0,0,0,.58)</code> (today's context popover, already shared by the ring tooltip). The tooltip stays a separate, lighter label tier (<code>#202b36</code>, border <code>#3a4a5c</code>, radius 4px), because it carries one short line over any surface and must stand out from the popovers it can sit on.</p>
+      <p><b>Why this one:</b> it is the only treatment used twice, and the only one with both a border and a shadow, so it separates from the transcript on every surface in the surface switch above.</p>
+      <p><b>Consequences:</b> the split-button and agent menus turn from a flat light <code>#1b242e</code> panel into a dark bordered one with a shadow; their radius goes from 5px to 3px, so the corner that meets the 5px split button no longer matches (the flush side keeps 0). Menu-row hover (<code>rgba(255,255,255,.07)</code>) then sits on a darker base; see C-row-hover. The minimap preview loses its gradient sheen and its three-layer shadow. z-index values are unchanged.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> tokens <code>--pop-bg</code>, <code>--pop-border</code>, <code>--pop-radius</code>, <code>--pop-shadow</code> (tooltip keeps <code>--tooltip-*</code>); sites: <code>buttons.css:306</code>, <code>session-header.css:266</code>, <code>context-status.css:115</code>, <code>session-minimap.css:550, 718</code>.</p>
+    <p class="statusnote"><b>Status colours:</b> the context popover and the minimap legend show status dots; a darker popover base leaves their contrast as measured on the G1 page (dots were checked against <code>#080b0f</code>–<code>#121922</code>).</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-disabled">
+    <h2><span class="cid">C-disabled</span>Disabled opacity</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>9 distinct opacities declared on disabled states (0.24 0.3 0.35 0.36 0.4 0.45 0.5 0.55 0.65), all 9 reachable; plus 2 colour-only disabled treatments (1 reachable) and 2 cursors (default, not-allowed)</div>
+      <div><b>Plan audit</b>nine values from 0.24 to 0.65 (re-counted *)</div>
+      <div><b>Search</b>rule reader: selector matches <code>disabled</code>, property matches <code>opacity|cursor|color|filter</code>; selectors that only contain <code>:not(:disabled)</code> and the reset <code>opacity: 1</code> (<code>buttons.css:279</code>) are not disabled states</div>
+    </div>
+    <p>The samples are real disabled controls at the copied values, on the surface their host uses.</p>
+    <div class="stage"><div class="pairs" id="dis-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="dis-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> <code>--disabled-opacity: 0.36</code> for every disabled control, and <code>cursor: default</code>. One rule, no colour-only variants.</p>
+      <p><b>Why this one:</b> 0.36 is the value of the shared <code>.btn</code> and the split button (4 rules), which already cover most disabled controls in the app; <code>cursor: default</code> is used by 15 of the 17 disabled rules that set a cursor.</p>
+      <p><b>Consequences:</b> the queue pause (.24) and cancel (.30) become slightly more visible while disabled; the rollup row (.65) and the composer textarea (.55) become dimmer. The disabled textarea still shows the user's text: at .36 its text drops to about 3:1 on the card, so if the text must stay readable the textarea is the one place to keep 0.55 — say so in the answer (“C-disabled except textarea”). The effort control's disabled state changes from a grey colour with <code>not-allowed</code> to the same opacity as every other control.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> token <code>--disabled-opacity: 0.36</code>; sites: <code>composer-dock.css:812, 992, 1077</code>, <code>styles.css:793, 1193, 1198, 2234, 3371</code>, <code>mic-button.css:51</code>, <code>sidebar-toggle.css:90</code>, <code>buttons.css:363</code>, <code>effort.css:224, 229, 241</code>; <code>buttons.css:86, 93, 261, 272</code> already use it. Dead copies (<code>styles.css:183, 242, 344</code>) are left to the dead-code sweep.</p>
+    <p class="statusnote"><b>Status colours:</b> no interaction. Decision 17 (stop items in a draft stay visible and disabled) uses <code>.btn</code>, which is already at 0.36.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-icon-buttons">
+    <h2><span class="cid">C-icon-buttons</span>Icon buttons</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>sizes 18, 20, 22, 24px (plus a 16×20 grip); radii 0, 2, 3, 6px and 50%; 5 hover backgrounds</div>
+      <div><b>Plan audit</b>18, 20, 22 and 24px; radius 2, 3, 6 and 50% (not re-counted)</div>
+      <div><b>Search</b>rules with equal <code>width</code>/<code>height</code> between 16 and 32px, plus the rules of every icon-only <code>&lt;button&gt;</code> in production TSX (QueuePanel actions, AttachmentStrip, SidebarToggle, MicButton, Composer attach, ContextStatus, SplitButton icon-only main). The close and settings buttons are text buttons (<code>.btn</code> “settings”, “close”), not icon buttons.</div>
+    </div>
+    <p><b>Why the count differs:</b> the attachment remove button (<code>styles.css:2459</code>) sets no radius, so it is square (radius 0) — a fifth radius the audit did not list. Hover the samples (or use “Show hover and focus states”).</p>
+    <div class="stage"><div class="pairs" id="ib-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="ib-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> two sizes, one radius each. <b>20px, radius 3px</b> for actions inside rows (queue actions, attachment remove). <b>24px, radius 6px</b> for buttons in bars (composer attach, mic, icon-only send, sidebar toggles). The context ring button stays an 18px circle: it is an indicator with a ring, drawn inline (decision 3). Hover colours are not part of this proposal.</p>
+      <p><b>Why this one:</b> 20px/3px is what every queue action already uses and 24px/6px is what every composer icon button uses; only the sidebar toggle and the attachment remove sit outside both.</p>
+      <p><b>Consequences:</b> the sidebar toggle grows from 22 to 24px and its corners round from 2 to 6px; it sits in the titlebar and in two pane headers, so W3.6 must measure those rows (a 2px taller control may raise a row whose height is set by its content). The attachment remove grows from 18 to 20px inside a 30px thumbnail and gains a 3px radius. The split button's default icon-only width (30px) is not an icon button by this rule and stays.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> tokens <code>--icon-btn-sm: 20px</code>/<code>--icon-btn-sm-radius: 3px</code>, <code>--icon-btn: 24px</code>/<code>--icon-btn-radius: 6px</code>; sites: <code>sidebar-toggle.css:6–24</code>, <code>styles.css:2457–2468</code>; already conforming: <code>composer-dock.css:714, 761, 892, 961, 1093–1101, 1150–1163</code>, <code>mic-button.css:6–24</code>.</p>
+    <p class="statusnote"><b>Status colours:</b> the mic button's recording red and loading amber are not status words and stay.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-badges">
+    <h2><span class="cid">C-badges</span>Badges and eyebrow labels</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>14 bordered uppercase badges (13 live, 1 storybook only); declared heights 15, 17, 22px, padded ones render 14–18px here (8 distinct rendered heights); letter-spacing on uppercase text: 17 distinct values in 92 rules, 0.04em to 0.32em</div>
+      <div><b>Plan audit</b>heights 16, 17, 22; letter-spacing 0.09em to 0.18em (not re-counted)</div>
+      <div><b>Search</b>rule reader over production CSS: rules with <code>text-transform: uppercase</code>; a badge is such a rule that also draws a border; an eyebrow is one without a border that labels a block</div>
+    </div>
+    <p><b>Why the numbers differ:</b> heights depend on whether a badge declares a <code>height</code> (15, 17, 22px) or is padded inline text (its height then comes from the font); the green numbers below are this browser's rendered heights. Letter-spacing on uppercase text ranges wider than the audit's 0.09–0.18em: 0.04em (queue steer/retry), 0.05em (MCP tag, queue files) at the low end and 0.3/0.32em on the empty-state marks at the high end.</p>
+    <div class="stage">
+      <h3 style="color:#8c9bac;margin-top:0">Badges</h3>
+      <div class="pairs" id="badge-pairs"></div>
+      <h3 style="color:#8c9bac">Eyebrow labels (unboxed uppercase labels that head a block), today</h3>
+      <div class="eyebrows" id="eyebrows"></div>
+      <h3 style="color:#8c9bac">Eyebrow labels, proposal</h3>
+      <div class="eyebrows" id="eyebrows-prop"></div>
+    </div>
+    <div class="scroll-x"><table class="plain" id="badge-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> <b>one badge:</b> 17px tall, padding 0 6px, 1px border, radius 2px, mono 9px uppercase, letter-spacing 0.08em, centred with <code>inline-flex</code>; colours stay per site. <b>One eyebrow:</b> mono 9px uppercase, letter-spacing 0.12em, colour per site. The two empty-state marks (“draft”, “skein”, 0.3/0.32em) are part of the illustration and are not eyebrows.</p>
+      <p><b>Why this one:</b> 17px is the declared height of the session status pill, the most visible badge. 0.08em is the most used tracking among badges (4) and on uppercase text overall (19 rules); 0.12em is the most used tracking among eyebrow labels (16 rules).</p>
+      <p><b>Consequences:</b> padded badges (tag, queue, deny, rollup, thinking marker, MCP tag, queue state/files, palette mode, status badge) get a fixed 17px height, a few pixels taller or shorter than today depending on the font; rows that contain them may change height by that amount and W3.6 must measure them. The titlebar connection pill shrinks from 22 to 17px (answer “C-badges except connection pill” to keep it at the titlebar's control height). The session status pill's tracking tightens from 0.12 to 0.08em. Three badges set no <code>font-family</code> and inherit their host's font (deny, rollup, thinking marker; shown here in sans, the body font); they become mono.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> tokens <code>--badge-h: 17px</code>, <code>--badge-pad: 0 6px</code>, <code>--badge-track: 0.08em</code>, <code>--eyebrow-track: 0.12em</code>; sites: the 13 live badge rules in the table and the eyebrow rules listed above.</p>
+    <p class="statusnote"><b>Status colours:</b> the session status pill and status badge are status pills under proposal C (border = colour mixed 30% into <code>#080b0f</code>, fill = 9%). This concept changes only their height, padding and tracking, not their colours.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-focus">
+    <h2><span class="cid">C-focus</span>Focus ring</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b><code>outline: 1px solid var(--accent)</code> in 41 production declarations (46 with mock); 8 distinct offsets in production (9 with storybook's 3px); 4 other ring colours; 9 inputs show focus as <code>border-color</code></div>
+      <div><b>Plan audit</b>46 places plus variants; nine distinct offsets (re-counted *)</div>
+      <div><b>Search</b>every <code>outline</code> and <code>outline-offset</code> declaration (scanner), and the rule reader with selector <code>focus</code> and property <code>outline|outline-offset|box-shadow|border-color</code></div>
+    </div>
+    <p><b>Why the count differs:</b> the plan's 46 and nine include <code>app/src/mock</code> (5 rings) and <code>storybook.css</code> (offset 3px). One of the nine <code>-1px</code> offsets in production (<code>composer-dock.css:602</code>) belongs to the dragging queue row, not to focus. Tab through the samples or tick “Show hover and focus states”.</p>
+    <div class="stage"><div class="pairs" id="focus-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="focus-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> <code>--focus-ring: 1px solid var(--accent)</code> with two offsets: <b>+1px</b> (outside) for standalone controls and <b>−1px</b> (inside) for rows and heads that sit in a clipped list. On a filled accent control the ring colour is <code>#e8eef6</code> (<code>--focus-ring-on-fill</code>), because a blue ring on a blue fill is invisible. Text fields keep showing focus by their border colour.</p>
+      <p><b>Why this one:</b> +1px is the most used offset (17) and −1px the second (8 focus uses); together they cover 25 of 43 focus offsets. The literal colours <code>#73b7ff</code> and <code>rgba(115,183,255,.6)</code> are the accent written out or faded; folding them into the token changes the split-menu ring from 60% to full accent.</p>
+      <p><b>Consequences:</b> rings at 2px (6 sites: compaction summary, context status, MCP consent dialog, session back, text buttons, context ring) move 1px closer; rings at 0 (5 sites: queue edit input, effort bar, settings input, attachment remove, thumbnail link) move 1px out; −2/−3px (5 sites) move to −1px; the settings range ring moves from 5px to 1px and may touch the slider thumb. Any row that switches to +1px inside an <code>overflow: hidden</code> list would be clipped, which is why rows use −1px.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> tokens <code>--focus-ring</code>, <code>--focus-offset-out: 1px</code>, <code>--focus-offset-in: -1px</code>, <code>--focus-ring-on-fill: #e8eef6</code>; sites: the 17 offset declarations that are neither +1px nor −1px (2px ×6, 0 ×5, −2px ×3, −3px ×2, 5px ×1, rows of the table below), the faded ring at <code>buttons.css:357</code> and the literal <code>#73b7ff</code> at <code>buttons.css:325</code>.</p>
+    <p class="statusnote"><b>Status colours:</b> the ring is <code>--accent</code> <code>#73b7ff</code>, which proposal C also uses for <i>starting</i>, <i>working</i>, <i>stopping</i> and <i>running</i>. A focused row that contains a running dot shows the same blue twice; the plan lists this as an accepted consequence.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-row-hover">
+    <h2><span class="cid">C-row-hover</span>List-row hover</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>6 hover backgrounds on selectable list rows (7 with the palette's active-row treatment); the transcript's disclosure heads add 5 more, listed for reference</div>
+      <div><b>Plan audit</b>four different backgrounds (not re-counted)</div>
+      <div><b>Search</b>rule reader: selector matches <code>:hover</code>, property <code>background</code>; then kept the rules whose host is a row in a list or menu (session list, crew rail, menus, MCP server list, rollup rows, palette)</div>
+    </div>
+    <p><b>Why the count differs:</b> the audit's four likely covered the session list, crew rail and the two menus; the MCP consent list, the rollup row and the draft session row each have their own value as well. Hover the rows, or tick “Show hover and focus states”. Each row sits on its real host surface.</p>
+    <div class="stage"><div class="pairs" id="row-pairs"></div></div>
+    <div class="scroll-x"><table class="plain" id="row-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> one translucent hover for every list row: an overlay of <code>rgba(115, 183, 255, .06)</code> on whatever surface the row sits on; borders and the selected state (inset 2px accent) stay as they are. The composite each surface produces is printed under each proposal sample.</p>
+      <p><b>Why this one:</b> no single solid value can serve rows on four different surfaces, and every list uses its own today, so “the value most sites use” does not exist here. A translucent tint of the accent is the family the app's button hover already uses (<code>rgba(115,183,255,.09)</code> in 4 places); at .06 it lands within a few levels of today's hex values on the rails.</p>
+      <p><b>Consequences:</b> menu rows get a bluish, quieter hover instead of a neutral white one; the draft row's hover becomes the same tint as other rows; the MCP list hover gets slightly brighter. If C-popovers is approved too, the menus sit on <code>#0b1016</code> and the composite changes accordingly. The palette's active row is a selection, not a hover, and keeps its treatment.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> token <code>--row-hover: rgba(115, 183, 255, .06)</code>; sites: <code>styles.css:2944, 2962, 1423, 1183</code>, <code>buttons.css:352</code>, <code>session-header.css:335</code>, <code>mcp-consent.css:172</code>.</p>
+    <p class="statusnote"><b>Status colours:</b> the overlay is a 6% tint of the status blue; a hovered row containing a running dot stays clearly distinct from the dot (the dot is solid).</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-empty-compact">
+    <h2><span class="cid">C-empty-compact</span>Compact empty state (crew rail)</h2>
+    <div class="facts">
+      <div><b>Today (this study)</b>crew rail title 12px / note 9.5px mono, against the pane's 17px / 11.5px; 4 empty-state typographies in production (draft pane, live transcript, crew rail, session list) plus the home fallback</div>
+      <div><b>Plan audit</b>the crew rail's 12px/9.5px against the pane's 17px/11.5px (not re-counted; matches)</div>
+      <div><b>Search</b>rule reader: selector <code>rail-empty|empty-state|empty-title|empty-note|draft-empty|session-list-empty|session-home</code>, typography properties; hosts from production TSX</div>
+    </div>
+    <p>Decision 16 settles the pane: one component with the draft's illustration, sizes and title for the draft and the live transcript. The only open question is the density of the crew rail's compact variant. The rail is shown at its default width (300px, <code>crew-view.css:179</code>). The spool illustration is a labelled placeholder here (this page loads nothing from <code>app/src/assets</code>).</p>
+    <div class="stage"><div class="pairs" id="empty-pairs" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div></div>
+    <div class="scroll-x"><table class="plain" id="empty-table"></table></div>
+    <div class="prop-text">
+      <p><b>Proposal:</b> the compact density keeps the rail's sizes and spacing (title 12px, note mono 9.5px at line-height 1.5, padding 12px, left-aligned, no illustration, no steps) and takes the pane's title treatment: weight 560, colour <code>#e8f2fc</code>. Both densities then read as one component; the rail stays dense.</p>
+      <p><b>Why this one:</b> it is the smallest change that makes the two densities share everything except size. Scaling the pane's sizes into a 300px rail was not proposed: it would need values the font scale does not have (about 12 and 8px) and change the rail's density.</p>
+      <p><b>Consequences:</b> the rail's empty title becomes bolder and brighter. Nothing moves.</p>
+    </div>
+    <p class="w36"><b>If approved, W3.6 changes:</b> <code>EmptyState</code> <code>compact</code> density: title <code>font-weight: 560</code>, <code>color: #e8f2fc</code> (token <code>--empty-title-color</code>); site: <code>styles.css:1397</code>. Sizes unchanged.</p>
+    <p class="statusnote"><b>Status colours:</b> no interaction.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="concept" id="C-scales">
+    <h2><span class="cid">C-scales</span>Scales: font sizes, radii, z-index, breakpoints, durations</h2>
+    <p>Five sub-concepts, each with its own id so they can be answered separately. Every value below is listed with all of its production locations (open a row). Proposals name today's values as tokens and merge only near-duplicates with few sites; a merged value is red in the ladder.</p>
+    <div id="scales"></div>
+  </section>
+
+  <h2 style="margin-top:44px">Not in this study</h2>
+  <ul class="tight">
+    <li>Status colours, dot sizes and the pulse: decided (proposal C, decisions 18 and 19). See <a href="status-vocabulary.html">status-vocabulary.html</a>.</li>
+    <li>JavaScript timers (<code>setTimeout</code> delays, hover-intent timers) are not CSS durations and are not counted under C-scales-durations.</li>
+    <li>The 826 raw colours outside token definitions (plan Appendix B) are a token-naming task for W1.6, not a unification concept.</li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SCALES = {"font":[["9px",["components/buttons.css:180","components/buttons.css:408","components/compaction.css:155","components/composer-dock.css:66","components/composer-dock.css:408","components/composer-dock.css:469","components/composer-dock.css:509","components/composer-dock.css:520","components/composer-dock.css:534","components/composer-dock.css:545","components/composer-dock.css:620","components/composer-dock.css:693","components/composer-dock.css:709","components/composer-dock.css:855","components/composer-dock.css:929","components/composer-dock.css:1034","components/composer-dock.css:1125","components/composer-dock.css:1133","components/context-ring.css:156","components/context-ring.css:170","components/context-status.css:139","components/context-status.css:160","components/context-status.css:170","components/context-status.css:178","components/context-status.css:204","components/context-status.css:223","components/context-status.css:229","components/context-status.css:264","components/context-status.css:283","components/context-status.css:291","components/crew-view.css:229","components/effort.css:31","components/mcp-consent.css:42","components/mcp-consent.css:60","components/mcp-consent.css:141","components/mcp-consent.css:205","components/mcp-consent.css:225","components/mcp-consent.css:233","components/mcp-consent.css:248","components/mcp-consent.css:265","components/mcp-consent.css:271","components/mcp-consent.css:294","components/model-select.css:51","components/model-select.css:66","components/model-select.css:83","components/session-header.css:76","components/session-header.css:150","components/session-header.css:159","components/session-header.css:166","components/session-header.css:210","components/session-header.css:290","components/session-header.css:299","components/session-header.css:328","components/session-header.css:366","components/session-header.css:374","components/session-header.css:498","components/session-loader.css:67","components/session-minimap.css:499","components/session-minimap.css:595","components/session-minimap.css:708","components/session-minimap.css:750","components/session-minimap.css:802","components/session-minimap.css:832","components/settings.css:41","components/settings.css:57","components/settings.css:149","components/settings.css:179","components/settings.css:267","components/settings.css:290","components/settings.css:319","components/settings.css:384","components/thinking.css:118","components/tool-images.css:46","components/tool-images.css:58","components/transcript-task-card.css:8","components/transcript-task-card.css:22","components/transcript-task-card.css:71","components/transcript-user-message.css:95","components/turn-footer.css:23","layout.css:60","styles.css:131","styles.css:156","styles.css:191","styles.css:223","styles.css:280","styles.css:357","styles.css:487","styles.css:518","styles.css:660","styles.css:689","styles.css:696","styles.css:751","styles.css:775","styles.css:841","styles.css:859","styles.css:874","styles.css:916","styles.css:960","styles.css:1010","styles.css:1018","styles.css:1212","styles.css:1236","styles.css:1249","styles.css:1356","styles.css:1371","styles.css:1441","styles.css:1503","styles.css:1604","styles.css:1633","styles.css:1677","styles.css:1716","styles.css:1750","styles.css:1824","styles.css:1851","styles.css:1916","styles.css:1954","styles.css:1967","styles.css:1996","styles.css:2013","styles.css:2040","styles.css:2052","styles.css:2064","styles.css:2072","styles.css:2106","styles.css:2149","styles.css:2160","styles.css:2170","styles.css:2189","styles.css:2197","styles.css:2250","styles.css:2314","styles.css:2420","styles.css:2449","styles.css:2504","styles.css:2548","styles.css:2564","styles.css:2572","styles.css:2585","styles.css:2729","styles.css:2745","styles.css:2819","styles.css:2829","styles.css:2868","styles.css:2880","styles.css:2983","styles.css:3022","styles.css:3104","styles.css:3115","styles.css:3143","styles.css:3151","styles.css:3179","styles.css:3202","styles.css:3264","styles.css:3292","styles.css:3321","styles.css:3346","styles.css:3361","styles.css:3377","styles.css:3402","styles.css:3424","styles.css:3475","styles.css:3505","styles.css:3520","styles.css:3646","styles.css:3815","styles.css:3907","styles.css:3925","styles.css:3983","styles.css:4064","styles.css:4077","styles.css:4119","styles.css:4159","styles.css:4180","styles.css:4188","styles.css:4202","styles.css:4280"]],["10px",["components/context-status.css:186","components/effort.css:295","components/mcp-consent.css:111","components/session-loader.css:59","components/session-minimap.css:792","components/settings.css:84","components/settings.css:165","components/thinking.css:80","components/thinking.css:107","styles.css:408","styles.css:421","styles.css:443","styles.css:1347","styles.css:1726","styles.css:1816","styles.css:1865","styles.css:2138","styles.css:2810","styles.css:2855","styles.css:2896","styles.css:3410","styles.css:3620","styles.css:3898","styles.css:3963","styles.css:3993","styles.css:4348"]],["10.5px",["components/compaction.css:188","components/compaction.css:286","components/context-ring.css:163","components/mcp-consent.css:105","components/mcp-consent.css:134","components/mcp-consent.css:196","components/session-minimap.css:817","components/transcript-task-card.css:59","components/transcript-tool-groups.css:247","styles.css:173","styles.css:797","styles.css:905","styles.css:1526","styles.css:1576","styles.css:1691","styles.css:1932","styles.css:3591","styles.css:3941"]],["9.5px",["components/buttons.css:393","components/composer-dock.css:660","components/composer-dock.css:675","components/session-header.css:358","components/session-minimap.css:561","styles.css:350","styles.css:938","styles.css:1176","styles.css:1403","styles.css:1657","styles.css:1876","styles.css:1887","styles.css:1989","styles.css:2439","styles.css:3767"]],["12px",["components/buttons.css:341","components/session-header.css:115","components/thinking.css:90","components/tooltip.css:16","styles.css:116","styles.css:1397","styles.css:1670","styles.css:3463","styles.css:4051","styles.css:4112"]],["12.5px",["components/compaction.css:86","components/composer-dock.css:343","components/composer-dock.css:1061","styles.css:1025","styles.css:1034","styles.css:1224","styles.css:1482","styles.css:1838","styles.css:3091","styles.css:4150"]],["13px",["components/composer-dock.css:973","components/transcript-user-message.css:55","components/transcript-user-message.css:123","components/transcript-user-message.css:136","styles.css:41","styles.css:436","styles.css:2466","styles.css:4037"]],["11px",["components/compaction.css:96","components/context-status.css:192","styles.css:592","styles.css:1494","styles.css:2223","styles.css:2925","styles.css:3449"]],["17px",["components/mcp-consent.css:50","components/settings.css:49","styles.css:3308","styles.css:3627"]],["8px",["components/compaction.css:58","components/session-minimap.css:465","components/session-minimap.css:917"]],["max(9px, 0.92em)",["components/mcp-consent.css:121","styles.css:61","styles.css:1115"]],["15px",["components/session-header.css:43","styles.css:888","styles.css:4367"]],["14px",["components/session-header.css:469","styles.css:550","styles.css:2690"]],["11.5px",["styles.css:923","styles.css:1977","styles.css:3634"]],["8.5px",["components/compaction.css:126","components/composer-dock.css:94"]],["inherit",["components/effort.css:47"]],["max(9px, 0.94em)",["components/mcp-consent.css:278"]],["1.02em",["styles.css:1104"]],["max(9px, 0.95em)",["styles.css:1134"]],["22px",["styles.css:1641"]],["20px",["styles.css:3456"]]],"fontShorthand":[["inherit",["components/effort.css:197","components/session-header.css:99","components/transcript-assistant-turn.css:16","components/transcript-tool-groups.css:102","components/turn-footer.css:83","styles.css:48","styles.css:995"]],["9px/1 var(--mono)",["components/transcript-tool-groups.css:63","components/transcript-tool-groups.css:116"]],["9px/1.4 var(--mono)",["components/transcript-tool-groups.css:83","components/transcript-tool-groups.css:180"]],["15px/1 var(--mono)",["components/transcript-tool-groups.css:55"]],["9px/1.2 var(--mono)",["components/transcript-tool-groups.css:72"]]],"radius":[["2px",["components/buttons.css:404","components/context-status.css:260","components/effort.css:59","components/mcp-consent.css:94","components/mcp-consent.css:117","components/mcp-consent.css:128","components/mcp-consent.css:153","components/mcp-consent.css:203","components/session-header.css:96","components/session-header.css:206","components/session-header.css:324","components/session-minimap.css:64","components/session-minimap.css:101","components/session-minimap.css:190","components/session-minimap.css:632","components/session-minimap.css:678","components/settings.css:161","components/settings.css:279","components/settings.css:316","components/sidebar-toggle.css:20","components/thinking.css:116","components/tool-images.css:27","components/transcript-tool-groups.css:12","components/transcript-tool-groups.css:113","styles.css:65","styles.css:137","styles.css:169","styles.css:197","styles.css:219","styles.css:263","styles.css:515","styles.css:572","styles.css:686","styles.css:810","styles.css:871","styles.css:1111","styles.css:1172","styles.css:1210","styles.css:1247","styles.css:1392","styles.css:1415","styles.css:1601","styles.css:1738","styles.css:1928","styles.css:2103","styles.css:2157","styles.css:2219","styles.css:2386","styles.css:2405","styles.css:2417","styles.css:2743","styles.css:2851","styles.css:2893","styles.css:2937","styles.css:3018","styles.css:3199","styles.css:3261","styles.css:3357","styles.css:3484","styles.css:3517","styles.css:3587","styles.css:3655","styles.css:3763","styles.css:3811","styles.css:3937","styles.css:3961","styles.css:4062","styles.css:4074","styles.css:4095","styles.css:4230"]],["3px",["components/buttons.css:337","components/composer-dock.css:56","components/composer-dock.css:616","components/composer-dock.css:671","components/composer-dock.css:689","components/composer-dock.css:722","components/composer-dock.css:768","components/composer-dock.css:850","components/composer-dock.css:899","components/composer-dock.css:924","components/composer-dock.css:968","components/context-ring.css:120","components/context-status.css:119","components/mcp-consent.css:22","components/session-minimap.css:149","components/session-minimap.css:219","components/session-minimap.css:554","components/session-minimap.css:617","components/session-minimap.css:724","components/settings.css:22","components/thinking.css:39","styles.css:3884","styles.css:4019"]],["50%",["components/compaction.css:36","components/compaction.css:69","components/composer-dock.css:75","components/composer-dock.css:260","components/context-ring.css:16","components/context-ring.css:56","components/context-status.css:14","components/context-status.css:63","components/mic-button.css:61","components/session-header.css:383","components/session-minimap.css:454","components/session-minimap.css:511","components/session-minimap.css:761","styles.css:724","styles.css:1292","styles.css:2488","styles.css:2765","styles.css:3055"]],["6px",["components/composer-dock.css:593","components/composer-dock.css:1102","components/composer-dock.css:1121","components/composer-dock.css:1156","components/composer-dock.css:1157","components/composer-dock.css:1161","components/composer-dock.css:1162","components/effort.css:27","components/mcp-consent.css:83","components/mic-button.css:21","components/settings.css:124","styles.css:3828"]],["1px",["components/session-minimap.css:126","components/session-minimap.css:176","components/session-minimap.css:345","components/settings.css:242","components/settings.css:251","components/settings.css:286","components/tool-images.css:38","styles.css:276","styles.css:325","styles.css:333","styles.css:1746","styles.css:2980"]],["0",["components/buttons.css:287","components/buttons.css:291","components/buttons.css:295","components/buttons.css:299","components/buttons.css:317","components/buttons.css:321","components/composer-dock.css:1057","components/effort.css:82","components/settings.css:230","styles.css:314"]],["5px",["components/buttons.css:23","components/buttons.css:162","components/buttons.css:309","components/session-header.css:270"]],["4px",["components/buttons.css:134","components/composer-dock.css:465","components/tooltip.css:11"]],["4px 0 0 4px",["components/buttons.css:176"]],["0 4px 4px 0",["components/buttons.css:226"]],["16px",["components/composer-dock.css:219"]],["15px",["components/composer-dock.css:339"]],["999px",["components/composer-dock.css:506"]]],"z":[["1",["components/compaction.css:31","components/composer-dock.css:32","components/composer-dock.css:417","components/session-minimap.css:316","styles.css:3010"]],["80",["components/buttons.css:305","components/session-header.css:266","components/session-minimap.css:733"]],["50",["components/crew-view.css:182","styles.css:1535","styles.css:4263"]],["4",["components/first-turn.css:49","components/session-minimap.css:335","components/transcript-user-message.css:149"]],["2",["components/composer-dock.css:306","components/session-minimap.css:108"]],["3",["components/composer-dock.css:359","components/session-minimap.css:130"]],["45",["components/context-ring.css:112","styles.css:4287"]],["-1",["components/composer-dock.css:14"]],["85",["components/context-status.css:113"]],["28",["components/crew-view.css:46"]],["110",["components/mcp-consent.css:6"]],["30",["components/session-minimap.css:571"]],["90",["components/settings.css:6"]],["200",["components/tooltip.css:5"]],["6",["layout.css:76"]],["20",["layout.css:151"]],["100",["styles.css:4003"]]],"dur":[["140ms",["components/composer-dock.css:730","components/composer-dock.css:775","components/composer-dock.css:826","components/composer-dock.css:863","components/composer-dock.css:937","components/composer-dock.css:978"]],["160ms",["components/composer-dock.css:236","components/composer-dock.css:312","components/composer-dock.css:323","components/composer-dock.css:422","components/composer-dock.css:433","components/context-ring.css:44","components/turn-footer.css:31","components/turn-footer.css:39","styles.css:4268"]],["0ms",["components/composer-dock.css:312","components/composer-dock.css:323","components/composer-dock.css:422","components/composer-dock.css:433","components/effort.css:252","components/turn-footer.css:31","components/turn-footer.css:39"]],["120ms",["components/composer-dock.css:491","components/effort.css:94","components/session-minimap.css:566","components/thinking.css:69","layout.css:98"]],["100ms",["components/effort.css:256","components/session-minimap.css:361","components/session-minimap.css:369","components/session-minimap.css:900"]],["90ms",["components/buttons.css:26","components/tooltip.css:26"]],["1500ms",["components/compaction.css:114","components/composer-dock.css:115","components/session-header.css:395","styles.css:1313"]],["1400ms",["components/composer-dock.css:272","components/context-status.css:85","components/mic-button.css:82","styles.css:3070"]],["1300ms",["components/compaction.css:213","components/composer-dock.css:77","components/effort.css:248"]],["1800ms",["components/context-ring.css:75","components/mic-button.css:101"]],["110ms",["components/context-ring.css:130"]],["200ms",["components/effort.css:260","styles.css:2337"]],["1600ms",["components/session-loader.css:31","components/session-loader.css:35"]],["220ms",["components/context-ring.css:44"]],["300ms",["components/effort.css:264"]],["400ms",["components/effort.css:268"]],["800ms",["styles.css:725"]],["1100ms",["styles.css:2342"]],["900ms",["styles.css:2489"]]],"media":[["@media (prefers-reduced-motion: reduce)",["components/buttons.css:137","components/compaction.css:290","components/composer-dock.css:1281","components/context-ring.css:182","components/context-status.css:303","components/effort.css:350","components/mic-button.css:130","components/session-header.css:506","components/session-loader.css:81","components/session-minimap.css:871","components/session-minimap.css:975","components/thinking.css:159","components/tooltip.css:37","components/turn-footer.css:107","styles.css:734","styles.css:2710","styles.css:4384"]],["@media (max-width: 900px)",["components/context-ring.css:174","components/crew-view.css:295","components/session-header.css:415","components/transcript-user-message.css:183","layout.css:157","styles.css:2608","styles.css:3707","styles.css:4297"]],["@media (max-width: 560px)",["components/composer-dock.css:1205","components/context-status.css:297","components/session-header.css:462","styles.css:3842","styles.css:4235"]],["@media (max-width: 1100px)",["components/crew-view.css:67","components/session-minimap.css:837","components/session-minimap.css:964","layout.css:116","styles.css:4253"]],["@media (max-width: 720px)",["components/mcp-consent.css:298","components/settings.css:392","styles.css:2649","styles.css:3848","styles.css:4341"]],["@media (max-width: 640px)",["components/compaction.css:274","components/composer-dock.css:1173"]],["@media (max-width: 800px)",["components/composer-dock.css:1167","styles.css:3836"]],["@media (max-width: 1200px)",["components/session-header.css:405"]],["@media (max-width: 620px)",["components/session-header.css:456"]],["@media (max-width: 520px)",["components/turn-footer.css:97"]],["@media (min-width: 1101px)",["layout.css:140"]],["@media (max-width: 1180px)",["styles.css:2602"]]],"shadowProd":54,"shadowAll":71,"shadowProdDecl":67};
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
+  function st(kind) {
+    var t = { live: "live", dead: "no importer", mock: "mock only", gone: "C5 removes", over: "overridden", story: "storybook only" }[kind];
+    return '<span class="tagx ' + (kind === "story" ? "mock" : kind) + '">' + t + "</span>";
+  }
+  function table(id, head, rows) {
+    var h = "<tr>" + head.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr>";
+    document.getElementById(id).innerHTML = h + rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("");
+  }
+  function pair(label, sub, today, prop, opts) {
+    opts = opts || {};
+    return '<div class="pair' + (opts.gone ? " is-gone" : "") + '"><div class="lab">' + label + (sub ? "<small>" + sub + "</small>" : "") + "</div>" +
+      '<div class="half t">' + today + "</div>" +
+      '<div class="half p' + (opts.same ? " same" : "") + '">' + prop + "</div></div>";
+  }
+  function v(s) { return '<span class="v">' + s + "</span>"; }
+
+  /* ---------- colour helpers ---------- */
+  function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function toHex(rgb) { return "#" + rgb.map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join(""); }
+  function over(fg, a, bg) { var f = hex2rgb(fg), b = hex2rgb(bg); return toHex(f.map(function (c, i) { return c * a + b[i] * (1 - a); })); }
+
+  /* ================= C-chevrons ================= */
+  var UC = '<span class="uc"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2.5 4 5 6.5 7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  function ucx(cls) { return UC.replace('class="uc"', 'class="uc ' + cls + '"'); }
+  var thinkSvg = '<span class="thinking-chev"><svg width="8" height="8" viewBox="0 0 8 8" focusable="false" aria-hidden="true"><path d="M2.5 1.5 5.5 4 2.5 6.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span>';
+  var queueSvg = '<span class="composer-queue-chev"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  var splitSvg = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function tog(inner, cls, exp) { return '<button type="button" class="ch-head ' + (cls || "") + '" data-toggle aria-expanded="' + (exp ? "true" : "false") + '">' + inner + "</button>"; }
+  var chevPairs = [
+    pair(".block-chev — two rotated bars, right", "6 hosts: assistant turn, tool group, tool row, task prompt, task toggle, hand-back",
+      tog('tool group<span class="sp"></span><span class="block-chev" aria-hidden="true"></span>') + tog('hand-back<span class="sp"></span><span class="block-chev" aria-hidden="true"></span>', "", true) + v("<b>10×10</b>, bars 5×1 <b>#8394a8</b> ±42°, opacity .72; closed ∨ open ∧; no transition"),
+      tog('tool group<span class="sp"></span>' + UC.replace('class="uc"', 'class="uc block-chev-keep"')) + tog('hand-back<span class="sp"></span>' + UC, "", true) + v("10×10 SVG, ∨ closed, ∧ open, 120ms")),
+    pair(".thinking-chev — SVG left, 0→90°", "ThinkingBlock",
+      tog(thinkSvg + '<span style="color:#74889b;font-size:10px">thinking</span>', "ch-think") + tog(thinkSvg + '<span style="color:#74889b;font-size:10px">thinking</span>', "ch-think", true) + v("8×8 SVG <b>#5b6e80</b>, stroke 1.2; closed ›, open ∨; 120ms"),
+      tog(ucx("inherit") + '<span style="color:#74889b;font-size:10px">thinking</span>', "ch-think").replace('class="uc inherit"', 'class="uc" style="color:#5b6e80;opacity:1"') + tog(UC.replace('class="uc"', 'class="uc" style="color:#5b6e80;opacity:1"') + '<span style="color:#74889b;font-size:10px">thinking</span>', "ch-think", true) + v("same slot on the left; ∨ closed, ∧ open")),
+    pair(".composer-queue-chev — SVG −90→0°", "QueuePanel toggle",
+      tog(queueSvg + '<span style="color:#627182">queue · 3</span>', "", false) + tog(queueSvg + '<span style="color:#627182">queue · 3</span>', "", true) + v("10×10 SVG <b>#526373</b>, stroke 1.3; closed ›, open ∨; .12s"),
+      tog(UC.replace('class="uc"', 'class="uc" style="color:#526373;opacity:1"') + '<span style="color:#627182">queue · 3</span>') + tog(UC.replace('class="uc"', 'class="uc" style="color:#526373;opacity:1"') + '<span style="color:#627182">queue · 3</span>', "", true) + v("∨ closed, ∧ open")),
+    pair("compaction “+ / −” glyph", "CompactionSeam &lt;details&gt;",
+      '<details class="cmp-details today"><summary>summary preserved · 41.2k tokens</summary><p>The compacted summary opens the next turn.</p></details>' + v("summary::before <b>+</b>/<b>−</b>, 11px slot, var(--faint)"),
+      '<details class="cmp-details prop"><summary>' + UC.replace('class="uc"', 'class="uc" style="color:#627182;opacity:1"') + 'summary preserved · 41.2k tokens</summary><p>The compacted summary opens the next turn.</p></details>' + v("chevron in the same 11px slot")),
+    pair(".header-agent-chev — CSS border", "HeaderAgentSelect trigger (menu)",
+      '<button type="button" class="ch-head ch-agent" data-toggle aria-expanded="false">main <span class="header-agent-chev" aria-hidden="true"></span></button>' + '<button type="button" class="ch-head ch-agent" data-toggle aria-expanded="true">main <span class="header-agent-chev" aria-hidden="true"></span></button>' + v("8×8 box, 4×4 border corner rotated 45°, opacity .65; open rotates 180°"),
+      '<button type="button" class="ch-head ch-agent" data-toggle aria-expanded="false">main ' + ucx("inherit") + "</button>" + '<button type="button" class="ch-head ch-agent" data-toggle aria-expanded="true">main ' + ucx("inherit") + "</button>" + v("currentColor at .65, as today")),
+    pair(".split-button-chev svg — 0→180°", "SplitButton (composer send, menus) — not in the audit",
+      '<span class="ch-split"><span class="m">send</span><button type="button" class="split-button-chev" data-toggle aria-expanded="false">' + splitSvg + '</button></span> <span class="ch-split"><span class="m">send</span><button type="button" class="split-button-chev" data-toggle aria-expanded="true">' + splitSvg + "</button></span>" + v("12×12 SVG, stroke 1.4 on the fill; no transition"),
+      '<span class="ch-split"><span class="m">send</span><button type="button" class="split-button-chev" data-toggle aria-expanded="false">' + ucx("on-fill") + '</button></span> <span class="ch-split"><span class="m">send</span><button type="button" class="split-button-chev" data-toggle aria-expanded="true">' + ucx("on-fill") + "</button></span>" + v("10px mark, button unchanged"))
+  ];
+  document.getElementById("chev-pairs").innerHTML = chevPairs.join("");
+  table("chev-table", ["Variant", "Value", "Where (CSS)", "Hosts (production TSX)", ""], [
+    ["two rotated bars", "10×10, 5×1px bars #8394a8, ±42°, opacity .72; ∨ → ∧; no transition", "<code>styles.css:634–656</code>; hover <code>transcript-assistant-turn.css:42</code>", "<code>Transcript.tsx:548</code> assistant turn, <code>:802</code> tool group, <code>:1348</code> tool row, <code>:1647</code> task prompt, <code>:1673</code> task toggle; <code>Handback.tsx:59</code>", st("live")],
+    ["SVG, left, 0→90°", "8×8, path M2.5 1.5 5.5 4 2.5 6.5, stroke 1.2, #5b6e80; › → ∨; 120ms", "<code>thinking.css:57–74, 159–163</code>", "<code>ThinkingBlock.tsx:59</code>", st("live")],
+    ["SVG, −90→0°", "10×10 (viewBox 12), path M3 4.5 6 7.5l3-3, stroke 1.3, #526373; › → ∨; .12s", "<code>composer-dock.css:487–496, 1285</code>", "<code>QueuePanel.tsx:76, 548</code>", st("live")],
+    ["+ / − glyph", "summary::before '+' / '−', 11px wide, var(--faint)", "<code>compaction.css:164–173</code>", "<code>CompactionSeam.tsx:183</code>", st("live")],
+    ["CSS border", "8×8, ::before 4×4 right+bottom 1px currentColor, rotate 45°; opacity .65; open rotate 180°", "<code>session-header.css:240–262</code>", "<code>HeaderAgentSelect.tsx:48, 354</code>", st("live")],
+    ["SVG, 0→180°", "12×12 (viewBox 16), path m4 6 4 4 4-4, stroke 1.4, on #73b7ff fill", "<code>buttons.css:217–236, 281–283</code>", "<code>SplitButton.tsx:60, 369</code>", st("live")],
+    ["&lt;details&gt; native marker", "browser default", "—", "<code>LivePanel.tsx:193</code>", st("dead")]
+  ]);
+
+  /* ================= C-scrims ================= */
+  function mini(scrimCls, dlgCls, head, body, drawer) {
+    var fake = '<div class="fake"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>';
+    if (drawer) return '<div class="mini-app">' + fake + '<div class="scrim ' + scrimCls + '"></div><div class="dlg drawer"><div class="dh">sessions</div><div class="db">rail drawer</div></div></div>';
+    return '<div class="mini-app">' + fake + '<div class="scrim ' + scrimCls + '"><div class="dlg ' + dlgCls + '"><div class="dh">' + head + '</div><div class="db">' + body + "</div></div></div></div>";
+  }
+  document.getElementById("scrim-pairs").innerHTML = [
+    pair("Settings", "SettingsModal", mini("s-settings", "d-settings", "settings", "Workspace defaults") + v("scrim <b>.72</b> blur 2px · surface <b>#0b1118</b> / border <b>#2a3948</b> · shadow 0 24px 80px .6"),
+      mini("s-prop", "d-prop", "settings", "Workspace defaults") + v("unchanged"), { same: true }),
+    pair("Command palette", "CommandPalette", mini("s-palette", "d-palette", "palette", "› open session…") + v("scrim <b>.68</b> blur 2px · <b>#0c1219</b> / <b>#33475b</b> · 0 30px 90px .7"),
+      mini("s-prop", "d-prop", "palette", "› open session…").replace('class="dlg d-prop"', 'class="dlg d-prop" style="height:56%"').replace('class="scrim s-prop"', 'class="scrim s-prop" style="align-items:flex-start"') + v("scrim .72 · Settings surface")),
+    pair("MCP consent", "McpConsent (not dismissable by scrim click)", mini("s-consent", "d-consent", "project mcp servers", "Allow these servers?") + v("scrim <b>.80</b> blur 2px · gradient <b>#0d1218→#0a0f14</b> / <b>#3a2f25</b> · 0 30px 70px .55"),
+      mini("s-prop", "d-prop consent", "project mcp servers", "Allow these servers?") + v("scrim .72 · Settings surface; eyebrow stays amber")),
+    pair("Session rail drawer (≤1100px)", "SessionSidebar", mini("s-rail", "", "", "", true) + v("scrim <b>.55</b>, no blur · drawer #090d12, shadow 18px 0 60px .55"),
+      mini("s-rail", "", "", "", true) + v("drawer tier, unchanged"), { same: true }),
+    pair(".new-session dialog", "no TSX user", mini("s-settings", "d-newsession", "new session", "static mock reference") + v("<b>#0e141b</b> / <b>#314253</b> · 0 24px 70px .6"),
+      v("left to the dead-code sweep (W4.1)"), { gone: true })
+  ].join("");
+  table("scrim-table", ["Site", "Scrim", "Surface / border / radius / shadow", "z", "Where", "Host", ""], [
+    ["Settings", "rgba(3,6,9,.72) + blur(2px)", "#0b1118 / 1px #2a3948 / 3px / 0 24px 80px rgba(0,0,0,.6)", "90", "<code>settings.css:3–13, 15–26</code>", "<code>SettingsModal.tsx</code>", st("live")],
+    ["Command palette", "rgba(3,6,9,.68) + blur(2px)", "#0c1219 / 1px #33475b / 3px / 0 30px 90px rgba(0,0,0,.7)", "100", "<code>styles.css:4002–4023</code>", "<code>CommandPalette.tsx</code>", st("live")],
+    ["MCP consent", "rgba(3,6,9,.8) + blur(2px)", "linear-gradient(180deg,#0d1218,#0a0f14) / 1px #3a2f25 / 3px / 0 30px 70px rgba(0,0,0,.55)", "110", "<code>mcp-consent.css:3–27</code>", "<code>McpConsent.tsx</code>", st("live")],
+    ["Session rail scrim (drawer)", "rgba(3,6,9,.55), no blur", "drawer: #090d12, 18px 0 60px rgba(0,0,0,.55)", "45 / 50", "<code>styles.css:4283–4290</code> in <code>@media (max-width: 1100px)</code>", "<code>SessionSidebar.tsx:278</code>", st("live")],
+    [".new-session", "—", "#0e141b / 1px #314253 / 3px / 0 24px 70px rgba(0,0,0,.6)", "—", "<code>styles.css:3879–3887</code>", "none", st("dead")]
+  ]);
+
+  /* ================= C-popovers ================= */
+  function host(inner) { return '<div class="pop-host">' + inner + "</div>"; }
+  var menuItems = '<button type="button" class="it" data-h>Send now</button><button type="button" class="it">Queue after current</button><button type="button" class="it">Steer</button>';
+  var ctxBody = '<div class="p-head"><span>context</span><span>opus</span></div><div class="p-row">41.2k / 200k tokens</div><div class="p-row">working · 3 turns</div>';
+  document.getElementById("pop-pairs").innerHTML = [
+    pair("Menus", "SplitButton menu, HeaderAgentSelect", host('<div class="pop p-menu">' + menuItems + "</div>") + v("<b>#1b242e</b>, no border, r <b>5px</b>, pad 5, no shadow"),
+      host('<div class="pop p-prop menu">' + menuItems + "</div>") + v("#0b1016 / #2b3745 / r3 / 0 16px 36px .58")),
+    pair("Context popover", "ContextStatus", host('<div class="pop p-ctx">' + ctxBody + "</div>") + v("<b>#0b1016</b> / <b>#2b3745</b> / r3 / 0 16px 36px .58"),
+      host('<div class="pop p-prop" style="width:210px">' + ctxBody + "</div>") + v("unchanged"), { same: true }),
+    pair("Tooltip", "Tooltip (shared)", host('<div class="pop p-tip">Workspace and session defaults</div>') + v("<b>#202b36</b> / <b>#3a4a5c</b> / r <b>4px</b> / 0 10px 28px .55; 12px sans"),
+      host('<div class="pop p-tip">Workspace and session defaults</div>') + v("tooltip tier, unchanged"), { same: true }),
+    pair("Minimap legend", "SessionMinimap", host('<div class="pop p-legend">LEGEND<br>user · assistant · tools</div>') + v("<b>#0b0f14</b> / <b>#2d3a48</b> / r3 / 0 10px 28px .5 + inset sheen"),
+      host('<div class="pop p-prop" style="width:190px;font-size:9.5px">LEGEND<br>user · assistant · tools</div>') + v("popover surface")),
+    pair("Minimap preview", "SessionMinimap", host('<div class="pop p-preview">assistant · turn 4<br>Read src/app.tsx…</div>') + v("gradient <b>#101720→#0b1117</b> / <b>#2a3744</b> / r3 / 3 shadows"),
+      host('<div class="pop p-prop" style="width:200px;font-size:10.5px;color:#c4d1df">assistant · turn 4<br>Read src/app.tsx…</div>') + v("popover surface")),
+    pair("Context ring tooltip", "ContextRing — C5 removes it", host('<div class="pop p-ring">41.2k / 200k tokens</div>') + v("#0b1016 / #2b3745 / r3 / 0 12px 30px .55"),
+      v("removed with ContextRing (C5)"), { gone: true })
+  ].join("");
+  table("pop-table", ["Surface", "Background / border / radius / shadow", "z", "Where", "Host", ""], [
+    ["Split-button menu", "#1b242e / none / 5px / none; pad 5px", "80", "<code>buttons.css:306–316</code>", "<code>SplitButton.tsx:384</code>", st("live")],
+    ["Agent menu", "#1b242e / none / 5px / none; pad 5px", "80", "<code>session-header.css:266–279</code>", "<code>HeaderAgentSelect.tsx:368</code>", st("live")],
+    ["Context popover", "#0b1016 / 1px #2b3745 / 3px / 0 16px 36px rgba(0,0,0,.58)", "85", "<code>context-status.css:115–127</code>", "<code>ContextStatus.tsx:420</code>", st("live")],
+    ["Tooltip", "#202b36 / 1px #3a4a5c / 4px / 0 10px 28px rgba(0,0,0,.55)", "200", "<code>tooltip.css:3–27</code>", "<code>Tooltip.tsx:315</code>", st("live")],
+    ["Minimap legend", "#0b0f14 / 1px var(--line-strong) #2d3a48 / 3px / 0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px rgba(234,244,255,.03)", "30", "<code>session-minimap.css:550–571</code>", "<code>SessionMinimap.tsx</code>", st("live")],
+    ["Minimap preview", "two gradients over #101720→#0b1117 / 1px #2a3744 / 3px / 0 18px 34px .5, 0 2px 7px .32, inset 0 1px 0 rgba(234,244,255,.035)", "80", "<code>session-minimap.css:718–735</code>", "<code>SessionMinimap.tsx</code>", st("live")],
+    ["Context ring tooltip", "#0b1016 / 1px #2b3745 / 3px / 0 12px 30px rgba(0,0,0,.55)", "45", "<code>context-ring.css:115–135</code>", "<code>ContextRing.tsx:189</code>", st("gone")]
+  ]);
+  document.getElementById("shadow-count").textContent = SCALES.shadowProd + " distinct box-shadow values in production (" + SCALES.shadowAll + " with mock and storybook)";
+  document.getElementById("shadow-count2").textContent = SCALES.shadowProd + " distinct values in " + SCALES.shadowProdDecl + " production declarations, and " + SCALES.shadowAll + " when mock and storybook CSS are included";
+
+  /* ================= C-disabled ================= */
+  var ICON = {
+    mic: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 8a4 4 0 0 0 8 0M8 12v2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    rail: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 3v10" stroke="currentColor" stroke-width="1.2"/></svg>',
+    pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4v8M10 4v8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 5 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12h2l6-6-2-2-6 6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 5 6 9.5a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    send: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    grip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4h0M10 4h0M6 8h0M10 8h0M6 12h0M10 12h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+  var effort = '<span class="effort-row is-disabled">effort <i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>';
+  document.getElementById("dis-pairs").innerHTML = [
+    pair(".btn / split button — 0.36", "every .btn, SplitButton", '<button class="btn" disabled>stop</button><button class="btn primary" disabled>send</button>' + v("<b>.36</b>, cursor default"), '<button class="btn p-dis" disabled>stop</button><button class="btn primary p-dis" disabled>send</button>' + v("unchanged"), { same: true }),
+    pair(".text-button — 0.35", "Transcript, SettingsModal, SessionSidebar", '<button class="text-button" disabled>expand</button>' + v("<b>.35</b>"), '<button class="text-button p-dis" disabled>expand</button>' + v(".36")),
+    pair("queue pause — 0.24", "QueuePanel (group hover)", '<button class="ib qb pause" disabled>' + ICON.pause + "</button>" + v("<b>.24</b>"), '<button class="ib qb pause p-dis" disabled>' + ICON.pause + "</button>" + v(".36")),
+    pair("queue cancel — 0.30", "QueuePanel (group hover)", '<button class="ib qb cancel" disabled>' + ICON.x + "</button>" + v("<b>.30</b>"), '<button class="ib qb cancel p-dis" disabled>' + ICON.x + "</button>" + v(".36")),
+    pair("mic — 0.40", "MicButton", '<button class="ib mic" disabled>' + ICON.mic + "</button>" + v("<b>.40</b>"), '<button class="ib mic p-dis" disabled>' + ICON.mic + "</button>" + v(".36")),
+    pair("sidebar toggle — 0.45", "SidebarToggle", '<button class="ib sbt" disabled>' + ICON.rail + "</button>" + v("<b>.45</b>"), '<button class="ib sbt p-dis" disabled>' + ICON.rail + "</button>" + v(".36")),
+    pair("split menu item — 0.50", "SplitButton menu", '<div class="menu-bg"><button class="sitem" disabled>Steer (nothing running)</button></div>' + v("<b>.50</b>"), '<div class="menu-bg"><button class="sitem p-dis" disabled>Steer (nothing running)</button></div>' + v(".36")),
+    pair("composer textarea — 0.55", "Composer", '<textarea class="cinput" disabled>Refactor the status module…</textarea>' + v("<b>.55</b>"), '<textarea class="cinput p-dis" disabled>Refactor the status module…</textarea>' + v(".36 — text readability drops")),
+    pair("rollup row — 0.65", "Transcript", '<button class="rollup" disabled>3 nested tasks · open</button>' + v("<b>.65</b>"), '<button class="rollup p-dis" disabled>3 nested tasks · open</button>' + v(".36")),
+    pair("effort control — colour only", "EffortControl", effort + v("text <b>#647585</b>, cursor not-allowed, no opacity"), effort.replace("effort-row is-disabled", "effort-row p-dis") + v(".36, cursor default"))
+  ].join("");
+  table("dis-table", ["Value", "Selector", "Where", "Host", ""], [
+    ["opacity .24", ".composer-queue-group:hover .composer-queue-pause:disabled", "<code>composer-dock.css:812</code>", "<code>QueuePanel.tsx:427</code>", st("live")],
+    ["opacity .3", ".composer-queue-group:hover .composer-queue-cancel:disabled", "<code>composer-dock.css:992</code>", "<code>QueuePanel.tsx:520</code>", st("live")],
+    ["opacity .35", ".text-button:disabled", "<code>styles.css:793</code>", "<code>Transcript.tsx:1076, 1606</code>, <code>SettingsModal.tsx:534</code>, <code>SessionSidebar.tsx:139</code>", st("live")],
+    ["opacity .36", ".btn:disabled; .btn[aria-disabled='true']; .split-button.is-disabled; .split-button-main:disabled", "<code>buttons.css:86, 93, 261, 272</code>", "every <code>.btn</code>; <code>SplitButton.tsx</code>", st("live")],
+    ["opacity .4", ".mic-button:disabled", "<code>mic-button.css:51</code>", "<code>MicButton.tsx:123</code>", st("live")],
+    ["opacity .4", ".btn:disabled", "<code>styles.css:242</code>", "loses to <code>buttons.css:86</code> (loaded later)", st("over")],
+    ["opacity .45", ".sidebar-toggle:disabled", "<code>sidebar-toggle.css:90</code>", "<code>SidebarToggle.tsx:35</code>", st("live")],
+    ["opacity .45", ".scrub input[type=range]:disabled", "<code>styles.css:344</code>", "<code>Transport.tsx</code>", st("dead")],
+    ["opacity .5", ".split-button-item:disabled", "<code>buttons.css:363</code>", "<code>SplitButton.tsx</code> menu", st("live")],
+    ["opacity .5", ".fixture-picker select:disabled", "<code>styles.css:183</code>", "<code>Transport.tsx</code>", st("dead")],
+    ["opacity .55", ".composer-card .composer-input:disabled; .composer-input:disabled", "<code>composer-dock.css:1077</code>, <code>styles.css:2234</code>", "<code>Composer.tsx</code>", st("live")],
+    ["opacity .65", ".rollup-row:disabled; .rollup-row[aria-disabled='true']", "<code>styles.css:1193, 1198</code>", "<code>Transcript.tsx:1721</code>", st("live")],
+    ["colour #647585, cursor not-allowed", ".effort-control.is-disabled .effort-key / .effort-bar / .effort-value", "<code>effort.css:224, 229, 241</code>", "<code>EffortControl.tsx</code>", st("live")],
+    ["colour #6e7f8f", ".session-effort select:disabled", "<code>styles.css:3371</code>", "no TSX user of <code>.session-effort</code> found", st("dead")]
+  ]);
+
+  /* ================= C-icon-buttons ================= */
+  var ringSvg = '<svg class="ringsvg" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#26313d" stroke-width="2"/><path d="M9 2.5a6.5 6.5 0 0 1 6.2 4.6" fill="none" stroke="#4a7aa8" stroke-width="2"/></svg>';
+  document.getElementById("ib-pairs").innerHTML = [
+    pair("queue pause / edit / cancel", "QueuePanel — 20px r3", '<button class="ib qb h-qa" data-h>' + ICON.pause + '</button><button class="ib qb h-q">' + ICON.edit + '</button><button class="ib qb cancel h-cancel">' + ICON.x + "</button>" + v("<b>20×20</b>, r <b>3</b>; grip 16×20"),
+      '<button class="ib u20 h-qa" style="color:#718193" data-h>' + ICON.pause + '</button><button class="ib u20 h-q" style="color:#627182">' + ICON.edit + '</button><button class="ib u20 h-cancel" style="color:#627182">' + ICON.x + "</button>" + v("unchanged"), { same: true }),
+    pair("attachment remove", "AttachmentStrip — 18px r0", '<span class="thumb"></span><button class="ib attrm h-text" data-h>×</button>' + v("<b>18×18</b>, radius <b>0</b> (none set), no hover background"),
+      '<span class="thumb"></span><button class="ib u20 h-text" style="color:#627182;font:13px/1 var(--mono)" data-h>×</button>' + v("20×20, r3")),
+    pair("sidebar toggle", "SidebarToggle — titlebar, pane headers", '<button class="ib sbt h-acc" data-h>' + ICON.rail + "</button>" + v("<b>22×22</b>, r <b>2</b>"),
+      '<button class="ib u24 h-acc" style="color:#7d90a3" data-h>' + ICON.rail + "</button>" + v("24×24, r6")),
+    pair("composer attach / mic / send", "Composer, MicButton, SplitButton icon-only", '<button class="ib attach h-acc" data-h>' + ICON.clip + '</button><button class="ib mic h-acc">' + ICON.mic + '</button><button class="ib sendic">' + ICON.send + "</button>" + v("<b>24×24</b>, r <b>6</b>"),
+      '<button class="ib u24 h-acc" style="color:#c3d3e3" data-h>' + ICON.clip + '</button><button class="ib u24 h-acc" style="color:#8c9bac">' + ICON.mic + '</button><button class="ib u24" style="background:#73b7ff;color:#06121f;border:0">' + ICON.send + "</button>" + v("unchanged"), { same: true }),
+    pair("context status ring", "ContextStatus — indicator", '<button class="ib ctxs" data-h>' + ringSvg + "</button>" + v("<b>18×18</b>, r <b>50%</b>"),
+      '<button class="ib ctxs" data-h>' + ringSvg + "</button>" + v("stays a round indicator"), { same: true }),
+    pair("context ring", "ContextRing — C5 removes it", '<button class="ib ring24">' + ringSvg + "</button>" + v("24×24, r 50%"), v("removed with ContextRing (C5)"), { gone: true })
+  ].join("");
+  table("ib-table", ["Size", "Radius", "Hover", "Selector", "Where", "Host", ""], [
+    ["18×18", "50%", "#0d141b", ".context-status", "<code>context-status.css:3–24</code>", "<code>ContextStatus.tsx</code> (<code>Composer.tsx:844, 992</code>)", st("live")],
+    ["18×18", "0 (unset)", "text colour only", ".attachment-remove", "<code>styles.css:2457–2475</code>", "<code>AttachmentStrip.tsx:149</code>", st("live")],
+    ["16×20 (grip)", "3px", "#17212c", ".composer-queue-grip", "<code>composer-dock.css:714–741, 756</code>", "<code>QueuePanel.tsx:329</code>", st("live")],
+    ["20×20", "3px", "rgba(115,183,255,.12)", ".composer-queue-pause", "<code>composer-dock.css:761–789, 804</code>", "<code>QueuePanel.tsx:427</code>", st("live")],
+    ["20×20", "3px", "#17212c", ".composer-queue-edit", "<code>composer-dock.css:892–910</code>", "<code>QueuePanel.tsx:452, 471</code>", st("live")],
+    ["20×20", "3px", "#1a1012", ".composer-queue-cancel", "<code>composer-dock.css:961–1005, 985</code>", "<code>QueuePanel.tsx:520</code>", st("live")],
+    ["22×22", "2px", "rgba(115,183,255,.09)", ".sidebar-toggle", "<code>sidebar-toggle.css:6–49</code>", "<code>SidebarToggle.tsx</code> (<code>AppTitlebar.tsx:38</code>, <code>SessionView.tsx:345, 1058, 1113</code>)", st("live")],
+    ["24×24", "6px", "rgba(115,183,255,.09)", ".mic-button", "<code>mic-button.css:6–38</code>", "<code>MicButton.tsx:123</code>", st("live")],
+    ["24×24", "6px", ".btn hover rgba(115,183,255,.09)", ".composer-card .composer-attach", "<code>composer-dock.css:1093–1107</code>", "<code>Composer.tsx:1013</code>", st("live")],
+    ["24×24", "6px", "#96cbff fill", ".composer-card .composer-send (icon-only split)", "<code>composer-dock.css:1150–1163</code>, <code>buttons.css:192</code>", "<code>SplitButton.tsx:306</code> via <code>Composer.tsx</code>", st("live")],
+    ["24×24", "50%", "—", ".context-ring", "<code>context-ring.css:7–30</code>", "<code>ContextRing.tsx</code>", st("gone")]
+  ]);
+
+  /* ================= C-badges ================= */
+  var BADGES = [
+    { name: ".session-status-pill", cls: "b-status", word: "working", where: "styles.css:3257", host: "SessionView.tsx", decl: "height 17px", ls: ".12em", status: "live", prop: { pb: "#3d3526", pbg: "#18140d", pc: "#e5a84b" } },
+    { name: ".connection-pill", cls: "b-conn", word: "connected", pre: "<i></i>", where: "styles.css:2738", host: "AppTitlebar.tsx", decl: "height 22px", ls: ".08em", status: "live", prop: { pb: "#202933", pbg: "transparent", pc: "#627182" } },
+    { name: ".tool-group-pill", cls: "b-tgp", word: "2 failed", where: "transcript-tool-groups.css:108", host: "Transcript.tsx:791–799", decl: "height 15px", ls: ".07em", status: "live", prop: { pb: "#2b3744", pbg: "#0c1218", pc: "#8b9dae" } },
+    { name: ".status-badge", cls: "b-sbadge", word: "running", where: "styles.css:1247", host: "StatusBadge.tsx (Transcript.tsx:1500, 1733)", decl: "padding 2px 4px, line-height 1", ls: ".07em", status: "live", prop: { pb: "#59431f", pbg: "#1d1710", pc: "#e5a84b" } },
+    { name: ".queue-badge", cls: "b-queue", word: "queued", where: "styles.css:513", host: "Transcript.tsx", decl: "padding 1px 5px", ls: ".1em", status: "live", prop: { pb: "#2b3540", pbg: "#0c1116", pc: "#8c9bac" } },
+    { name: ".deny-badge", cls: "b-deny", word: "denied", where: "styles.css:684", host: "Transcript.tsx", decl: "padding 1px 4px, font inherited (shown sans)", ls: ".1em", status: "live", prop: { pb: "#5b262a", pbg: "#231113", pc: "#ff9b9b" } },
+    { name: ".tag", cls: "b-tag", word: "async", where: "styles.css:870", host: "Transcript.tsx, CrewRail.tsx", decl: "padding 1px 4px", ls: ".08em", status: "live", prop: { pb: "#303c49", pbg: "transparent", pc: "#8899aa" } },
+    { name: ".rollup-mark", cls: "b-rollup", word: "rollup", where: "styles.css:1208", host: "Transcript.tsx", decl: "padding 1px 4px, font inherited (shown sans)", ls: ".1em", status: "live", prop: { pb: "#3d335e", pbg: "transparent", pc: "#b39cff" } },
+    { name: ".thinking-marker-tag", cls: "b-think", word: "redacted", where: "thinking.css:114", host: "ThinkingBlock.tsx", decl: "padding 1px 4px, font inherited (shown sans)", ls: ".08em", status: "live", prop: { pb: "#33404e", pbg: "transparent", pc: "#8b9cae" } },
+    { name: ".mcp-consent-tag", cls: "b-mcp", word: "stdio", where: "mcp-consent.css:202", host: "McpConsent.tsx", decl: "padding 1px 4px, line-height 1.35", ls: ".05em", status: "live", prop: { pb: "#263542", pbg: "transparent", pc: "#7f93a7" } },
+    { name: ".composer-queue-state", cls: "b-qstate", word: "queued", where: "composer-dock.css:612", host: "QueuePanel.tsx", decl: "padding 1px 5px, line-height 1.4, r3", ls: ".08em", status: "live", prop: { pb: "#2b3540", pbg: "#0c1116", pc: "#8394a8" } },
+    { name: ".composer-queue-files", cls: "b-qfiles", word: "2 files", where: "composer-dock.css:686", host: "QueuePanel.tsx", decl: "padding 1px 5px, line-height 1.4, r3", ls: ".05em", status: "live", prop: { pb: "#2b3540", pbg: "#0c1116", pc: "#8394a8" } },
+    { name: ".palette-mode", cls: "b-pmode", word: "sessions", where: "styles.css:4060", host: "CommandPalette.tsx", decl: "padding 3px 5px", ls: ".12em", status: "live", prop: { pb: "#24313d", pbg: "transparent", pc: "#6d8296" } },
+    { name: ".draft-badge", cls: "b-draft", word: "draft", where: "styles.css:3513", host: "storybook/stories.tsx:556", decl: "height 17px, dashed", ls: ".12em", status: "story", prop: { pb: "#3f586f", pbg: "#0d1620", pc: "#9dc4e8", dashed: 1 } }
+  ];
+  document.getElementById("badge-pairs").innerHTML = BADGES.map(function (b, i) {
+    var t = '<span class="bd ' + b.cls + '" data-measure="b' + i + '">' + (b.pre || "") + esc(b.word) + '</span><span class="hmeas" data-out="b' + i + '"></span>' + v(esc(b.decl) + " · tracking <b>" + b.ls + "</b>");
+    var p = b.prop;
+    var pp = '<span class="b-prop' + (p.dashed ? " dashed" : "") + '" style="--pb:' + p.pb + ";--pbg:" + p.pbg + ";--pc:" + p.pc + '" data-measure="p' + i + '">' + (b.pre || "") + esc(b.word) + '</span><span class="hmeas" data-out="p' + i + '"></span>' + v("17px · .08em");
+    if (b.pre) pp = pp.replace('class="b-prop', 'style="gap:6px" class="b-prop');
+    return pair(esc(b.name), esc(b.host), t, pp, b.status === "story" ? { gone: true } : {});
+  }).join("");
+  var EYEBROWS = [
+    ["settings-kicker", ".18em", "settings.css:38", "#73b7ff"], ["rail-title", ".18em", "styles.css:1345", "#e8eef6", 10], ["session-rail-title", ".18em", "styles.css:2808", "#e8eef6", 10],
+    ["text-role", ".16em", "styles.css:485", "#627182"], ["state-title", ".16em", "styles.css:406", "#8c9bac", 10], ["queue-label", ".15em", "styles.css:2038", "#627182"],
+    ["mcp-consent-eyebrow", ".14em", "mcp-consent.css:40", "#e5a84b"], ["tool-kind", ".13em", "styles.css:658", "#526273"], ["minimap-preview-k", ".13em", "session-minimap.css:797", "#8c9bac"],
+    ["context-pop-head", ".12em", "context-status.css:131", "#667a8d"], ["header-agent-head", ".12em", "session-header.css:283", "#9fb3c6"], ["crew-readonly-label", ".12em", "crew-view.css:227", "#627182"],
+    ["session-stat-label", ".12em", "styles.css:3400", "#627182"], ["new-label", ".12em", "styles.css:3923", "#627182"], ["handback-label", ".12em", "styles.css:1008", "#59c98b"],
+    ["compaction-seam-kicker", ".12em", "compaction.css:49", "#a5814b", 8], ["task-kicker", ".09em", "styles.css:835", "#627182"], ["tool-result-head", ".09em", "styles.css:746", "#627182"],
+    ["settings-label", ".08em", "settings.css:145", "#8da2b7"], ["minimap-legend-title", ".08em", "session-minimap.css:591", "#627182"], ["minimap-preview-head", ".08em", "session-minimap.css:744", "#627182"],
+    ["handback-count", ".08em", "transcript-task-card.css:67", "#56677a"], ["rail-count", ".06em", "styles.css:1369", "#627182"]
+  ];
+  function ebRow(e, ls) { var fs = e[4] || 9; return '<div class="eb"><span class="lbl" style="letter-spacing:' + ls + ";color:" + e[3] + ";font-size:" + fs + 'px">' + e[0].replace(/-/g, " ") + '</span><span class="meta">' + ls + " · " + e[2] + "</span></div>"; }
+  document.getElementById("eyebrows").innerHTML = EYEBROWS.map(function (e) { return ebRow(e, e[1]); }).join("");
+  document.getElementById("eyebrows-prop").innerHTML = EYEBROWS.map(function (e) { return ebRow(e, ".12em"); }).join("");
+  table("badge-table", ["Badge", "Declared box", "Tracking", "Rendered height here", "Where", "Host", ""], BADGES.map(function (b, i) {
+    return ["<code>" + b.name + "</code>", esc(b.decl), b.ls, '<span data-out2="b' + i + '"></span>', "<code>" + b.where + "</code>", "<code>" + esc(b.host) + "</code>", st(b.status)];
+  }));
+
+  /* ================= C-focus ================= */
+  function fsx(cls, txt, extra) { return '<button type="button" class="fs fo ' + cls + '" data-f ' + (extra || "") + ">" + txt + "</button>"; }
+  document.getElementById("focus-pairs").innerHTML = [
+    pair("offset +1px (17 uses)", ".btn, queue actions, effort keys, mic, sidebar toggle, rollup row, crew card…", fsx("o1", "button") + v("1px solid accent, offset <b>1px</b>"), fsx("o1", "button") + v("unchanged"), { same: true }),
+    pair("offset −1px (8 focus uses)", "session row, tool head, block head, assistant turn head, agent option, settings nav…", '<div class="clip">' + fsx("row om1", "session row") + "</div>" + v("offset <b>−1px</b>, inside the clipped list"), '<div class="clip">' + fsx("row om1", "session row") + "</div>" + v("unchanged"), { same: true }),
+    pair("offset 2px (6)", "compaction summary, context ring, context status, MCP dialog, session back, text button", fsx("o2", "text button") + v("offset <b>2px</b>"), fsx("o1", "text button") + v("+1px")),
+    pair("offset 0 (5)", "queue edit input, effort bar, settings input, attachment remove, thumb link", fsx("o0", "effort bar") + v("offset <b>0</b>"), fsx("o1", "effort bar") + v("+1px")),
+    pair("offset −2px (3)", "tool group head, thinking head, split button main/chevron (on fill)", '<div class="clip">' + fsx("row om2", "tool group head") + "</div>" + v("offset <b>−2px</b>"), '<div class="clip">' + fsx("row om1", "tool group head") + "</div>" + v("−1px")),
+    pair("offset −3px (2)", "composer compact bar, split menu panel", '<div class="clip">' + fsx("row om3", "compact bar") + "</div>" + v("offset <b>−3px</b>"), '<div class="clip">' + fsx("row om1", "compact bar") + "</div>" + v("−1px")),
+    pair("offset 5px (1)", "settings range slider", fsx("o5", "range") + v("offset <b>5px</b>"), fsx("o1", "range") + v("+1px")),
+    pair("on-fill ring #e8eef6", ".btn-primary (--btn10-focus), split main/chevron (--split-focus-on-fill)", fsx("fill onfill", "send") + fsx("fill splitfill", "send ▾") + v("#e8eef6, offsets <b>1px</b> / <b>−2px</b>"), fsx("fill onfill", "send") + fsx("fill onfill", "send ▾") + v("#e8eef6, +1px")),
+    pair("split menu item rgba(…,.6)", "SplitButton menu", '<div class="menu-bg">' + fsx("menuitem row item60", "Queue after current") + "</div>" + v("accent at <b>60%</b>, −1px"), '<div class="menu-bg">' + fsx("menuitem row om1", "Queue after current") + "</div>" + v("full accent, −1px")),
+    pair("text fields: border-colour", "settings inputs, composer input, cwd field, filters (9 rules)", '<button type="button" class="fs field fo bc" data-f>C:\\work\\skein</button>' + v("border → accent, no outline"), '<button type="button" class="fs field fo bc" data-f>C:\\work\\skein</button>' + v("unchanged"), { same: true }),
+    pair("composer card focus-within", "Composer card", '<div class="fo cardring" tabindex="0" data-f></div>' + v("border rgba(accent,.5) + 1px rgba(accent,.2) ring"), '<div class="fo cardring" tabindex="0" data-f></div>' + v("unchanged (a card, not a control)"), { same: true })
+  ].join("");
+  table("focus-table", ["Ring", "Offset", "Count", "Where (production CSS)", ""], [
+    ["1px solid var(--accent)", "1px", "16", "<code>composer-dock.css:484, 743, 799, 913, 1011</code>; <code>context-status.css:278</code>; <code>effort.css:61</code>; <code>mic-button.css:46</code>; <code>model-select.css:78</code>; <code>session-header.css:224</code>; <code>settings.css:309</code>; <code>sidebar-toggle.css:61</code>; <code>styles.css:237, 1188, 1429, 3215</code>", st("live")],
+    ["1px solid var(--btn10-focus) (#73b7ff; #e8eef6 on .btn-primary)", "1px", "1", "<code>buttons.css:80–81</code> (value <code>buttons.css:20, 113, 130</code>)", st("live")],
+    ["1px solid var(--accent)", "−1px", "8", "<code>session-header.css:340</code>; <code>session-minimap.css:352</code>; <code>settings.css:102</code>; <code>transcript-assistant-turn.css:49</code>; <code>styles.css:604, 626, 2999</code>; rgba(115,183,255,.6) at <code>buttons.css:357–358</code>", st("live")],
+    ["1px solid #315b8c (drag, not focus)", "−1px", "1", "<code>composer-dock.css:601–602</code> .composer-queue-row.is-dragging", st("live")],
+    ["1px solid var(--accent)", "2px", "6", "<code>compaction.css:182</code>; <code>context-ring.css:30</code> (C5); <code>context-status.css:27</code>; <code>mcp-consent.css:31</code>; <code>session-header.css:125</code>; <code>styles.css:788</code>", st("live")],
+    ["1px solid var(--accent)", "0", "5", "<code>composer-dock.css:681</code>; <code>effort.css:130</code>; <code>settings.css:171</code>; <code>styles.css:2477, 2523</code>", st("live")],
+    ["1px solid var(--split-focus-on-fill) (#e8eef6); var(--accent)", "−2px", "3", "<code>buttons.css:255–256</code>; <code>thinking.css:54</code>; <code>transcript-tool-groups.css:42</code>", st("live")],
+    ["1px solid #73b7ff; var(--accent)", "−3px", "2", "<code>buttons.css:325–326</code>; <code>composer-dock.css:365</code>", st("live")],
+    ["1px solid var(--accent)", "5px", "1", "<code>settings.css:258</code>", st("live")],
+    ["1px solid var(--accent)", "4px", "1", "<code>styles.css:339</code> (.scrub range)", st("dead")],
+    ["1px solid var(--accent)", "none", "2", "<code>styles.css:296</code> .speed-btn, <code>styles.css:1768</code> .mode-btn", st("dead")],
+    ["border-color: var(--accent)", "—", "9", "<code>settings.css:170</code>; <code>styles.css:179</code> (dead), <code>1942</code> (dead), <code>2230, 2861, 3367, 3597, 3781, 3947</code>", st("live")],
+    ["outline: none on the dialog/popover itself", "—", "3", "<code>context-status.css:129</code>; <code>session-header.css:281</code>; <code>composer-dock.css:1072</code> (textarea inside the card ring)", st("live")]
+  ]);
+
+  /* ================= C-row-hover ================= */
+  function comp(surface) { return '<span class="comp">on ' + surface + ' →<i style="background:' + over("#73b7ff", 0.06, surface) + '"></i>' + over("#73b7ff", 0.06, surface) + "</span>"; }
+  function rhost(bg, inner) { return '<div class="rhost" style="background:' + bg + '">' + inner + "</div>"; }
+  document.getElementById("row-pairs").innerHTML = [
+    pair("Session list row", "SessionSidebar, rail #090d12", rhost("#090d12", '<button type="button" class="rr r-session" data-h>Refactor the status module<small>active · ~/dev/skein</small></button><button type="button" class="rr r-session">Fix flaky tests<small>on disk</small></button>') + v("hover <b>#0d141b</b> + border #1a242e"),
+      rhost("#090d12", '<button type="button" class="rr r-prop" style="border-color:transparent" data-h>Refactor the status module<small>active · ~/dev/skein</small></button><button type="button" class="rr r-prop">Fix flaky tests<small>on disk</small></button>') + comp("#090d12")),
+    pair("Draft session row", "SessionSidebar", rhost("#090d12", '<button type="button" class="rr r-draft" data-h>new session<small>not started</small></button>') + v("rest #0b141d dashed; hover <b>#0e1a24</b>"),
+      rhost("#090d12", '<button type="button" class="rr r-draft r-prop" data-h>new session<small>not started</small></button>') + comp("#0b141d")),
+    pair("Crew rail card", "CrewRail, rail #090d12", rhost("#090d12", '<button type="button" class="rr r-crew" data-h>Audit CSS tokens<small>running · depth 1</small></button>') + v("rest #0d1218; hover <b>#101720</b> + borders #3b4a5c/#4d6177"),
+      rhost("#090d12", '<button type="button" class="rr r-crew r-prop" style="border-color:#3b4a5c;border-left-color:#4d6177" data-h>Audit CSS tokens<small>running · depth 1</small></button>') + comp("#0d1218")),
+    pair("Menu rows", "SplitButton menu, HeaderAgentSelect", rhost("#1b242e", '<button type="button" class="rr r-menu" data-h>Queue after current</button><button type="button" class="rr r-menu">Steer</button>') + v("on #1b242e, hover <b>rgba(255,255,255,.07)</b> → " + over("#ffffff", 0.07, "#1b242e")),
+      rhost("#1b242e", '<button type="button" class="rr r-prop" data-h>Queue after current</button><button type="button" class="rr r-prop">Steer</button>') + comp("#1b242e")),
+    pair("MCP server list", "McpConsent, list #090e13", rhost("#090e13", '<button type="button" class="rr r-mcp" data-h>github · stdio</button><button type="button" class="rr r-mcp">postgres · stdio</button>') + v("hover <b>#0c131a</b>"),
+      rhost("#090e13", '<button type="button" class="rr r-mcp r-prop" data-h>github · stdio</button><button type="button" class="rr r-mcp r-prop">postgres · stdio</button>') + comp("#090e13")),
+    pair("Rollup row", "Transcript", rhost("#080b0f", '<button type="button" class="rr r-rollup" data-h>3 nested tasks · open</button>') + v("rest #0d1118; hover <b>#111822</b> + border #485a70"),
+      rhost("#080b0f", '<button type="button" class="rr r-rollup r-prop" style="border-color:#485a70" data-h>3 nested tasks · open</button>') + comp("#0d1118")),
+    pair("Palette row (active, not hover)", "CommandPalette", rhost("#0c1219", '<div class="rr r-palette is-active">Open session…</div><div class="rr r-palette">New session</div>') + v("active <b>#101b26</b> + border #28445d + inset 2px accent"),
+      rhost("#0c1219", '<div class="rr r-palette is-active">Open session…</div><div class="rr r-palette">New session</div>') + v("selection, unchanged"), { same: true })
+  ].join("");
+  table("row-table", ["Row", "Rest → hover", "Where", "Host", ""], [
+    ["Session list row", "transparent on #090d12 → #0d141b, border #1a242e", "<code>styles.css:2931, 2944–2947</code>", "<code>SessionSidebar.tsx</code>", st("live")],
+    ["Draft session row", "#0b141d dashed → #0e1a24", "<code>styles.css:2958, 2962</code>", "<code>SessionSidebar.tsx:155</code>", st("live")],
+    ["Crew card", "#0d1218 → #101720, borders #3b4a5c / #4d6177", "<code>styles.css:1410, 1423–1427</code>", "<code>CrewRail.tsx:204, 276</code>", st("live")],
+    ["Split menu item", "transparent on #1b242e → rgba(255,255,255,.07)", "<code>buttons.css:352–356</code>", "<code>SplitButton.tsx</code>", st("live")],
+    ["Agent menu option", "transparent on #1b242e → rgba(255,255,255,.07)", "<code>session-header.css:335–338</code>", "<code>HeaderAgentSelect.tsx</code>", st("live")],
+    ["MCP server item", "on #090e13 → #0c131a", "<code>mcp-consent.css:172–174</code>", "<code>McpConsent.tsx</code>", st("live")],
+    ["Rollup row", "#0d1118 → #111822, border #485a70", "<code>styles.css:1168, 1183–1186</code>", "<code>Transcript.tsx:1721</code>", st("live")],
+    ["Palette row", "no hover rule; active row #101b26 + border #28445d + inset 2px accent", "<code>styles.css:4090–4105</code>", "<code>CommandPalette.tsx</code>", st("live")],
+    ["<i>reference:</i> tool head", "#0c1116 → #111a23 (sticky #111a23; error #1b1315)", "<code>styles.css:583, 600, 613</code>; <code>transcript-tool-groups.css:221, 225</code>", "<code>Transcript.tsx:1317</code>", st("live")],
+    ["<i>reference:</i> tool group head", "transparent → #101923 (sticky #111a24)", "<code>transcript-tool-groups.css:38, 203</code>", "<code>Transcript.tsx:745</code>", st("live")],
+    ["<i>reference:</i> task toggle / hand-back head", "#0b1015 → #111820 / #101820", "<code>styles.css:969, 1002</code>", "<code>Transcript.tsx:1636, 1662</code>; <code>Handback.tsx</code>", st("live")],
+    ["<i>reference:</i> thinking head", "transparent → #0e151d (4 nested variants #0e141b, #0f151c, #101923, #111a24)", "<code>thinking.css:50, 139, 149, 153, 157</code>", "<code>ThinkingBlock.tsx</code>", st("live")]
+  ]);
+
+  /* ================= C-empty-compact ================= */
+  var railToday = '<div class="railbox"><div class="rh">agents</div><div class="rail-empty"><div class="rail-empty-title">No agents in this session.</div><div class="rail-empty-note">Subagent tasks appear here when Claude delegates.</div></div></div>';
+  var railProp = railToday.replace('class="rail-empty"', 'class="rail-empty prop"');
+  var pane = '<div class="draft-empty"><div class="draft-empty-art">spool illustration (placeholder)</div><div class="draft-empty-mark">draft</div><div class="draft-empty-title">Nothing has started yet.</div><div class="draft-empty-note">No process, no session id and no API call until the first prompt.</div><div class="draft-empty-steps"><span>01 · set cwd</span><span>02 · choose permissions</span></div></div>';
+  var live = '<div class="empty-state"><div class="empty-title">Send a prompt to start.</div><div class="empty-note">Claude\'s reply, tool calls and subagents will stream here.</div></div>';
+  document.getElementById("empty-pairs").innerHTML = [
+    pair("Crew rail — compact density", "CrewRail, 300px rail", railToday + v("title <b>12px</b> var(--text-2) #c4d1df · note mono <b>9.5px</b>/1.5 var(--faint) · padding 12px"),
+      railProp + v("title 12px <b>weight 560 #e8f2fc</b> · note unchanged")),
+    pair("Pane — default density (settled, decision 16)", "DraftEmpty in SessionView", pane + v("mark 10px .3em · title <b>17px</b> 560 #e8f2fc · note <b>11.5px</b>/1.6 muted"),
+      v("settled by decision 16; not part of this proposal"), { same: true }),
+    pair("Live transcript — today (decision 16 replaces it)", "Transcript empty-state", live + v("title 13px var(--text-2) · note mono 10px/1.55 var(--faint)"),
+      v("takes the pane's sizes (decision 16, W2.14)"), { same: true })
+  ].join("");
+  table("empty-table", ["Empty state", "Typography", "Where", "Host", ""], [
+    ["Draft pane", "mark mono 10px .3em #46617a; title 17px/560 #e8f2fc; note 11.5px/1.6 var(--muted); steps mono 9px .06em; illustration", "<code>styles.css:3608–3734</code>", "<code>DraftEmpty.tsx:40</code> in <code>SessionView.tsx:1191</code>", st("live")],
+    ["Live transcript", "title 13px var(--text-2); note mono 10px/1.55 var(--faint)", "<code>styles.css:430–447</code>", "<code>Transcript.tsx:230</code>", st("live")],
+    ["Crew rail", "padding 12px; title 12px var(--text-2); note mono 9.5px/1.5 var(--faint)", "<code>styles.css:1391–1407</code>", "<code>CrewRail.tsx:246</code>", st("live")],
+    ["Session list", "one line 11px var(--muted), padding 14px 8px", "<code>styles.css:2925–2929</code>", "<code>SessionSidebar.tsx:186</code>", st("live")],
+    ["Home (no session, no draft)", "mark 11px .32em; title 20px/560; note 12px/1.6; steps 9px", "<code>styles.css:3437–3490</code>", "<code>App.tsx:719</code>", st("live")]
+  ]);
+
+  /* ================= C-scales ================= */
+  function locs(arr) { return '<details class="locs"><summary>' + arr.length + " location" + (arr.length === 1 ? "" : "s") + "</summary>" + arr.map(function (l) { return "<code>" + esc(l) + "</code>"; }).join(" ") + "</details>"; }
+  function valTable(rows, extraHead, extraFn) {
+    return '<div class="scroll-x"><table class="plain"><tr><th>Value</th><th>Uses</th>' + (extraHead ? "<th>" + extraHead + "</th>" : "") + "<th>Where</th></tr>" +
+      rows.map(function (r) { return "<tr><td><code>" + esc(r[0]) + "</code></td><td>" + r[1].length + "</td>" + (extraHead ? "<td>" + extraFn(r[0]) + "</td>" : "") + '<td class="wrap-code">' + locs(r[1]) + "</td></tr>"; }).join("") + "</table></div>";
+  }
+  function sub(id, title, facts, demo, tableHtml, prop, w36) {
+    return '<h3 id="' + id + '" style="margin-top:28px;color:var(--chrome-ink);font-size:15px;text-transform:none;letter-spacing:0"><span class="cid">' + id + "</span>" + title + "</h3>" +
+      '<div class="facts">' + facts + "</div>" + '<div class="stage">' + demo + "</div>" + tableHtml +
+      '<div class="prop-text">' + prop + "</div>" + '<p class="w36"><b>If approved, W3.6 changes:</b> ' + w36 + "</p>";
+  }
+  var F = SCALES.font, R = SCALES.radius, Z = SCALES.z, D = SCALES.dur, M = SCALES.media;
+  var pxF = F.filter(function (r) { return /^\d+(\.\d+)?px$/.test(r[0]); }).sort(function (a, b) { return parseFloat(a[0]) - parseFloat(b[0]); });
+  var fontMerge = { "8.5px": "9px", "max(9px, 0.94em)": "max(9px, 0.92em)", "max(9px, 0.95em)": "max(9px, 0.92em)" };
+  var fontNote = { "22px": "only <code>.focus-title</code> (FocusMode, mock only)", "11.5px": "draft note — settled by decision 16" };
+  var fontDemo = '<div class="ladder">' + pxF.map(function (r) { var m = fontMerge[r[0]]; return '<div class="st' + (m ? " mrg" : "") + '"><span style="font-size:' + r[0] + ';color:#e8eef6">Ag</span><span class="n">' + r[0] + " ×" + r[1].length + (m ? " → " + m : "") + "</span></div>"; }).join("") + "</div>";
+  var html = "";
+  html += sub("C-scales-font", "Font sizes",
+    "<div><b>Today (this study)</b>" + F.length + " distinct <code>font-size</code> values in " + F.reduce(function (s, r) { return s + r[1].length; }, 0) + " declarations: " + pxF.length + " px values, 3 <code>max(9px, …em)</code>, <code>1.02em</code>, <code>inherit</code>; the <code>font</code> shorthand adds 9px and 15px (already in the list)</div>" +
+    "<div><b>Plan audit</b>16 font sizes (re-counted *); matches the " + pxF.length + " px values</div><div><b>Search</b>every <code>font-size</code> and <code>font</code> declaration, production CSS</div>",
+    fontDemo, valTable(F, "Note", function (v0) { return (fontMerge[v0] ? '<span class="bad">merge → ' + esc(fontMerge[v0]) + "</span> " : "") + (fontNote[v0] || ""); }),
+    "<p><b>Proposal:</b> name today's px values as a scale (<code>--fs-8 … --fs-20</code>) and merge only near-duplicates: <code>8.5px → 9px</code> (2 sites) and <code>max(9px, .94em)</code>, <code>max(9px, .95em)</code> → <code>max(9px, .92em)</code> (1 site each). 11.5px stays (the draft note, decision 16). 22px is used only by the mock-only <code>.focus-title</code>.</p><p><b>Consequences:</b> two 8.5px labels (compaction, composer) grow by half a pixel; the two code-in-text sizes shrink by .02–.03em. Everything else keeps its size.</p>",
+    "tokens <code>--fs-*</code> for each kept px value; sites: <code>compaction.css:126</code>, <code>composer-dock.css:94</code>, <code>mcp-consent.css:278</code>, <code>styles.css:1134</code>.");
+  var radDemo = '<div class="ladder">' + R.slice().sort(function (a, b) { return (parseFloat(a[0]) || 0) - (parseFloat(b[0]) || 0); }).map(function (r) { return '<div class="st"><span class="rbox" style="border-radius:' + r[0] + '"></span><span class="n">' + esc(r[0]) + " ×" + r[1].length + "</span></div>"; }).join("") + "</div>";
+  html += sub("C-scales-radius", "Radii",
+    "<div><b>Today (this study)</b>" + R.length + " distinct <code>border-radius</code> values (including the corner longhands) in " + R.reduce(function (s, r) { return s + r[1].length; }, 0) + " declarations</div><div><b>Plan audit</b>13 radii (re-counted *); matches</div><div><b>Search</b><code>border(-top|-bottom)?(-left|-right)?-radius</code>, production CSS</div>",
+    radDemo, valTable(R),
+    "<p><b>Proposal:</b> name today's radii as tokens with no visible change: <code>--r-1: 1px</code>, <code>--r-2: 2px</code> (70 uses), <code>--r-3: 3px</code>, <code>--r-4: 4px</code>, <code>--r-btn: 5px</code>, <code>--r-6: 6px</code>, <code>--r-card: 16px</code>, <code>--r-round: 50%</code>, <code>--r-pill: 999px</code>. The composer's 15px is the card's 16px minus its 1px border (a nested radius) and is written as <code>calc(var(--r-card) - 1px)</code>. Dialog, popover and icon-button radii follow their own concepts above.</p><p><b>Consequences:</b> none on screen.</p>",
+    "tokens only; no site changes value.");
+  var zSorted = Z.slice().sort(function (a, b) { return parseFloat(a[0]) - parseFloat(b[0]); });
+  var zNames = { "200": "tooltip", "110": "MCP consent", "100": "command palette", "90": "settings", "85": "context popover", "80": "menus, minimap preview", "50": "drawers (session rail, crew peek); focus overlay (mock only)", "45": "drawer scrim; ring tooltip (C5)", "30": "minimap legend", "28": "composer dock", "20": "rail peek", "6": "pane resizer (local)", "4": "local", "3": "local", "2": "local", "1": "local", "-1": "local" };
+  var zDemo = zSorted.slice().reverse().map(function (r) { var n = parseFloat(r[0]); return '<div class="zrow"><span>' + r[0] + '</span><span style="display:flex;align-items:center;gap:8px"><span class="bar' + (n >= 80 ? " top" : "") + '" style="width:' + Math.max(4, Math.min(100, (n + 2) / 2.02)) + '%"></span><span style="white-space:nowrap;color:#8c9bac">' + (zNames[r[0]] || "") + "</span></span></div>"; }).join("");
+  html += sub("C-scales-z", "z-index",
+    "<div><b>Today (this study)</b>" + Z.length + " distinct values in " + Z.reduce(function (s, r) { return s + r[1].length; }, 0) + " declarations; 6 are local stacking (−1 to 6), 11 are app layers</div><div><b>Plan audit</b>17 z-index values (re-counted *); matches</div><div><b>Search</b><code>z-index</code>, production CSS</div>",
+    zDemo, valTable(zSorted, "Layer", function (v0) { return zNames[v0] || ""; }),
+    "<p><b>Proposal:</b> name the app layers with today's values, in today's order: <code>--z-rail-peek 20</code>, <code>--z-composer 28</code>, <code>--z-minimap-legend 30</code>, <code>--z-drawer-scrim 45</code>, <code>--z-drawer 50</code>, <code>--z-menu 80</code>, <code>--z-popover 85</code>, <code>--z-settings 90</code>, <code>--z-palette 100</code>, <code>--z-consent 110</code>, <code>--z-tooltip 200</code>. Local values (−1 to 6) stay literal inside their component. The ring tooltip's 45 leaves with C5.</p><p><b>Consequences:</b> none on screen; the order consent &gt; palette &gt; settings &gt; context popover &gt; menus &gt; drawers is kept.</p>",
+    "tokens only; no site changes value.");
+  var widths = M.filter(function (r) { return /width/.test(r[0]); });
+  var bpMerge = { "@media (max-width: 1180px)": "1200px", "@media (max-width: 620px)": "640px", "@media (max-width: 520px)": "560px" };
+  var bpDemo = '<div style="position:relative;height:44px;margin:4px 0 8px">' + widths.map(function (r) { var w = parseFloat(r[0].match(/(\d+)px/)[1]); var x = (w - 480) / (1240 - 480) * 100; var m = bpMerge[r[0]]; return '<span style="position:absolute;left:' + x + '%;top:0;bottom:0;border-left:1px solid ' + (m ? "#f07171" : "#73b7ff") + '"></span><span style="position:absolute;left:' + x + '%;top:' + (m ? 26 : 2) + 'px;font:9px var(--mono);color:' + (m ? "#f07171" : "#c4d1df") + ';transform:translateX(3px)">' + w + (/min/.test(r[0]) ? " min" : "") + "</span>"; }).join("") + "</div>";
+  html += sub("C-scales-breakpoints", "Breakpoints",
+    "<div><b>Today (this study)</b>" + widths.length + " distinct width queries: 10 <code>max-width</code> values (1200, 1180, 1100, 900, 800, 720, 640, 620, 560, 520) and <code>min-width: 1101px</code>, the other side of 1100; plus <code>prefers-reduced-motion</code> in 17 places</div><div><b>Plan audit</b>10 breakpoints (re-counted *); matches</div><div><b>Search</b><code>@media[^{]*</code>, production CSS</div>",
+    bpDemo, valTable(M, "Proposal", function (v0) { return bpMerge[v0] ? '<span class="bad">→ ' + bpMerge[v0] + "</span>" : ""; }),
+    "<p><b>Proposal:</b> seven steps: 1200, 1100 (with its <code>min-width: 1101px</code> pair), 900, 800, 720, 640, 560. Merge <code>1180 → 1200</code> (<code>styles.css:2602</code>), <code>620 → 640</code> (<code>session-header.css:456</code>), <code>520 → 560</code> (<code>turn-footer.css:97</code>). CSS variables cannot be used inside <code>@media</code>, so the steps are named constants in <code>tokens.css</code> comments and a lint list, not custom properties.</p><p><b>Consequences:</b> three narrow-layout changes start 20–40px earlier: one <code>styles.css</code> rule at 1200 instead of 1180, the session header's 620 rule at 640, the turn footer's 520 rule at 560. Verify at 480, 800 and 1440 plus the moved widths.</p>",
+    "<code>styles.css:2602</code>, <code>session-header.css:456</code>, <code>turn-footer.css:97</code>.");
+  var dNon0 = D.filter(function (r) { return r[0] !== "0ms"; });
+  var durKind = { "90ms": "transition", "100ms": "transition / stagger delay", "110ms": "transition (ring, C5)", "120ms": "transition", "140ms": "transition (queue reveal)", "160ms": "transition (composer layers)", "200ms": "transition / stagger delay", "220ms": "transition (ring, C5)", "300ms": "stagger delay", "400ms": "stagger delay", "800ms": "spinner loop", "900ms": "spinner loop", "1100ms": "progress loop", "1300ms": "loop", "1400ms": "status pulse loop", "1500ms": "pulse loop", "1600ms": "loader loop", "1800ms": "loop" };
+  var durMerge = { "90ms": "120ms", "100ms": "120ms", "110ms": "120ms", "140ms": "160ms" };
+  var durDemo = '<div class="dur-demo">' + ["90ms", "100ms", "120ms", "140ms", "160ms", "220ms"].map(function (d0) { return '<button type="button" data-dur="' + d0 + '"><i style="transition-duration:' + d0 + '"></i>' + d0 + "</button>"; }).join("") + '</div><p style="font:10px var(--mono);color:#627182;margin:6px 0 0">Click a button to run a width transition at that duration (disabled by “Freeze motion”).</p>';
+  html += sub("C-scales-durations", "Durations",
+    "<div><b>Today (this study)</b>" + dNon0.length + " distinct non-zero durations (plus <code>0s</code> delays) in <code>transition</code>/<code>animation</code> declarations, " + D.reduce(function (s, r) { return s + r[1].length; }, 0) + " line hits; 9 are transitions or stagger delays (90–400ms), 9 are loop lengths (800–1800ms)</div><div><b>Plan audit</b>about 20 durations (not re-counted)</div><div><b>Search</b>numbers ending in <code>s</code>/<code>ms</code> inside <code>transition</code>, <code>animation</code>, <code>*-duration</code>, <code>*-delay</code>, production CSS; JS timers excluded</div>",
+    durDemo, valTable(D, "Kind / proposal", function (v0) { return (durKind[v0] || "") + (durMerge[v0] ? ' <span class="bad">→ ' + durMerge[v0] + "</span>" : ""); }),
+    "<p><b>Proposal:</b> two transition steps: <code>--dur-fast: 120ms</code> (merges 90, 100, 110) and <code>--dur-base: 160ms</code> (merges 140). The 200/300/400ms values are the effort control's stagger delays and stay with it; loop lengths belong to their animation (the status pulse's 1.4s is decided in C4) and are named, not merged.</p><p><b>Why:</b> 120ms and 160ms are the most used on lines that run them (5 and 9 lines); 160ms is the composer cross-fade that G3 keeps.</p><p><b>Consequences:</b> button and tooltip fades (90ms) and minimap fades (100ms) become 30/20ms slower; the queue row reveal (140ms) becomes 20ms slower — note C8 already changes that rule (the <code>max-width</code> typo fix in W2.3).</p>",
+    "tokens <code>--dur-fast</code>, <code>--dur-base</code>; sites: 90ms → 120ms at <code>buttons.css:26</code>, <code>tooltip.css:26</code>; 100ms → 120ms at <code>session-minimap.css:361, 369, 900</code>; 140ms → 160ms at <code>composer-dock.css:730, 775, 826, 863, 937, 978</code>. Not changed: the stagger delay <code>effort.css:256</code> and the ring at <code>context-ring.css:130</code> (C5).");
+  document.getElementById("scales").innerHTML = html;
+
+  /* ================= SUMMARY ================= */
+  table("summary-table", ["Concept id", "Today (this study)", "Search", "Plan audit", "Proposal in one line"], [
+    ['<a href="#C-chevrons"><code>C-chevrons</code></a>', "6 implementations, 11 hosts", "<code>chev|caret</code> + every <code>aria-expanded</code>/<code>&lt;details&gt;</code> host", "5", "one 10px SVG ∨, rotates 180° open, 120ms"],
+    ['<a href="#C-scrims"><code>C-scrims</code></a>', "4 scrim alphas; 3 live dialog pairs (+1 dead)", "selector <code>scrim|backdrop|modal|dialog|consent|palette</code> × background/border/shadow", "4 alphas; 3 pairs", "modal scrim .72 + blur 2px, drawer .55; one dialog surface (Settings')"],
+    ['<a href="#C-popovers"><code>C-popovers</code></a>', "5 live surfaces (+1 C5); " + SCALES.shadowProd + " shadows (" + SCALES.shadowAll + " with mock/storybook)", "floating surfaces by class; every <code>box-shadow</code>", "3 surfaces; 56 shadows *", "menus, context popover, legend, preview share #0b1016/#2b3745/r3/shadow; tooltip stays its own tier"],
+    ['<a href="#C-disabled"><code>C-disabled</code></a>', "9 opacities (9 reachable)", "selector <code>disabled</code> × <code>opacity|cursor|color</code>", "9 *", "0.36 and cursor default everywhere"],
+    ['<a href="#C-icon-buttons"><code>C-icon-buttons</code></a>', "sizes 18/20/22/24; radii 0/2/3/6/50%", "square 16–32px rules + icon-only buttons in TSX", "18/20/22/24; 2/3/6/50%", "20px r3 in rows, 24px r6 in bars; ring stays round"],
+    ['<a href="#C-badges"><code>C-badges</code></a>', "14 badges (13 live), heights 15/17/22 declared + padded; 17 trackings on uppercase", "uppercase rules; badge = with border", "16/17/22; .09–.18em", "badge 17px, pad 0 6px, .08em; eyebrow .12em"],
+    ['<a href="#C-focus"><code>C-focus</code></a>', "41 rings (46 with mock); 8 offsets (9 with storybook)", "every <code>outline</code>/<code>outline-offset</code>; focus rules", "46; 9 *", "1px accent, offsets +1 (controls) / −1 (rows); #e8eef6 on fills"],
+    ['<a href="#C-row-hover"><code>C-row-hover</code></a>', "6 row hovers (+ palette active)", "<code>:hover</code> × background, list/menu rows", "4", "one overlay rgba(115,183,255,.06) on any surface"],
+    ['<a href="#C-empty-compact"><code>C-empty-compact</code></a>', "rail 12/9.5 vs pane 17/11.5", "empty-state selectors × typography", "12/9.5 vs 17/11.5", "keep rail sizes; title weight 560 #e8f2fc like the pane"],
+    ['<a href="#C-scales-font"><code>C-scales-font</code></a>', F.length + " values (" + pxF.length + " px)", "<code>font-size</code>, <code>font</code>", "16 *", "name the scale; 8.5→9, two max() variants → .92em"],
+    ['<a href="#C-scales-radius"><code>C-scales-radius</code></a>', R.length + " values", "<code>*-radius</code>", "13 *", "name today's radii; no visible change"],
+    ['<a href="#C-scales-z"><code>C-scales-z</code></a>', Z.length + " values", "<code>z-index</code>", "17 *", "name the 11 app layers, same values and order"],
+    ['<a href="#C-scales-breakpoints"><code>C-scales-breakpoints</code></a>', widths.length + " width queries (10 max-width + 1101 min)", "<code>@media</code>", "10 *", "7 steps; 1180→1200, 620→640, 520→560"],
+    ['<a href="#C-scales-durations"><code>C-scales-durations</code></a>', dNon0.length + " non-zero", "<code>transition|animation</code> times", "about 20", "fast 120ms, base 160ms; loops and delays named, not merged"]
+  ]);
+
+  /* ================= live measurement ================= */
+  function measure() {
+    document.querySelectorAll("[data-measure]").forEach(function (el) {
+      var k = el.getAttribute("data-measure"), h = el.getBoundingClientRect().height;
+      var txt = (Math.round(h * 10) / 10) + "px";
+      var o = document.querySelector('[data-out="' + k + '"]'); if (o) o.textContent = txt;
+      var o2 = document.querySelector('[data-out2="' + k + '"]'); if (o2) o2.textContent = txt;
+    });
+  }
+  measure();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+  /* ================= controls (local only) ================= */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-toggle]");
+    if (t) t.setAttribute("aria-expanded", t.getAttribute("aria-expanded") === "true" ? "false" : "true");
+    var d = e.target.closest("[data-dur]");
+    if (d) d.classList.toggle("on");
+  });
+  document.getElementById("surface").addEventListener("change", function (e) { document.body.dataset.surface = e.target.value; });
+  document.getElementById("still").addEventListener("change", function (e) { document.body.classList.toggle("still", e.target.checked); });
+  document.getElementById("force").addEventListener("change", function (e) {
+    var on = e.target.checked;
+    document.querySelectorAll("[data-h]").forEach(function (el) { el.classList.toggle("is-h", on); });
+    document.querySelectorAll("[data-f]").forEach(function (el) { el.classList.toggle("is-f", on); });
+  });
+})();
+</script>
+</body>
+</html>

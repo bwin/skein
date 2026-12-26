@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Four small-icon families for the five session-header metrics — cost, tokens, turns, messages and agents — shown in a production-scale dark session header with working, active and idle states.">
+<title>Skein — header metric icons, four ways</title>
+<link rel="icon" href="data:,">
+<style>
+  /* STUDY CHROME — light. The specimens are isolated dark session headers. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+
+    --bg: #080b0f;
+    --panel: #0c1117;
+    --line: #1d2833;
+    --line-strong: #2d3a48;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --run: #e5a84b;
+    --done: #59c98b;
+    --fail: #f07171;
+    --async: #b39cff;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  button { font: inherit; color: inherit; }
+  a { color: var(--chrome-accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 2px; }
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 30px 32px 56px;
+  }
+
+  /* Masthead ------------------------------------------------------------- */
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 44px;
+    align-items: end;
+    padding-bottom: 26px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .brandline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font: 500 7.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-muted);
+  }
+  .brand-mark {
+    font-size: 9px;
+    letter-spacing: .2em;
+    color: var(--chrome-ink);
+  }
+  .brand-slash { color: var(--chrome-rule-strong); }
+  .brand-rule {
+    display: inline-block;
+    width: 34px;
+    height: 1px;
+    background: var(--chrome-rule);
+  }
+  .brand-meta { color: var(--chrome-faint); }
+  .kicker {
+    margin-top: 18px;
+    font: 500 7.5px/1.2 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  h1 {
+    margin: 7px 0 0;
+    font-size: 46px;
+    line-height: 1.02;
+    letter-spacing: -.04em;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .lede {
+    max-width: 78ch;
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--chrome-muted);
+  }
+  .head-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 16px;
+  }
+  .head-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-ink-soft);
+    font: 500 8px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .head-link:hover { border-color: var(--chrome-rule-strong); background: #f8f4ec; }
+  .head-link--primary {
+    border-color: #b7c9d7;
+    background: var(--chrome-accent-soft);
+    color: #204d70;
+  }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+    padding: 12px 13px;
+  }
+  .spec-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--chrome-rule);
+    font: 500 7px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-row {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8px/1.5 var(--mono);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row span {
+    color: var(--chrome-faint);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .spec-row b {
+    font-weight: 400;
+    color: var(--chrome-ink-soft);
+    text-align: right;
+    overflow-wrap: break-word;
+  }
+  .spec-note {
+    margin: 7px 0 0;
+    font: 8px/1.5 var(--mono);
+    color: var(--chrome-faint);
+  }
+
+  /* Navigation and state rail ------------------------------------------- */
+  .jump {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 12px 0 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .jump-label {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .jump a {
+    padding: 3px 2px;
+    color: var(--chrome-muted);
+    font: 500 8px/1.2 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .jump a:hover {
+    color: var(--chrome-accent);
+    text-decoration: underline;
+  }
+
+  .state-rail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px 14px;
+    margin-top: 14px;
+    padding: 9px 11px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-soft);
+  }
+  .rail-label {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .state-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid #c9bfae;
+    border-radius: 3px;
+    background: #e7e0d3;
+  }
+  .state-tabs button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 500 8px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .state-tabs button:hover {
+    background: #f1ece3;
+    color: var(--chrome-ink);
+  }
+  .state-tabs button[aria-pressed="true"] {
+    border-color: #16202a;
+    background: #16202a;
+    color: #e8eef6;
+  }
+  .state-tabs button:focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .rail-hint {
+    font: 8px/1.4 var(--mono);
+    color: var(--chrome-faint);
+  }
+  .rail-readout {
+    margin-left: auto;
+    min-width: 170px;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .03em;
+    color: var(--chrome-muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Section shells ------------------------------------------------------- */
+  .baseline, .family, .compare, .reco {
+    margin-top: 32px;
+    scroll-margin-top: 20px;
+  }
+  .family-head {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .family-num {
+    padding-top: 3px;
+    font: 500 11px/1 var(--mono);
+    letter-spacing: .1em;
+    color: var(--chrome-amber);
+  }
+  .family-copy { min-width: 0; }
+  .eyebrow {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .family h2, .baseline h2, .compare h2 {
+    margin: 5px 0 0;
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .family-desc {
+    max-width: 82ch;
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--chrome-muted);
+  }
+  .family-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 20px;
+    padding: 4px 7px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f0ebe1;
+    color: var(--chrome-muted);
+    font: 500 7.5px/1.25 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-align: right;
+    white-space: normal;
+  }
+
+  /* Dark session header specimens --------------------------------------- */
+  .band-frame {
+    margin-top: 12px;
+    border: 1px solid #1b2732;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #0a0f14;
+    color-scheme: dark;
+  }
+  .session-band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 48px;
+    padding: 0 16px;
+    border-bottom: 1px solid #1a2530;
+    background: linear-gradient(180deg, #0c1117, #090d12);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+  .band-id {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 58px;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    border-radius: 2px;
+    background: #18140d;
+    color: var(--run);
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill.is-active {
+    border-color: #264434;
+    background: #0d1a14;
+    color: var(--done);
+  }
+  .status-pill.is-idle {
+    border-color: #2b3540;
+    background: #0c1116;
+    color: #7a8896;
+  }
+  .band-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .metric-block {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: none;
+    margin-left: auto;
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 40px;
+  }
+  .session-band.has-icons .metric { min-width: 56px; }
+  .metric-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    height: 12px;
+    max-width: 100%;
+  }
+  .metric-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+  .metric-label {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .metric-value {
+    font: 400 10px/1.2 var(--mono);
+    color: #d2e1f0;
+    white-space: nowrap;
+  }
+  .session-band[data-family="monoline"] .metric-glyph { color: #9cc7ea; }
+  .session-band[data-family="filled"] .metric-glyph { color: #c4d1df; }
+  .session-band[data-family="glyph"] .metric-glyph { color: #b8c9d8; }
+  .session-band[data-family="tick"] .metric-glyph { color: #73b7ff; }
+  .session-band.is-baseline .metric-glyph { display: none; }
+  .session-band.is-baseline .metric-key { gap: 0; }
+  .metric-glyph svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+    overflow: visible;
+  }
+  .mono-glyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    font: 500 10.5px/1 var(--mono);
+    letter-spacing: 0;
+    transform: translateY(-.25px);
+  }
+
+  /* Family 04: 2px tick / dot marks ------------------------------------- */
+  .tick-glyph {
+    position: relative;
+    display: block;
+    width: 12px;
+    height: 12px;
+    color: inherit;
+  }
+  .tick-glyph > span {
+    position: absolute;
+    display: block;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .g04-cost > span { left: 5px; top: 5px; }
+  .g04-tokens > span:nth-child(1) { left: 5px; top: 3px; }
+  .g04-tokens > span:nth-child(2) { left: 5px; top: 7px; }
+  .g04-turns > span { left: 4px; top: 2px; width: 2px; height: 8px; border-radius: 0; }
+  .g04-turns::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 8px;
+    width: 5px;
+    height: 2px;
+    background: currentColor;
+  }
+  .g04-msgs > span { left: 2px; top: 5px; }
+  .g04-msgs::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    width: 5px;
+    height: 1px;
+    background: currentColor;
+  }
+  .g04-agents > span:nth-child(1) { left: 2px; top: 2px; }
+  .g04-agents > span:nth-child(2) { left: 8px; top: 3px; }
+  .g04-agents > span:nth-child(3) { left: 5px; top: 8px; }
+
+  /* Why notes ------------------------------------------------------------ */
+  .why {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .why-card {
+    padding: 9px 10px;
+    border: 1px solid var(--chrome-rule-soft);
+    border-radius: 2px;
+    background: var(--chrome-paper-soft);
+  }
+  .why-k {
+    display: block;
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .why p {
+    margin: 5px 0 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--chrome-ink-soft);
+  }
+  .baseline-note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--chrome-rule-soft);
+    border-radius: 2px;
+    background: var(--chrome-paper-soft);
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--chrome-ink-soft);
+  }
+  .baseline-note b {
+    font: 500 7.5px/1.5 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    margin-right: 8px;
+  }
+
+  /* Comparison ----------------------------------------------------------- */
+  .compare-panel {
+    margin-top: 12px;
+    padding: 12px 14px 11px;
+    border: 1px solid #1b2732;
+    border-radius: 2px;
+    background: #0a0f14;
+    color: var(--text);
+    color-scheme: dark;
+    overflow: hidden;
+  }
+  .compare-table {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .compare-table th, .compare-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid #151e27;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .compare-table thead th {
+    font: 500 7px/1.3 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #5b6d7e;
+  }
+  .compare-table th:first-child, .compare-table td:first-child {
+    width: 70px;
+    text-align: left;
+  }
+  .compare-table tbody th {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #8c9bac;
+    text-align: left;
+  }
+  .compare-table tbody td { height: 30px; }
+  .compare-table tbody tr:last-child th,
+  .compare-table tbody tr:last-child td { border-bottom: 0; }
+  .compare-cell .metric-glyph { margin: 0 auto; }
+  .compare-cell .mono-glyph { margin: 0 auto; }
+  .compare-cell[data-family="monoline"] { color: #9cc7ea; }
+  .compare-cell[data-family="filled"] { color: #c4d1df; }
+  .compare-cell[data-family="glyph"] { color: #b8c9d8; }
+  .compare-cell[data-family="tick"] { color: #73b7ff; }
+  .compare-empty {
+    color: #3f4d5b;
+    font: 10px/1 var(--mono);
+  }
+  .compare-legend {
+    max-width: 720px;
+    margin: 9px auto 0;
+    padding-top: 8px;
+    border-top: 1px solid #151e27;
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .03em;
+    color: #5b6d7e;
+    text-align: center;
+  }
+
+  /* Recommendation ------------------------------------------------------- */
+  .reco {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 24px;
+    align-items: center;
+    padding: 22px;
+    border: 1px solid #1b2732;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #0c1117, #090d12);
+    color: var(--text);
+    color-scheme: dark;
+  }
+  .reco-index {
+    font: 500 7.5px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .reco h2 {
+    margin: 6px 0 0;
+    font-size: 25px;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .reco p {
+    max-width: 62ch;
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #b7c6d4;
+  }
+  .reco-points {
+    display: grid;
+    gap: 7px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .reco-points li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 9px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #b7c6d4;
+  }
+  .reco-points b {
+    font: 500 7.5px/1.6 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #7e95a8;
+  }
+  .reco-preview {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #1e2a36;
+    border-radius: 2px;
+    background: #080d12;
+  }
+  .reco-preview-label {
+    padding-bottom: 8px;
+    font: 500 7.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #7e95a8;
+  }
+  .reco-preview .band-frame {
+    margin-top: 0;
+    border-color: #24313e;
+  }
+
+  /* Footer --------------------------------------------------------------- */
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 36px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .03em;
+    color: var(--chrome-faint);
+  }
+  .page-foot a { color: var(--chrome-muted); }
+  .page-foot a:hover { color: var(--chrome-accent); }
+
+  .noscript {
+    margin-top: 14px;
+    padding: 9px 11px;
+    border: 1px solid #c9bfae;
+    background: #f0ece3;
+    color: var(--chrome-ink-soft);
+    font: 9px/1.5 var(--mono);
+  }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (max-width: 980px) {
+    .masthead {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .spec { max-width: none; }
+  }
+  @media (max-width: 820px) {
+    .page { padding: 24px 22px 44px; }
+    .family-head { grid-template-columns: 46px minmax(0, 1fr); }
+    .family-badge {
+      grid-column: 2;
+      justify-self: start;
+      text-align: left;
+    }
+  }
+  @media (max-width: 760px) {
+    .why { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .session-band {
+      height: 76px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+    }
+    .band-id { width: 100%; }
+    .band-title { flex: 1; }
+    .metric-block {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      margin-left: 0;
+    }
+    .metric, .session-band.has-icons .metric { min-width: 0; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 18px 14px 36px; }
+    h1 { font-size: 36px; }
+    .lede { font-size: 12.5px; }
+    .family-head { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .family-badge { grid-column: 1; }
+    .family h2, .baseline h2, .compare h2 { font-size: 20px; }
+    .rail-readout {
+      width: 100%;
+      min-width: 0;
+      margin-left: 0;
+      text-align: left;
+      white-space: normal;
+    }
+    .compare-table th:first-child, .compare-table td:first-child { width: 62px; }
+    .reco { grid-template-columns: minmax(0, 1fr); padding: 17px 16px; gap: 16px; }
+    .reco h2 { font-size: 22px; }
+  }
+  @media (max-width: 900px) {
+    .reco { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <!-- 01 Monoline technical: 12px box, 1px stroke, open shapes. -->
+    <symbol id="mi-01-cost" viewBox="0 0 12 12">
+      <rect x="1.8" y="3.4" width="8.4" height="5.2" rx=".9" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="6" cy="6" r="1.2" fill="none" stroke="currentColor" stroke-width="1"/>
+    </symbol>
+    <symbol id="mi-01-tokens" viewBox="0 0 12 12">
+      <rect x="2.2" y="2.4" width="7.6" height="1.5" rx=".75" fill="none" stroke="currentColor" stroke-width="1"/>
+      <rect x="2.2" y="5.25" width="7.6" height="1.5" rx=".75" fill="none" stroke="currentColor" stroke-width="1"/>
+      <rect x="2.2" y="8.1" width="7.6" height="1.5" rx=".75" fill="none" stroke="currentColor" stroke-width="1"/>
+    </symbol>
+    <symbol id="mi-01-turns" viewBox="0 0 12 12">
+      <path d="M3.2 4.1A4 4 0 1 1 2.4 7.2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+      <path d="M3.2 1.9v2.3h2.3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="mi-01-msgs" viewBox="0 0 12 12">
+      <rect x="2" y="2.6" width="8" height="5.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M4.2 8v2l2.1-2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="mi-01-agents" viewBox="0 0 12 12">
+      <circle cx="2.8" cy="6" r="1.5" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="9.2" cy="3" r="1.5" fill="none" stroke="currentColor" stroke-width="1"/>
+      <circle cx="9.2" cy="9" r="1.5" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M4.2 5.4 7.8 3.5M4.2 6.6l3.6 1.9" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 02 Filled geometric: solid small shapes plus one accent detail. -->
+    <symbol id="mi-02-cost" viewBox="0 0 12 12">
+      <rect x="1.8" y="3.2" width="8.4" height="5.6" rx="1" fill="currentColor"/>
+      <circle cx="6" cy="6" r="1.35" fill="#73b7ff"/>
+    </symbol>
+    <symbol id="mi-02-tokens" viewBox="0 0 12 12">
+      <rect x="2" y="2.3" width="8" height="1.8" rx=".9" fill="#73b7ff"/>
+      <rect x="2" y="5.1" width="8" height="1.8" rx=".9" fill="currentColor"/>
+      <rect x="2" y="7.9" width="8" height="1.8" rx=".9" fill="currentColor"/>
+    </symbol>
+    <symbol id="mi-02-turns" viewBox="0 0 12 12">
+      <path d="M1.8 6h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M6.2 2.7 9.6 6 6.2 9.3z" fill="currentColor"/>
+      <path d="M1.8 6h2.2" fill="none" stroke="#73b7ff" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="mi-02-msgs" viewBox="0 0 12 12">
+      <path d="M2 3.2h8v5H6.4L4 10.4V8.2H2z" fill="currentColor"/>
+      <circle cx="8.4" cy="5.7" r="1" fill="#73b7ff"/>
+    </symbol>
+    <symbol id="mi-02-agents" viewBox="0 0 12 12">
+      <circle cx="3" cy="6" r="2" fill="currentColor"/>
+      <circle cx="9" cy="3" r="1.7" fill="currentColor"/>
+      <circle cx="9" cy="9" r="1.7" fill="currentColor"/>
+      <path d="M4.6 5.3 7.3 3.8M4.6 6.7l2.7 1.5" fill="none" stroke="#73b7ff" stroke-width="1" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+
+  <header class="masthead" id="top">
+    <div class="mast-copy">
+      <div class="brandline">
+        <span class="brand-mark">SKEIN</span>
+        <span class="brand-slash">/</span>
+        <span>HEADER LAB</span>
+        <span class="brand-rule" aria-hidden="true"></span>
+        <span class="brand-meta">METRIC GLYPHS · 12PX</span>
+      </div>
+      <div class="kicker">HEADER STUDY · 2026-12-06</div>
+      <h1>Five metrics, four ways.</h1>
+      <p class="lede">Cost, tokens, turns, messages and agents are the five numbers you scan in a session header. Four icon families test whether a 12px mark earns its slot — without making the band taller or pushing the values around.</p>
+      <div class="head-links">
+        <a class="head-link head-link--primary" href="#family-01">See the families <span aria-hidden="true">↓</span></a>
+        <a class="head-link" href="#compare">Compare</a>
+        <a class="head-link" href="#reco">Recommendation</a>
+      </div>
+    </div>
+    <aside class="spec" aria-label="Study spec">
+      <div class="spec-title"><span>STUDY SPEC</span><span>2026-12-06</span></div>
+      <div class="spec-row"><span>metrics</span><b>cost · tokens · turns · msgs · agents</b></div>
+      <div class="spec-row"><span>families</span><b>4 + current</b></div>
+      <div class="spec-row"><span>icon slot</span><b>12 × 12</b></div>
+      <div class="spec-row"><span>header</span><b>48px · 76px at 480</b></div>
+      <div class="spec-row"><span>states</span><b>working · active · idle</b></div>
+      <p class="spec-note">Inline SVG and type only · local · no requests.</p>
+    </aside>
+  </header>
+
+  <nav class="jump" aria-label="Study sections">
+    <span class="jump-label">SECTIONS</span>
+    <a href="#current">00 current</a>
+    <a href="#family-01">01 monoline</a>
+    <a href="#family-02">02 filled</a>
+    <a href="#family-03">03 glyph</a>
+    <a href="#family-04">04 tick</a>
+    <a href="#compare">compare</a>
+    <a href="#reco">recommendation</a>
+  </nav>
+
+  <div class="state-rail" role="group" aria-label="Session state for all headers">
+    <span class="rail-label">SESSION STATE</span>
+    <div class="state-tabs" role="group" aria-label="State">
+      <button type="button" data-state="working" aria-pressed="true">working</button>
+      <button type="button" data-state="active" aria-pressed="false">active</button>
+      <button type="button" data-state="idle" aria-pressed="false">idle</button>
+    </div>
+    <span class="rail-hint">updates every band · local only</span>
+    <span class="rail-readout" data-state-readout aria-live="polite">all headers · working</span>
+  </div>
+
+  <noscript><div class="noscript">This study needs JavaScript to render the four glyph families and the state control.</div></noscript>
+
+  <section class="baseline" id="current" aria-labelledby="current-title">
+    <div class="family-head">
+      <div class="family-num">00</div>
+      <div class="family-copy">
+        <div class="eyebrow">CURRENT</div>
+        <h2 id="current-title">Text-only baseline</h2>
+        <p class="family-desc">The shipped header: the same five stats with no icon slot. It is the height and width reference for every family.</p>
+      </div>
+      <span class="family-badge">No icons</span>
+    </div>
+    <div class="band-frame" data-band-slot="current"></div>
+    <div class="baseline-note"><b>Reference</b>Height 48px at ≥701, 76px at 480; metric block 256px at ≥701. Not a recommendation.</div>
+  </section>
+
+  <div id="families"></div>
+
+  <section class="compare" id="compare" aria-labelledby="compare-title">
+    <div class="family-head">
+      <div class="family-num">05</div>
+      <div class="family-copy">
+        <div class="eyebrow">SIDE BY SIDE</div>
+        <h2 id="compare-title">Same five numbers, four weights.</h2>
+        <p class="family-desc">The icon slot is identical in every column. Only the drawing inside it changes.</p>
+      </div>
+      <span class="family-badge">12px slot</span>
+    </div>
+    <div class="compare-panel">
+      <table class="compare-table" aria-label="The five metrics in each icon family">
+        <thead>
+          <tr>
+            <th scope="col">metric</th>
+            <th scope="col">current</th>
+            <th scope="col">01</th>
+            <th scope="col">02</th>
+            <th scope="col">03</th>
+            <th scope="col">04</th>
+          </tr>
+        </thead>
+        <tbody data-compare-body></tbody>
+      </table>
+      <p class="compare-legend">01 monoline · 02 filled geometric · 03 mono glyph · 04 tick / dot · current is text-only.</p>
+    </div>
+  </section>
+
+  <section class="reco" id="reco" aria-labelledby="reco-title">
+    <div class="reco-copy">
+      <div class="reco-index">RECOMMENDATION</div>
+      <h2 id="reco-title">01 · Monoline technical.</h2>
+      <p>The only family that is both semantic and quiet at 12px. The 1px stroke sits at the same weight as the header rules; the glyphs are distinct without relying on colour or a filled block.</p>
+      <ul class="reco-points">
+        <li><b>READS</b><span>Coin, stack, turn, bubble and node are legible at 1×. Nothing reads as a status light.</span></li>
+        <li><b>COSTS</b><span>12px slot + 4px gap. Metric block grows 256→336px across five at ≥701; header height stays 48px there, 76px at 480.</span></li>
+        <li><b>AT 480</b><span>Stats move to their own 80px columns; glyph, label and value fit without clipping.</span></li>
+        <li><b>NOT 02–04</b><span>02 is heavier, 03 depends on glyph fallback, 04 is too abstract for five metrics.</span></li>
+      </ul>
+    </div>
+    <div class="reco-preview">
+      <div class="reco-preview-label">RECOMMENDED · IN CONTEXT</div>
+      <div class="band-frame" data-reco-band></div>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <span>brand/metric-icons.html · header metric study</span>
+    <span>inline SVG + type · local · no requests</span>
+    <span><a href="index.html">index</a> · <a href="#top">top</a></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const METRICS = [
+    { key: "cost", label: "cost", value: "$0.24" },
+    { key: "tokens", label: "tokens", value: "181k" },
+    { key: "turns", label: "turns", value: "5" },
+    { key: "msgs", label: "msgs", value: "14" },
+    { key: "agents", label: "agents", value: "1" },
+  ];
+
+  const glyph = (id) => `<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><use href="#mi-${id}"/></svg>`;
+
+  const GLYPHS = {
+    monoline: {
+      cost: glyph("01-cost"),
+      tokens: glyph("01-tokens"),
+      turns: glyph("01-turns"),
+      msgs: glyph("01-msgs"),
+      agents: glyph("01-agents"),
+    },
+    filled: {
+      cost: glyph("02-cost"),
+      tokens: glyph("02-tokens"),
+      turns: glyph("02-turns"),
+      msgs: glyph("02-msgs"),
+      agents: glyph("02-agents"),
+    },
+    glyph: {
+      cost: `<span class="mono-glyph">$</span>`,
+      tokens: `<span class="mono-glyph">≡</span>`,
+      turns: `<span class="mono-glyph">↻</span>`,
+      msgs: `<span class="mono-glyph">✉</span>`,
+      agents: `<span class="mono-glyph">◉</span>`,
+    },
+    tick: {
+      cost: `<span class="tick-glyph g04-cost"><span></span></span>`,
+      tokens: `<span class="tick-glyph g04-tokens"><span></span><span></span></span>`,
+      turns: `<span class="tick-glyph g04-turns"><span></span></span>`,
+      msgs: `<span class="tick-glyph g04-msgs"><span></span></span>`,
+      agents: `<span class="tick-glyph g04-agents"><span></span><span></span><span></span></span>`,
+    },
+  };
+
+  const FAMILIES = [
+    {
+      id: "01",
+      key: "monoline",
+      name: "Monoline technical",
+      badge: "1px stroke",
+      desc: "Open 1px outlines with the same optical weight as the header rules. Semantic first; the family should disappear into the chrome.",
+      signal: "Precise, quiet instrument chrome. Every mark is a drawing, not a status light.",
+      cost: "1px stroke; 12px slot + 4px gap; metric block 256→336px across five at ≥701; 0px added height.",
+      small: "Stats get their own row at 80px columns; the open glyphs stay legible and values keep their right edge.",
+    },
+    {
+      id: "02",
+      key: "filled",
+      name: "Filled geometric",
+      badge: "Solid + accent",
+      desc: "Solid small shapes with one accent detail. The strongest weight of the four, still held inside the same 12px slot.",
+      signal: "More product-like and immediate; solid marks read first at 12px. The accent detail stops the set feeling flat.",
+      cost: "Highest ink; same 12px slot + 4px gap; metric block 256→336px across five at ≥701; 0px added height.",
+      small: "Survives, but it is the busiest family at 1×; keep the accent detail to one small shape per mark.",
+    },
+    {
+      id: "03",
+      key: "glyph",
+      name: "Mono glyph",
+      badge: "Type only",
+      desc: "Typographic marks set in the mono face, with no SVG. A terminal-native family that reuses the type system already in the header.",
+      signal: "CLI/terminal, compact and typographic. It reads like punctuation from the same mono world as the values.",
+      cost: "One 10.5px glyph; same 12px slot + 4px gap; metric block 256→336px across five at ≥701; 0px added height.",
+      small: "Survives if the mono fallback covers the marks; verify ≡, ↻ and ◉ on each platform.",
+    },
+    {
+      id: "04",
+      key: "tick",
+      name: "Tick / dot",
+      badge: "2px marks",
+      desc: "A 2px accent mark system: dots, ticks and a corner. The lowest ink, almost punctuation beside the label.",
+      signal: "Quiet and almost label-adjacent; the values win. This is the least demonstrative family.",
+      cost: "Lowest ink; 2px marks in the same 12px slot + 4px gap; metric block 256→336px across five at ≥701; 0px added height.",
+      small: "Best survival: the marks never crowd. Meaning relies on the label because the shapes are intentionally abstract.",
+    },
+  ];
+
+  const byKey = Object.fromEntries(FAMILIES.map((family) => [family.key, family]));
+
+  const metricHTML = (metric, familyKey) => {
+    const mark = familyKey
+      ? `<span class="metric-glyph" aria-hidden="true">${GLYPHS[familyKey][metric.key]}</span>`
+      : "";
+    return `<div class="metric" data-metric="${metric.key}">
+      <span class="metric-key">${mark}<span class="metric-label">${metric.label}</span></span>
+      <span class="metric-value">${metric.value}</span>
+    </div>`;
+  };
+
+  const bandHTML = (familyKey = "current") => {
+    const family = byKey[familyKey];
+    const hasIcons = Boolean(family);
+    return `<div class="session-band${hasIcons ? " has-icons" : " is-baseline"}" data-band data-family="${family ? family.key : "current"}" role="group" aria-label="${family ? family.name + " metrics in the session header" : "Current text-only session header"}">
+      <div class="band-id">
+        <span class="status-pill is-working" data-status-pill>working</span>
+        <span class="band-title">Refactor the brand manifest</span>
+      </div>
+      <div class="metric-block" role="group" aria-label="Session metrics">
+        ${METRICS.map((metric) => metricHTML(metric, hasIcons ? family.key : null)).join("")}
+      </div>
+    </div>`;
+  };
+
+  const familyHTML = (family) => `<section class="family" id="family-${family.id}" aria-labelledby="family-${family.id}-title">
+    <div class="family-head">
+      <div class="family-num">${family.id}</div>
+      <div class="family-copy">
+        <div class="eyebrow">ICON FAMILY</div>
+        <h2 id="family-${family.id}-title">${family.name}</h2>
+        <p class="family-desc">${family.desc}</p>
+      </div>
+      <span class="family-badge">${family.badge}</span>
+    </div>
+    <div class="band-frame">${bandHTML(family.key)}</div>
+    <div class="why">
+      <div class="why-card"><span class="why-k">Signals</span><p>${family.signal}</p></div>
+      <div class="why-card"><span class="why-k">Cost</span><p>${family.cost}</p></div>
+      <div class="why-card"><span class="why-k">480 survival</span><p>${family.small}</p></div>
+    </div>
+  </section>`;
+
+  document.querySelector('[data-band-slot="current"]').innerHTML = bandHTML("current");
+  document.getElementById("families").innerHTML = FAMILIES.map(familyHTML).join("");
+  document.querySelector('[data-reco-band]').innerHTML = bandHTML("monoline");
+
+  const cellHTML = (familyKey, metric) => {
+    if (!familyKey) {
+      return `<td class="compare-cell" data-family="current"><span class="compare-empty">—</span></td>`;
+    }
+    return `<td class="compare-cell" data-family="${familyKey}"><span class="metric-glyph" aria-hidden="true">${GLYPHS[familyKey][metric.key]}</span></td>`;
+  };
+
+  document.querySelector("[data-compare-body]").innerHTML = METRICS.map((metric) => `<tr>
+    <th scope="row">${metric.label}</th>
+    ${cellHTML(null, metric)}
+    ${FAMILIES.map((family) => cellHTML(family.key, metric)).join("")}
+  </tr>`).join("");
+
+  const tabs = Array.from(document.querySelectorAll(".state-tabs button"));
+  const setState = (state) => {
+    tabs.forEach((tab) => {
+      tab.setAttribute("aria-pressed", String(tab.dataset.state === state));
+    });
+    document.querySelectorAll("[data-status-pill]").forEach((pill) => {
+      pill.textContent = state;
+      pill.className = "status-pill is-" + state;
+    });
+    document.querySelectorAll("[data-band]").forEach((band) => {
+      band.dataset.state = state;
+    });
+    document.querySelectorAll("[data-state-readout]").forEach((readout) => {
+      readout.textContent = "all headers · " + state;
+    });
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => setState(tab.dataset.state));
+  });
+
+  setState("working");
+})();
+</script>
+</body>
+</html>

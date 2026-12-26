@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A minimap study: solid assistant half-turns beside five quieter ways to show assistant message text without hiding the activity bands.">
+<title>Skein — assistant message skeletons</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     Study chrome — light paper. Product colours are scoped to .map-stage and
+     .legend, and never leak into the page shell.
+     ========================================================================== */
+  :root {
+    color-scheme: light;
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, input { font: inherit; }
+  code { font-family: var(--mono); }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c7beae; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #b3a996; border: 3px solid transparent; background-clip: padding-box; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 28px 42px;
+  }
+
+  /* Study head -------------------------------------------------------------- */
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .top-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    flex-wrap: wrap;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .kicker::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+    box-shadow: 0 0 0 3px rgba(42, 98, 143, .1);
+  }
+  .proto-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-faint);
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  h1 {
+    margin: 11px 0 0;
+    max-width: 1000px;
+    font: 615 clamp(28px, 3vw, 38px)/1.05 var(--sans);
+    letter-spacing: -.032em;
+    color: var(--chrome-ink);
+  }
+  .lede {
+    max-width: 900px;
+    margin: 10px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 560; }
+  .facts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .055em;
+    color: var(--chrome-faint);
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 18px;
+    padding: 1px 6px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: var(--chrome-paper-raised);
+    white-space: nowrap;
+  }
+  .facts .fact-key { color: var(--chrome-faint); letter-spacing: .1em; text-transform: uppercase; }
+  .facts b { color: var(--chrome-ink-soft); font-weight: 400; }
+
+  .spec {
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: var(--chrome-paper-raised);
+    padding: 9px 11px 10px;
+    min-width: 0;
+  }
+  .spec-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 9px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head .spec-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--chrome-muted);
+    letter-spacing: .06em;
+    text-transform: none;
+  }
+  .spec-head .spec-state::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--chrome-rule-strong);
+  }
+  .spec-head .spec-state.is-pass { color: var(--chrome-done); }
+  .spec-head .spec-state.is-pass::before { background: var(--chrome-done); }
+  .spec dl { margin: 0; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    min-height: 20px;
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    margin: 0;
+    color: var(--chrome-faint);
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .075em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font: 9px/1.4 var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .spec-note {
+    margin: 8px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+    font: 8.5px/1.5 var(--mono);
+  }
+
+  /* Legend ------------------------------------------------------------------ */
+  .legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .035em;
+    color: var(--chrome-muted);
+  }
+  .legend-title {
+    flex: none;
+    padding-right: 3px;
+    color: var(--chrome-faint);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .key-sep {
+    width: 1px;
+    height: 12px;
+    background: var(--chrome-rule);
+    margin: 0 1px;
+  }
+  .key-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* Product tokens — scoped to the dark rail and the legend swatches. */
+  .map-stage, .legend {
+    --mm-user: #73b7ff;
+    --mm-user-fill: rgba(115, 183, 255, .28);
+    --mm-ai: #e5a84b;
+    --mm-ai-fill: rgba(229, 168, 75, .26);
+    --mm-ai-quiet: rgba(229, 168, 75, .085);
+    --mm-ai-ghost: rgba(229, 168, 75, .034);
+    --mm-sk: rgba(236, 226, 209, .36);
+    --mm-sk-bar: rgba(236, 226, 209, .27);
+    --mm-sk-tick: rgba(214, 229, 244, .27);
+    --mm-sk-edge: rgba(229, 168, 75, .24);
+    --mm-panel: rgba(229, 168, 75, .05);
+    --mm-shell: rgba(229, 168, 75, .86);
+    --mm-file: rgba(111, 168, 255, .86);
+    --mm-search: rgba(79, 195, 200, .86);
+    --mm-agent: rgba(179, 156, 255, .86);
+    --mm-web: rgba(111, 206, 147, .86);
+    --mm-other: rgba(139, 155, 176, .86);
+    --mm-thinking: rgba(198, 138, 164, .86);
+    --mm-att-image: rgba(157, 211, 255, .86);
+    --mm-att-doc: rgba(111, 170, 230, .84);
+    --mm-att-edge: #d6ecff;
+    --mm-run: #73b7ff;
+    --mm-done: #74c08a;
+    --mm-fail: #e06c75;
+    --mm-queue: #627182;
+    --mm-async: #d9a441;
+  }
+
+  .sw {
+    display: inline-block;
+    position: relative;
+    flex: none;
+    width: 18px;
+    height: 9px;
+    border-radius: 1px;
+    background: #0a0f14;
+    box-shadow: inset 0 0 0 1px rgba(27, 26, 23, .13);
+  }
+  .sw-user {
+    background: var(--mm-user-fill);
+    box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .22);
+  }
+  .sw-ai {
+    background: var(--mm-ai-fill);
+    box-shadow: inset 0 0 0 1px rgba(229, 168, 75, .2);
+  }
+  .sw-sk {
+    background:
+      linear-gradient(180deg, transparent 2px, var(--mm-sk) 2px 3px, transparent 3px 5px,
+        var(--mm-sk) 5px 6px, transparent 6px 8px, var(--mm-sk) 8px 9px);
+    box-shadow: inset 0 0 0 1px #202933;
+  }
+  .sw-band::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: 1px;
+    background: var(--c, var(--mm-other));
+    box-shadow: inset 2px 0 0 var(--e, var(--mm-done));
+  }
+  .sw-shell { --c: var(--mm-shell); }
+  .sw-file { --c: var(--mm-file); }
+  .sw-search { --c: var(--mm-search); }
+  .sw-web { --c: var(--mm-web); }
+  .sw-agent { --c: var(--mm-agent); --e: var(--mm-async); }
+  .sw-image { --c: var(--mm-att-image); --e: var(--mm-att-edge); }
+  .sw-doc { --c: var(--mm-att-doc); --e: var(--mm-att-edge); }
+  .sw-thinking { --c: var(--mm-thinking); --e: transparent; }
+  .sw-edge {
+    width: 3px;
+    height: 11px;
+    border-radius: 1px;
+    background: var(--edge, var(--mm-done));
+    box-shadow: none;
+  }
+  .sw-edge.is-run { --edge: var(--mm-run); }
+  .sw-edge.is-fail { --edge: var(--mm-fail); }
+  .sw-edge.is-async { --edge: var(--mm-async); }
+  .sw-edge.is-queue { --edge: var(--mm-queue); }
+
+  /* Specimen grid ----------------------------------------------------------- */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px 28px;
+    flex-wrap: wrap;
+    margin: 20px 0 9px;
+  }
+  .section-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 9px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+  }
+  .section-title::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--chrome-accent);
+    flex: none;
+  }
+  .section-sub {
+    margin: 0;
+    color: var(--chrome-faint);
+    font: 8.5px/1.5 var(--mono);
+    text-align: right;
+  }
+
+  .specimens {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .specimen {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 10px 12px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 10px 24px rgba(61, 51, 33, .045);
+  }
+  .specimen[data-treatment="baseline"] {
+    border-color: var(--chrome-rule-strong);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 15px;
+  }
+  .card-index {
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    color: var(--chrome-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .specimen[data-treatment="baseline"] .card-index { color: var(--chrome-amber); }
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 15px;
+    padding: 0 5px;
+    border: 1px solid var(--chrome-rule-soft);
+    background: var(--chrome-paper);
+    color: var(--chrome-faint);
+    font: 7px/1 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .specimen[data-treatment="baseline"] .card-tag {
+    border-color: #d9c9ae;
+    color: var(--chrome-amber);
+  }
+  .card-title {
+    margin: 7px 0 0;
+    font-size: 13.5px;
+    line-height: 1.22;
+    font-weight: 590;
+    letter-spacing: -.01em;
+    color: var(--chrome-ink);
+    min-height: 2.44em;
+  }
+  .card-sub {
+    margin: 2px 0 8px;
+    color: var(--chrome-faint);
+    font: 8px/1.35 var(--mono);
+    letter-spacing: .02em;
+    min-height: 2.7em;
+  }
+
+  /* Dark specimen stage ----------------------------------------------------- */
+  .map-stage {
+    width: 68px;
+    margin: 0 auto;
+    padding: 8px 0 10px;
+    border: 0;
+    border-radius: 3px;
+    background: #080b0f;
+    box-shadow:
+      0 0 0 1px #1d2732,
+      inset 0 1px 0 rgba(234, 244, 255, .03);
+    color-scheme: dark;
+  }
+  .map-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 14px;
+    padding: 0 8px 0 4px;
+    font: 7px/1 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #4e5d6d;
+    white-space: nowrap;
+  }
+  .map-head .is-ai { color: #8a7650; }
+  .map-head .is-user { color: #547494; }
+  .rail {
+    position: relative;
+    width: 68px;
+    height: 353px;
+    padding: 8px 8px 7px 4px;
+    background: #080b0f;
+  }
+  .track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .surface {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    bottom: 5px;
+    left: 4px;
+    overflow: hidden;
+  }
+  .map-page {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .map-page ::selection { background: #274763; color: #e8eef6; }
+
+  .mm-block {
+    position: absolute;
+    z-index: 1;
+    border-radius: 3px;
+  }
+  .mm-block.is-user {
+    right: 0;
+    width: 76%;
+    background: var(--mm-user-fill);
+  }
+  .mm-block.is-assistant {
+    left: 0;
+    width: 92%;
+    background: var(--mm-ai-fill);
+  }
+  .mm-block.is-assistant.is-quiet { background: var(--mm-ai-quiet); }
+  .mm-block.is-assistant.is-ghost { background: var(--mm-ai-ghost); }
+
+  .mm-skel {
+    position: absolute;
+    left: 0;
+    z-index: 2;
+    width: 92%;
+    border-radius: 3px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .sk-run {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    min-height: 2px;
+  }
+  .mm-skel.is-split .sk-run {
+    left: 3px;
+    right: auto;
+    width: 54%;
+  }
+  .sk-line,
+  .sk-bar,
+  .sk-tick {
+    position: absolute;
+    left: 0;
+    border-radius: 1px;
+  }
+  .sk-line {
+    height: 1px;
+    background: var(--mm-sk);
+  }
+  .sk-bar {
+    height: 1px;
+    background: var(--mm-sk-bar);
+    border-radius: 1px;
+  }
+  .sk-tick {
+    height: 1px;
+    background: var(--mm-sk-tick);
+  }
+  .sk-run.is-panel {
+    border-radius: 2px;
+    background: var(--mm-panel);
+    box-shadow: inset 0 0 0 1px var(--mm-sk-edge);
+  }
+
+  .mm-band {
+    --fill: var(--mm-other);
+    --edge: var(--mm-done);
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    z-index: 3;
+    min-height: 2px;
+    border-radius: 2px;
+    background-color: var(--fill);
+    box-shadow: inset 2px 0 0 var(--edge);
+  }
+  .mm-band.is-shell { --fill: var(--mm-shell); }
+  .mm-band.is-file { --fill: var(--mm-file); }
+  .mm-band.is-search { --fill: var(--mm-search); }
+  .mm-band.is-agent { --fill: var(--mm-agent); }
+  .mm-band.is-web { --fill: var(--mm-web); }
+  .mm-band.is-other { --fill: var(--mm-other); }
+  .mm-band.is-thinking { --fill: var(--mm-thinking); --edge: transparent; }
+  .mm-band.is-image { --fill: var(--mm-att-image); --edge: var(--mm-att-edge); }
+  .mm-band.is-document { --fill: var(--mm-att-doc); --edge: var(--mm-att-edge); }
+  .mm-band.status-running { --edge: var(--mm-run); }
+  .mm-band.status-completed { --edge: var(--mm-done); }
+  .mm-band.status-failed { --edge: var(--mm-fail); }
+  .mm-band.status-queued { --edge: var(--mm-queue); }
+  .mm-band.status-async { --edge: var(--mm-async); }
+
+  /* Split lane: bands get their own inside-the-block column. */
+  .specimen[data-treatment="split"] .mm-band {
+    left: 59%;
+    right: 11%;
+  }
+
+  /* Card caption ------------------------------------------------------------ */
+  .specimen figcaption { padding-top: 9px; }
+  .card-line {
+    margin: 0;
+    min-height: 4.8em;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .card-key {
+    margin: 8px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+  }
+  .card-key div {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 0;
+  }
+  .card-key dt {
+    margin: 0;
+    color: var(--chrome-faint);
+    font: 7px/1.45 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .card-key dd {
+    margin: 0;
+    color: var(--chrome-ink-soft);
+    font-size: 9.5px;
+    line-height: 1.45;
+  }
+
+  /* Notes ------------------------------------------------------------------- */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .note {
+    min-width: 0;
+    padding: 13px 15px 14px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-raised);
+  }
+  .note-index {
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .note h2 {
+    margin: 7px 0 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    font-weight: 560;
+    color: var(--chrome-ink);
+  }
+  .note p {
+    margin: 6px 0 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.6;
+  }
+  .note b { color: var(--chrome-ink-soft); font-weight: 550; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 18px;
+    padding-top: 11px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .045em;
+  }
+  .page-foot b { color: var(--chrome-ink-soft); font-weight: 400; }
+  .page-foot .foot-check { color: var(--chrome-done); }
+
+  .noscript {
+    margin: 16px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-muted);
+    font-size: 11px;
+  }
+
+  /* Hidden measurement fixture --------------------------------------------- */
+  .fixture-host {
+    position: fixed;
+    left: -20000px;
+    top: 0;
+    width: 760px;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Responsive -------------------------------------------------------------- */
+  @media (max-width: 1240px) {
+    .specimens { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1040px) {
+    .top { grid-template-columns: minmax(0, 1fr) 292px; gap: 24px; }
+    h1 { font-size: 30px; }
+  }
+  @media (max-width: 900px) {
+    .page { padding: 22px 18px 36px; }
+    .top { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .spec dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 18px;
+    }
+    .spec-row:nth-last-child(2) { border-bottom: 0; }
+    .notes { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 740px) {
+    .specimens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .section-sub { text-align: left; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 17px 12px 30px; }
+    .specimens { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+    .lede { font-size: 11.5px; }
+    .section-head { margin-top: 16px; }
+    .specimen {
+      display: grid;
+      grid-template-columns: 68px minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      align-items: start;
+      column-gap: 12px;
+      padding: 10px 12px 12px;
+    }
+    .map-stage {
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      margin: 0;
+    }
+    .card-head { grid-column: 2; grid-row: 1; }
+    .card-title { grid-column: 2; grid-row: 2; min-height: 0; }
+    .card-sub { grid-column: 2; grid-row: 3; min-height: 0; }
+    .specimen figcaption { grid-column: 2; grid-row: 4; padding-top: 8px; }
+    .card-line { min-height: 0; }
+    .spec dl { grid-template-columns: 1fr; }
+    .spec-row:nth-last-child(2) { border-bottom: 1px solid var(--chrome-rule-soft); }
+    .card-key div { grid-template-columns: 52px minmax(0, 1fr); }
+  }
+  @media (max-width: 420px) {
+    .page { padding: 14px 9px 26px; }
+    .kicker { font-size: 8px; letter-spacing: .12em; }
+    h1 { font-size: 23px; }
+    .legend { gap: 5px 10px; }
+    .specimen { column-gap: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+  }
+
+  /* Fixture-only styles. The fixture is never visible; these rules exist so its
+     measured rectangles behave like a real transcript at 760px. */
+  .fixture {
+    width: 760px;
+    padding: 20px 22px 40px;
+    background: #0a0e13;
+    color: #c4d1df;
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.65;
+    text-align: left;
+  }
+  .fx-turn + .fx-turn { margin-top: 18px; }
+  .fx-msg {
+    padding: 10px 12px 11px;
+    border-radius: 4px;
+  }
+  .fx-msg + .fx-msg { margin-top: 6px; }
+  .fx-msg.is-user {
+    width: 78%;
+    margin-left: auto;
+    background: rgba(115, 183, 255, .075);
+  }
+  .fx-msg.is-assistant {
+    width: 96%;
+    margin-right: auto;
+    background: rgba(229, 168, 75, .055);
+  }
+  .fx-msg p {
+    margin: 0 0 8px;
+    color: #b1bfcd;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .fx-msg p:last-child { margin-bottom: 0; }
+  .fx-thinking {
+    height: 24px;
+    margin: 0 0 8px;
+    border-radius: 2px;
+    background: rgba(198, 138, 164, .18);
+    color: #c68aa4;
+    font: 8px/24px var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .fx-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 8px 0 10px;
+  }
+  .fx-tool {
+    height: 26px;
+    border-radius: 2px;
+    background: #0c1116;
+    color: #7f91a4;
+    font: 9px/26px var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fx-attachment {
+    margin: 8px 0 10px;
+    border-radius: 2px;
+    color: #0a1a26;
+    font: 9px/1.4 var(--mono);
+  }
+  .fx-attachment.is-image {
+    height: 128px;
+    background: rgba(157, 211, 255, .3);
+  }
+  .fx-attachment.is-document {
+    height: 72px;
+    background: rgba(111, 170, 230, .26);
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div>
+      <div class="top-line">
+        <span class="kicker">Skein / transcript minimap · message skeleton study</span>
+        <span class="proto-tag">prototype only</span>
+      </div>
+      <h1>Assistant text, without the text.</h1>
+      <p class="lede">
+        Today an assistant half-turn is one solid amber block in the rail: the bands show the work,
+        but a one-line reply and a six-paragraph answer look nearly the same. This study keeps every
+        activity band at its measured position and replaces <b>only the assistant prose</b> with a quiet
+        visual placeholder. Six specimens, one fixture, one real-size rail, one band palette.
+      </p>
+      <ul class="facts">
+        <li><span class="fact-key">variable</span> <b>text skeleton</b></li>
+        <li><span class="fact-key">fixture</span> <b>measured once</b></li>
+        <li><span class="fact-key">bands</span> <b>11 × 6</b></li>
+        <li><span class="fact-key">rail</span> <b>68 × 353</b></li>
+        <li><span class="fact-key">text</span> <b>placeholder only</b></li>
+        <li><span class="fact-key">network</span> <b>none</b></li>
+      </ul>
+    </div>
+
+    <aside class="spec" aria-label="Study invariants and live checks">
+      <div class="spec-head">
+        <span>same fixture · live</span>
+        <span class="spec-state" id="specState">checking</span>
+      </div>
+      <dl>
+        <div class="spec-row"><dt>Fixture</dt><dd id="specFixture">—</dd></div>
+        <div class="spec-row"><dt>Assistant runs</dt><dd id="specRuns">—</dd></div>
+        <div class="spec-row"><dt>Bands</dt><dd id="specBands">—</dd></div>
+        <div class="spec-row"><dt>Band order</dt><dd id="specBandOrder">—</dd></div>
+        <div class="spec-row"><dt>Band geometry</dt><dd id="specBandCheck">—</dd></div>
+        <div class="spec-row"><dt>Skeleton overlap</dt><dd id="specOverlap">—</dd></div>
+        <div class="spec-row"><dt>Rail / track</dt><dd id="specRail">—</dd></div>
+        <div class="spec-row"><dt>Paint surface</dt><dd id="specPaint">—</dd></div>
+        <div class="spec-row"><dt>Duplicate IDs</dt><dd id="specIds">—</dd></div>
+        <div class="spec-row"><dt>Native titles</dt><dd id="specTitles">—</dd></div>
+        <div class="spec-row"><dt>Page overflow</dt><dd id="specOverflow">—</dd></div>
+      </dl>
+      <p class="spec-note">Root rail 68px, track 56px, painted surface 46px — the app's default minimap, no optional turn-index lane. Band checks compare each rail against specimen 00 by rendered top, height, tone and status — not by CSS; the split lane changes band x only. Hover is not used anywhere on this page.</p>
+    </aside>
+  </header>
+
+  <section class="legend" aria-label="Minimap key">
+    <span class="legend-title">key</span>
+    <span class="key"><i class="sw sw-user" aria-hidden="true"></i>user prompt</span>
+    <span class="key"><i class="sw sw-ai" aria-hidden="true"></i>assistant half-turn</span>
+    <span class="key"><i class="sw sw-sk" aria-hidden="true"></i>text skeleton</span>
+    <span class="key-sep" aria-hidden="true"></span>
+    <span class="key"><i class="sw sw-band sw-thinking" aria-hidden="true"></i>thinking</span>
+    <span class="key"><i class="sw sw-band sw-shell" aria-hidden="true"></i>shell</span>
+    <span class="key"><i class="sw sw-band sw-file" aria-hidden="true"></i>file</span>
+    <span class="key"><i class="sw sw-band sw-search" aria-hidden="true"></i>search</span>
+    <span class="key"><i class="sw sw-band sw-web" aria-hidden="true"></i>web</span>
+    <span class="key"><i class="sw sw-band sw-agent" aria-hidden="true"></i>agent</span>
+    <span class="key"><i class="sw sw-band sw-image" aria-hidden="true"></i>image</span>
+    <span class="key"><i class="sw sw-band sw-doc" aria-hidden="true"></i>document</span>
+    <span class="key-sep" aria-hidden="true"></span>
+    <span class="key key-status"><i class="sw sw-edge" aria-hidden="true"></i>done</span>
+    <span class="key key-status"><i class="sw sw-edge is-run" aria-hidden="true"></i>running</span>
+    <span class="key key-status"><i class="sw sw-edge is-fail" aria-hidden="true"></i>failed</span>
+    <span class="key key-status"><i class="sw sw-edge is-async" aria-hidden="true"></i>async</span>
+  </section>
+
+  <div class="section-head">
+    <h2 class="section-title">Six readings of the same transcript</h2>
+    <p class="section-sub">68px rail · 56px track · same 11 bands · user blocks never change</p>
+  </div>
+
+  <section class="specimens" id="specimensGrid" aria-label="Assistant message skeleton treatments">
+
+    <figure class="specimen" data-treatment="baseline">
+      <div class="card-head"><span class="card-index">00</span><span class="card-tag">baseline</span></div>
+      <h3 class="card-title">Today</h3>
+      <p class="card-sub">solid assistant fill</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Baseline minimap: six turns of solid user prompt blocks and solid assistant half-turn blocks with eleven activity bands and no text skeleton.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">The current rail. The whole assistant half-turn is one amber fill, so the text contributes no shape of its own.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>nothing about the prose. Bands still locate the work.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Calmest rail, but a short reply and a long answer read alike.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+    <figure class="specimen" data-treatment="lines">
+      <div class="card-head"><span class="card-index">01</span><span class="card-tag">structure</span></div>
+      <h3 class="card-title">Three-line skeleton</h3>
+      <p class="card-sub">3 ghost lines per run</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Three-line skeleton minimap: the same six turns, with three thin ghost lines of varied width in every assistant text run and all eleven bands in place.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">Each assistant paragraph gets three 1px lines at widths taken from its rendered line fills. Taller runs read as more text.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>Paragraph count plus a rough length signal.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Most repetitive; long answers start to look striped.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+    <figure class="specimen" data-treatment="bars">
+      <div class="card-head"><span class="card-index">02</span><span class="card-tag">structure</span></div>
+      <h3 class="card-title">Paragraph bars</h3>
+      <p class="card-sub">1–2 ghost bars per paragraph</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Paragraph bars minimap: one or two short ghost bars per assistant paragraph, with the same eleven activity bands in place.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">One short ghost bar for a shorter paragraph, two for a longer one. The gaps between bars do more of the grouping work.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>Paragraph breaks and coarse length, not line count.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Clearer and calmer, but two answers of different length can look close.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+    <figure class="specimen" data-treatment="ticks">
+      <div class="card-head"><span class="card-index">03</span><span class="card-tag">density</span></div>
+      <h3 class="card-title">Text ticks</h3>
+      <p class="card-sub">1px tick per rendered line</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Text ticks minimap: one quiet one-pixel tick per rendered assistant line, with the same eleven activity bands readable above the ticks.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">One quiet 1px tick per measured line, width following the line’s fill. At the real rail width this is already a dense scan.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>Actual line count and ragged right edge — the most literal length.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Busiest; a dense answer can compete with the tool rows.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+    <figure class="specimen" data-treatment="split">
+      <div class="card-head"><span class="card-index">04</span><span class="card-tag">layout</span></div>
+      <h3 class="card-title">Split lane</h3>
+      <p class="card-sub">text left · bands right</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Split-lane minimap: three-line text skeletons occupy the left lane of each assistant block and all eleven bands sit in a dedicated right-hand lane inside the block.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">Three-line text stays in the left lane; every band moves into a dedicated lane inside the assistant block. A mark cannot cross a band.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>Same text signal as 01, plus a separate band scan column.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Narrower prose and narrower bands; the strongest no-overlap guarantee.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+    <figure class="specimen" data-treatment="panels">
+      <div class="card-head"><span class="card-index">05</span><span class="card-tag">structure</span></div>
+      <h3 class="card-title">Ghost panels</h3>
+      <p class="card-sub">1–2 lines per outlined run</p>
+      <div class="map-stage">
+        <div class="map-head" aria-hidden="true"><span class="is-ai">skein</span><span class="is-user">you</span></div>
+        <div class="rail" role="img" aria-label="Ghost panel minimap: every assistant paragraph is a softly outlined panel with one or two skeleton lines, and the eleven bands sit in the gaps between panels.">
+          <div class="track" aria-hidden="true"><div class="surface" data-map-surface><div class="map-page" data-map-page></div></div></div>
+        </div>
+      </div>
+      <figcaption>
+        <p class="card-line">Each text run becomes a softly outlined panel with one or two lines. The bands sit in the gaps, so paragraph boundaries lead.</p>
+        <dl class="card-key">
+          <div><dt>Encodes</dt><dd>Paragraph boundaries first, length second.</dd></div>
+          <div><dt>Tradeoff</dt><dd>Strongest grouping, heaviest chrome; many short runs become a stack of boxes.</dd></div>
+        </dl>
+      </figcaption>
+    </figure>
+
+  </section>
+
+  <section class="notes" aria-label="How the study works">
+    <article class="note">
+      <span class="note-index">01 · the invariant</span>
+      <h2>One fixture, measured once.</h2>
+      <p>
+        A hidden 760px transcript provides six turns, twelve messages, fourteen assistant text runs
+        and eleven bands. Every rail is rendered from those <b>same measured rectangles</b>: block
+        tops and heights, band tops and heights, and the line boxes inside each paragraph. Only the
+        assistant text layer — and the quieter container fill behind it — changes between specimens.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">02 · length vs structure</span>
+      <h2>Marks can count lines or group paragraphs, not both.</h2>
+      <p>
+        Lines and ticks are <b>length encoders</b>: more marks mean more prose. Bars and panels are
+        <b>structure encoders</b>: their count and gaps show paragraph breaks, while height carries
+        only a coarse length. The split lane is neither — it is a layout choice that gives text and
+        bands separate columns.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">03 · the rail budget</span>
+      <h2>At 1px, quiet is the scarce resource.</h2>
+      <p>
+        At the app’s 353px rail, a rendered paragraph is about 5–10px tall and a tool row is
+        about 4px. A skeleton cannot carry labels, and a busy answer can match a band’s visual
+        weight. The treatments drop the assistant container to 0.085 fill so a 1px mark can read;
+        specimen 00 keeps today’s 0.26. The tick treatment uses one tick per rendered line at this
+        density; two per line merged into a thicker mark, so 03 trades texture for legibility. The
+        bands keep their full fills and 2px status edges, sit above the skeleton in paint order, and
+        are <b>never drawn through</b>.
+      </p>
+    </article>
+  </section>
+
+  <footer class="page-foot">
+    <span>Skein / assistant message skeletons · <b>prototype only</b> · no production change · no commit</span>
+    <span class="foot-check" id="footCheck">local only · no network · no controls</span>
+  </footer>
+
+  <noscript>
+    <div class="noscript">The six rails are rendered from a hidden, locally measured transcript. Enable JavaScript to see the specimens; no network is used.</div>
+  </noscript>
+</main>
+
+<!-- ==========================================================================
+     Hidden measurement fixture. Not a visual: it exists only to give the six
+     rails real block, band and line-box rectangles from one transcript.
+     ========================================================================== -->
+<div class="fixture-host" id="fixtureHost" aria-hidden="true">
+  <div class="fixture" id="fixtureSource">
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Anna counted 212 crates in October, but the log has a single total for each week. Nobody at the shop can tell from it which rows did well this year.</p>
+        <p>Split the weeks into rows, please. The day sheets are in the blue folder, together with the photos and the notes about the rain in the second week.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <p data-mm-text>That is a question of order rather than of missing numbers. The day sheets already hold every crate; the weekly page only adds them up too early. I would keep the day sheets exactly as they are and add one line per row, so the total and the rows can be read together.</p>
+      </div>
+    </article>
+
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Something went wrong with the pears. They were firm when they came in on the third, and ten days later most crates from the east side were soft all the way through to the core.</p>
+        <p>Look at the dates, the weather and the store book together. It may have been the warm week, the rain before the picking, or the door that stood open while the hinges were repaired.</p>
+        <p>The apples are fine, so leave them out. Four pear rows are enough work for today.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <div class="fx-thinking" data-mm-band="thinking">Thinking through the warm week</div>
+        <p data-mm-text>Two things happened in the same week: the nights stayed warm and the store door was open for the repairs. Once the door was closed again, the temperature fell and the later crates stayed firm for longer.</p>
+        <p data-mm-text>The four rows on the east side should be read as four cases, not as one bad week. The dates between the pickings are as important as the weights, because they are the only sign of ripeness that the log can show without a sample.</p>
+        <p data-mm-text>The risk is picking too early. A pear that is picked hard stores well, but it never gets the same taste after ten days in the cold. Fewer days on the tree or a cooler store keep the balance.</p>
+        <p data-mm-text>The apples stay in front of the pears on the shelf and keep their places from last year. A pear crate never goes behind the apples, because nobody would see it when the first fruit turns soft.</p>
+      </div>
+    </article>
+
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Row 9 is dry at the far end again. Read the plan for the drip lines, run the pressure check and tell me which valve has to change its start time.</p>
+        <p>The lower slope had the same trouble in May, so include its valves as well.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <p data-mm-text>The plan is short on purpose. It gives each valve one clear start time without turning the night into a long list of switches.</p>
+        <div class="fx-tools">
+          <div class="fx-tool" data-mm-band="search" data-mm-status="completed">rg -n "valve pressure" notes/drip-lines</div>
+          <div class="fx-tool" data-mm-band="file" data-mm-status="completed">drip-plan.csv · +18 −4</div>
+          <div class="fx-tool" data-mm-band="file" data-mm-status="failed">valve-check.log · row 9 below limit</div>
+          <div class="fx-tool" data-mm-band="shell" data-mm-status="running">node tools/check-pressure.mjs --all</div>
+        </div>
+        <p data-mm-text>The closing note is one line for the board. The valves keep their own start times, and the runs before and after midnight never reach into the picking hours.</p>
+      </div>
+    </article>
+
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Here is a picture of tree 14 from this morning. Please file it with the graft notes and add a sentence on how the cut looks compared with the tree beside it, which was done a week later.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <p data-mm-text>The photo sits between two short notes. The graft on tree 14 is taller than its neighbour, which is useful: it shows which of the two cuts healed first and makes the tree easy to find on the next walk.</p>
+        <div class="fx-attachment is-image" data-mm-band="image">photo · graft-row-4-tree-14-may.png</div>
+        <p data-mm-text>The note after the photo is deliberately short. The point is the date of the cut, not another page about the tape.</p>
+      </div>
+    </article>
+
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Time to plan the winter. The list has pruning, frost covers for the young trees, checks in the sheds and things to buy.</p>
+        <p>Last January we lost two weeks to snow and the covers came too late. Leave enough free days in the plan for a month like that one.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <div class="fx-thinking" data-mm-band="thinking">Thinking through the winter plan</div>
+        <p data-mm-text>The pruning comes first. It is quiet work for dry days with no fixed end, and it should stay in the plan even when the week around it is lost to snow.</p>
+        <p data-mm-text>The frost note is two parts so the order is obvious: cover, check, uncover, check again. The young trees have to get through the cold nights without being wrapped on the warm days.</p>
+        <div class="fx-tools">
+          <div class="fx-tool" data-mm-band="web" data-mm-status="completed">web.search · last frost dates valley</div>
+          <div class="fx-tool" data-mm-band="search" data-mm-status="completed">rg -n "frost.cover" notes</div>
+          <div class="fx-tool" data-mm-band="agent" data-mm-status="async">subagent · count covers in six sheds</div>
+        </div>
+        <p data-mm-text>The second part of the note is for the thaw: a long week of mud between the last snow and the first dry path. If the cart goes out too early here, the paths lose their shape.</p>
+        <div class="fx-attachment is-document" data-mm-band="document">document · winter shed list notes.md</div>
+        <p data-mm-text>The shed list closes the plan. One more short line underneath keeps the empty crates from being taken for the end of the work.</p>
+      </div>
+    </article>
+
+    <article class="fx-turn">
+      <div class="fx-msg is-user" data-mm-role="user">
+        <p>Is there anything to do on Monday? The crew would like to know today whether they can stay at home or have to come in for a few hours.</p>
+      </div>
+      <div class="fx-msg is-assistant" data-mm-role="assistant">
+        <p data-mm-text>A quiet Monday is part of the plan. The board should be able to say “no work today” without a reason, and the next morning should still read as the start of a new week.</p>
+      </div>
+    </article>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CLAIM = {
+    treatments: ['baseline', 'lines', 'bars', 'ticks', 'split', 'panels'],
+  };
+
+  const specimenEls = Array.from(document.querySelectorAll('[data-treatment]'));
+  const fixture = document.getElementById('fixtureSource');
+  if (!fixture || specimenEls.length !== CLAIM.treatments.length) return;
+
+  const specState = document.getElementById('specState');
+  const specFixture = document.getElementById('specFixture');
+  const specRuns = document.getElementById('specRuns');
+  const specBands = document.getElementById('specBands');
+  const specBandOrder = document.getElementById('specBandOrder');
+  const specBandCheck = document.getElementById('specBandCheck');
+  const specOverlap = document.getElementById('specOverlap');
+  const specRail = document.getElementById('specRail');
+  const specPaint = document.getElementById('specPaint');
+  const specIds = document.getElementById('specIds');
+  const specTitles = document.getElementById('specTitles');
+  const specOverflow = document.getElementById('specOverflow');
+  const footCheck = document.getElementById('footCheck');
+
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  const pct = (n) => (Math.round(n * 1000) / 1000) + '%';
+  const average = (arr) => arr.reduce((sum, n) => sum + n, 0) / arr.length;
+
+  let model = null;
+  let built = false;
+
+  /* ----------------------------------------------------------------------
+     Measure the one fixture. Everything below reads from this model; no
+     specimen measures itself, so block and band geometry cannot drift.
+     ---------------------------------------------------------------------- */
+  function measureFixture() {
+    const fixtureRect = fixture.getBoundingClientRect();
+    const total = fixture.offsetHeight;
+    const baseTop = fixtureRect.top;
+
+    const messageEls = Array.from(fixture.querySelectorAll('[data-mm-role]'));
+    const messages = messageEls.map((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        el,
+        role: el.dataset.mmRole,
+        top: rect.top - baseTop,
+        height: rect.height,
+        width: rect.width,
+      };
+    });
+
+    const runs = [];
+    const bands = [];
+
+    messageEls.forEach((el, messageIndex) => {
+      if (messages[messageIndex].role !== 'assistant') return;
+
+      el.querySelectorAll('[data-mm-text]').forEach((textEl) => {
+        const rect = textEl.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(textEl);
+        const raw = Array.from(range.getClientRects())
+          .filter((r) => r.width > 1 && r.height > 1)
+          .sort((a, b) => (a.top - b.top) || (a.left - b.left));
+
+        const lines = [];
+        for (const lineRect of raw) {
+          const previous = lines[lines.length - 1];
+          if (previous && Math.abs(previous.top - lineRect.top) < 1) {
+            previous.width = Math.max(previous.width, lineRect.width);
+            previous.height = Math.max(previous.height, lineRect.height);
+          } else {
+            lines.push({ top: lineRect.top, height: lineRect.height, width: lineRect.width });
+          }
+        }
+
+        runs.push({
+          messageIndex,
+          top: rect.top - baseTop,
+          height: rect.height,
+          width: rect.width,
+          lines: lines.map((line) => ({
+            relTop: rect.height > 0 ? (line.top - rect.top) / rect.height : 0,
+            relHeight: rect.height > 0 ? line.height / rect.height : 0,
+            fraction: rect.width > 0 ? clamp(line.width / rect.width, 0.08, 1) : 0.7,
+          })),
+        });
+      });
+
+      el.querySelectorAll('[data-mm-band]').forEach((bandEl) => {
+        const rect = bandEl.getBoundingClientRect();
+        bands.push({
+          messageIndex,
+          top: rect.top - baseTop,
+          height: rect.height,
+          tone: bandEl.dataset.mmBand || 'other',
+          status: bandEl.dataset.mmStatus || '',
+        });
+      });
+    });
+
+    bands.sort((a, b) => a.top - b.top);
+
+    return {
+      total,
+      messages,
+      runs,
+      bands,
+    };
+  }
+
+  /* ----------------------------------------------------------------------
+     Build one rail from the shared model.
+     ---------------------------------------------------------------------- */
+  function renderSpecimen(card, treatment) {
+    const page = card.querySelector('[data-map-page]');
+    const surface = card.querySelector('[data-map-surface]');
+    if (!page || !surface) return;
+    page.textContent = '';
+
+    const structured = treatment !== 'baseline';
+
+    // 1. Half-turn containers. User blocks are always the solid production fill.
+    model.messages.forEach((message) => {
+      const block = document.createElement('div');
+      block.className = 'mm-block is-' + message.role;
+      if (message.role === 'assistant' && structured) {
+        block.classList.add(treatment === 'panels' ? 'is-ghost' : 'is-quiet');
+      }
+      block.style.top = pct((message.top / model.total) * 100);
+      block.style.height = pct((message.height / model.total) * 100);
+      page.appendChild(block);
+    });
+
+    // 2. Assistant text skeletons. Clipped to their half-turn block.
+    if (structured) {
+      model.messages.forEach((message, messageIndex) => {
+        if (message.role !== 'assistant') return;
+        const layer = document.createElement('div');
+        layer.className = 'mm-skel' + (treatment === 'split' ? ' is-split' : '');
+        layer.style.top = pct((message.top / model.total) * 100);
+        layer.style.height = pct((message.height / model.total) * 100);
+        page.appendChild(layer);
+
+        let runIndex = 0;
+        model.runs.forEach((run) => {
+          if (run.messageIndex !== messageIndex) return;
+          if (message.height <= 0) return;
+
+          const runEl = document.createElement('div');
+          runEl.className = 'sk-run';
+          runEl.style.top = pct(((run.top - message.top) / message.height) * 100);
+          runEl.style.height = pct((run.height / message.height) * 100);
+          layer.appendChild(runEl);
+
+          paintRun(runEl, run, treatment, runIndex);
+          runIndex += 1;
+        });
+      });
+    }
+
+    // 3. Real bands, painted above the skeleton.
+    model.bands.forEach((band) => {
+      const bandEl = document.createElement('div');
+      bandEl.className = 'mm-band is-' + band.tone + (band.status ? ' status-' + band.status : '');
+      bandEl.dataset.mapBand = band.tone;
+      bandEl.dataset.mapStatus = band.status;
+      bandEl.style.top = pct((band.top / model.total) * 100);
+      bandEl.style.height = pct((band.height / model.total) * 100);
+      page.appendChild(bandEl);
+    });
+
+    card.dataset.rendered = 'true';
+  }
+
+  /* ----------------------------------------------------------------------
+     One run of assistant text. Every mark is clipped to this run, and the
+     run is clipped to the assistant block, so a mark cannot be painted over
+     a band even before the z-order is considered.
+     ---------------------------------------------------------------------- */
+  function paintRun(runEl, run, treatment, runIndex) {
+    const lines = run.lines;
+    const fractions = lines.map((line) => line.fraction);
+    const first = fractions[0] ?? 0.9;
+    const last = fractions[fractions.length - 1] ?? 0.58;
+    const middle = fractions.length >= 3
+      ? average(fractions.slice(1, -1))
+      : (first + last) / 2;
+
+    if (treatment === 'lines' || treatment === 'split') {
+      const tops = [20, 50, 80];
+      const widths = [first, middle, last];
+      tops.forEach((top, index) => {
+        addMark(runEl, 'sk-line', top, widthPct(widths[index], 30, 96, runIndex + index), 'line');
+      });
+      return;
+    }
+
+    if (treatment === 'bars') {
+      const two = lines.length >= 3;
+      const bars = two
+        ? [
+            { top: 30, width: widthPct(first, 38, 60, runIndex) },
+            { top: 70, width: widthPct(last, 24, 46, runIndex + 3) },
+          ]
+        : [{ top: 48, width: widthPct(first, 40, 58, runIndex) }];
+      bars.forEach((bar) => addMark(runEl, 'sk-bar', bar.top, bar.width, 'bar'));
+      return;
+    }
+
+    if (treatment === 'ticks') {
+      lines.forEach((line, index) => {
+        const fraction = clamp(line.fraction, 0.08, 1);
+        const top = clamp((line.relTop + line.relHeight * 0.5) * 100, 2, 97);
+        const width = 14 + fraction * 82;
+        addMark(runEl, 'sk-tick', top, Math.round(width * 10) / 10, 'tick', index);
+      });
+      return;
+    }
+
+    if (treatment === 'panels') {
+      runEl.classList.add('is-panel');
+      runEl.dataset.skelMark = 'panel';
+      const two = lines.length >= 3;
+      const panelLines = two
+        ? [
+            { top: 38, width: widthPct(first, 44, 80, runIndex) },
+            { top: 70, width: widthPct(last, 24, 46, runIndex + 2) },
+          ]
+        : [{ top: 52, width: widthPct(first, 42, 78, runIndex) }];
+      panelLines.forEach((line) => {
+        addMark(runEl, 'sk-line', line.top, line.width, 'line');
+      });
+    }
+  }
+
+  function widthPct(fraction, min, max, seed) {
+    const jitter = (seed % 7) - 3;
+    const value = clamp(fraction * 96 + jitter, min, max);
+    return Math.round(value * 10) / 10;
+  }
+
+  function addMark(runEl, className, top, width, kind, index = 0) {
+    const mark = document.createElement('div');
+    mark.className = className;
+    mark.dataset.skelMark = kind;
+    mark.dataset.skelIndex = String(index);
+    mark.style.top = pct(top);
+    mark.style.width = width + '%';
+    runEl.appendChild(mark);
+  }
+
+  function renderAll() {
+    model = measureFixture();
+    specimenEls.forEach((card) => {
+      renderSpecimen(card, card.dataset.treatment);
+    });
+    built = true;
+    verify();
+  }
+
+  /* ----------------------------------------------------------------------
+     Verification reads the rendered DOM. It does not trust the model.
+     ---------------------------------------------------------------------- */
+  function readBands(surface) {
+    const surfaceRect = surface.getBoundingClientRect();
+    return Array.from(surface.querySelectorAll('.mm-band')).map((band) => {
+      const rect = band.getBoundingClientRect();
+      return {
+        top: rect.top - surfaceRect.top,
+        height: rect.height,
+        left: rect.left - surfaceRect.left,
+        width: rect.width,
+        tone: band.dataset.mapBand,
+        status: band.dataset.mapStatus,
+      };
+    });
+  }
+
+  function overlapCount(surface) {
+    const marks = Array.from(surface.querySelectorAll('[data-skel-mark]'));
+    const bands = Array.from(surface.querySelectorAll('.mm-band'));
+    let count = 0;
+    for (const mark of marks) {
+      const a = mark.getBoundingClientRect();
+      for (const band of bands) {
+        const b = band.getBoundingClientRect();
+        const overlapW = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapH = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapW > 0.25 && overlapH > 0.25) count += 1;
+      }
+    }
+    return count;
+  }
+
+  function verify() {
+    if (!built || !model) return;
+
+    const surfaces = specimenEls.map((card) => card.querySelector('[data-map-surface]'));
+    const bandSets = surfaces.map(readBands);
+    const baseline = bandSets[0];
+    let countMismatch = 0;
+    let orderMismatch = 0;
+    let maxTop = 0;
+    let maxHeight = 0;
+
+    for (let i = 1; i < bandSets.length; i += 1) {
+      const set = bandSets[i];
+      if (set.length !== baseline.length) {
+        countMismatch += Math.abs(set.length - baseline.length);
+        continue;
+      }
+      for (let j = 0; j < baseline.length; j += 1) {
+        maxTop = Math.max(maxTop, Math.abs(set[j].top - baseline[j].top));
+        maxHeight = Math.max(maxHeight, Math.abs(set[j].height - baseline[j].height));
+        if (set[j].tone !== baseline[j].tone || set[j].status !== baseline[j].status) {
+          orderMismatch += 1;
+        }
+      }
+    }
+
+    const overlaps = surfaces.reduce((sum, surface) => sum + overlapCount(surface), 0);
+    const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+    const duplicateIds = ids.length - new Set(ids).size;
+    const titles = document.querySelectorAll('[title]').length;
+    const unnamedButtons = Array.from(document.querySelectorAll('button')).filter((button) => {
+      const name = button.getAttribute('aria-label') || button.textContent.trim();
+      return !name;
+    }).length;
+    const overflow = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const railRect = specimenEls[0].querySelector('.rail').getBoundingClientRect();
+    const trackRect = specimenEls[0].querySelector('.track').getBoundingClientRect();
+    const surfaceRect = surfaces[0].getBoundingClientRect();
+
+    const round2 = (n) => (Math.round(n * 100) / 100).toFixed(2);
+    const pass = countMismatch === 0 && orderMismatch === 0 && maxTop < 0.06 && maxHeight < 0.06
+      && overlaps === 0 && duplicateIds === 0 && titles === 0 && unnamedButtons === 0;
+
+    specFixture.textContent = '6 turns · ' + model.messages.length + ' messages';
+    specRuns.textContent = String(model.runs.length);
+    specBands.textContent = String(baseline.length) + ' × ' + specimenEls.length;
+    specBandOrder.textContent = orderMismatch === 0
+      ? baseline.length + ' / ' + baseline.length + ' match'
+      : orderMismatch + ' mismatched';
+    specBandCheck.textContent = (countMismatch ? countMismatch + ' missing · ' : 'Δ ') +
+      round2(maxTop) + ' / ' + round2(maxHeight) + 'px';
+    specOverlap.textContent = String(overlaps);
+    specRail.textContent = Math.round(railRect.width) + ' × ' + Math.round(railRect.height) +
+      ' / ' + Math.round(trackRect.width) + ' × ' + Math.round(trackRect.height);
+    specPaint.textContent = Math.round(surfaceRect.width) + ' × ' + Math.round(surfaceRect.height);
+    specIds.textContent = String(duplicateIds);
+    specTitles.textContent = String(titles);
+    specOverflow.textContent = String(overflow) + 'px';
+
+    specState.textContent = pass ? 'pass' : 'check';
+    specState.classList.toggle('is-pass', pass);
+    footCheck.textContent = pass
+      ? 'live check pass · ' + baseline.length + ' bands × ' + specimenEls.length + ' · 0 skeleton/band overlaps · 0 duplicate IDs · 0 native titles'
+      : 'live check needs review · see the invariants panel';
+  }
+
+  function boot() {
+    renderAll();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        renderAll();
+      }).catch(() => {});
+    }
+  }
+
+  /* Overflow is the only thing a viewport resize can change here: the rails
+     keep a fixed study width, so band geometry does not need a rebuild. */
+  window.addEventListener('resize', () => {
+    if (!built) return;
+    const overflow = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    specOverflow.textContent = String(overflow) + 'px';
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein question-mode study: Claude AskUserQuestion against today's tool-not-offered baseline, plus a centered modal, inline row, composer takeover, 480 px bottom sheet and a multi-select free-text flow.">
+<title>Skein / question mode, six ways</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="brand-base.css">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* tokens belong at page level.
+     The dark question cards and session shells are scoped to .mock. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* brand-base.css sets the shared app tokens at :root. Point the legacy
+       names at paper values so study chrome never falls back to dark ink. */
+    --bg: var(--chrome-paper);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-raised);
+    --line: var(--chrome-rule);
+    --line-soft: var(--chrome-rule-soft);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* IN-APP MOCK — dark; do not lighten. The session shell, question cards,
+     modals, sheets and receipts all inherit the product palette from .mock. */
+  .mock {
+    --bg: #080b0f;
+    --panel: #0c1117;
+    --panel-2: #0f161e;
+    --line: #1d2833;
+    --line-soft: #141d26;
+    --text: #e8eef6;
+    --text-2: #c4d1df;
+    --muted: #8c9bac;
+    --faint: #627182;
+    --accent: #73b7ff;
+    --run: #e5a84b;
+    --done: #59c98b;
+    --fail: #f07171;
+    --async: #b39cff;
+    color-scheme: dark;
+    color: var(--text);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: light; scrollbar-color: #c7beae transparent; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    margin: 0;
+    min-width: 300px;
+    min-height: 100%;
+    background:
+      radial-gradient(1100px 460px at 50% -240px, rgba(115, 183, 255, .06), transparent 68%),
+      radial-gradient(800px 360px at 96% 4%, rgba(179, 156, 255, .025), transparent 70%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  button:disabled { cursor: default; }
+  a { color: #9cc8f0; }
+  a:hover { color: #d6ecff; }
+  code {
+    font: .92em var(--mono);
+    color: #d4e4f4;
+    background: #18212b;
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 14px;
+    padding: 1px 3px;
+    border: 1px solid #33424f;
+    border-bottom-color: #1a242e;
+    border-radius: 2px;
+    background: #111a23;
+    color: #c4d1df;
+    font: 7px/1.35 var(--mono);
+    text-align: center;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .mock ::selection { background: #274763; color: #e8eef6; }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  :where(a, button, input, textarea, [tabindex]):focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1460px, 100%);
+    margin: 0 auto;
+    padding: 24px 32px 54px;
+  }
+
+  /* Top line ------------------------------------------------------------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font: 9px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #758596;
+  }
+  .brand-word { color: var(--text-2); letter-spacing: .21em; }
+  .brand-slash { color: #3d4c5b; }
+  .brand-sub { color: #5f6f80; white-space: nowrap; }
+  .glyph {
+    position: relative;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid rgba(115, 183, 255, .75);
+    border-radius: 50%;
+  }
+  .glyph::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(115, 183, 255, .35);
+    border-radius: 50%;
+  }
+  .glyph::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: -2px;
+    width: 1px;
+    height: 17px;
+    background: rgba(115, 183, 255, .7);
+    transform: rotate(45deg);
+  }
+  .topbar-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #4f5f70;
+  }
+  .status-dot {
+    flex: none;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(115, 183, 255, .6);
+  }
+  .sep { color: #344250; }
+  .top-link { color: #9cc9f5; }
+  .top-link:hover { color: #d8ecff; }
+  .top-link:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  /* Study header --------------------------------------------------------- */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 382px;
+    gap: 38px;
+    align-items: start;
+    padding: 30px 0 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #8394a6;
+  }
+  .kicker::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--run), rgba(229, 168, 75, 0));
+  }
+  h1 {
+    margin: 14px 0 0;
+    font-size: clamp(38px, 4.5vw, 56px);
+    line-height: .99;
+    letter-spacing: -.045em;
+    font-weight: 600;
+    color: #f2f7fd;
+  }
+  .h1-dim { color: #7e91a5; }
+  .lede {
+    max-width: 74ch;
+    margin: 15px 0 0;
+    color: #a3b2c2;
+    font-size: 13.5px;
+    line-height: 1.68;
+  }
+  .lede b { color: #d3dfec; font-weight: 550; }
+  .study-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-top: 15px;
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .study-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #9cc8f0;
+    text-decoration: none;
+    border-bottom: 1px solid #28435c;
+    padding-bottom: 2px;
+  }
+  .study-links a:hover { color: #d7ecff; border-bottom-color: #5b8eb8; }
+  .study-links a:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  .jump { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 18px; }
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: #0a0f14;
+    color: #7f90a2;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .jump a:first-child { color: #f0c37c; border-color: #4b3d25; background: #17130c; }
+  .jump a:hover { color: #d7e9f9; background: #111a23; border-color: #3b4e60; }
+  .jump a:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  .spec {
+    align-self: start;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: linear-gradient(180deg, #0c1218, #090e13);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, .28);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .spec-head b { color: var(--run); font-weight: 500; letter-spacing: .08em; }
+  .spec-body { padding: 7px 12px 10px; }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 5px 0;
+    border-bottom: 1px solid #141d26;
+    font: 8.5px/1.4 var(--mono);
+  }
+  .spec-row:last-child { border-bottom: 0; }
+  .spec-row dt {
+    color: #526373;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: #c4d1df; text-align: right; overflow-wrap: anywhere; }
+  .spec-row dd b { color: var(--accent); font-weight: 500; }
+  .spec-note {
+    margin: 0;
+    padding: 9px 12px 11px;
+    border-top: 1px solid var(--line-soft);
+    color: #718193;
+    font-size: 9.5px;
+    line-height: 1.55;
+  }
+  .spec-note b { color: #b9c9da; font-weight: 500; }
+
+  /* Native source note --------------------------------------------------- */
+  .native {
+    margin-top: 18px;
+    padding: 13px 15px 12px;
+    border: 1px solid #1b2a36;
+    border-left: 2px solid #2f5878;
+    background: linear-gradient(180deg, #0b1218, #090e13);
+  }
+  .native-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .native-top b { color: #9fc9ee; font-weight: 500; letter-spacing: .12em; }
+  .native-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 18px;
+    margin-top: 10px;
+  }
+  .native-item { min-width: 0; }
+  .native-item h3 {
+    margin: 0 0 3px;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: #76a4cc;
+  }
+  .native-item p { margin: 0; color: #8293a5; font-size: 10.5px; line-height: 1.55; }
+  .native-item p code { font-size: 9px; }
+  .native-note {
+    margin: 10px 0 0;
+    padding-top: 9px;
+    border-top: 1px solid #141d26;
+    color: #718193;
+    font: 9.5px/1.6 var(--mono);
+  }
+  .native-note b { color: #d1a75f; font-weight: 500; }
+
+  /* Study sections ------------------------------------------------------- */
+  .study { margin-top: 36px; scroll-margin-top: 18px; }
+  .study-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 24px;
+    align-items: end;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #18212b;
+  }
+  .study-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .study-num {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 6px;
+    border: 1px solid #315b8c;
+    border-radius: 2px;
+    background: #0d1620;
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .study-num.is-current { border-color: #4b3d25; background: #17130c; color: var(--run); }
+  .study-tag {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .study-tag.is-current { color: var(--run); }
+  .study-heading h2 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.16;
+    letter-spacing: -.022em;
+    font-weight: 550;
+    color: #edf5ff;
+  }
+  .study-what {
+    max-width: 84ch;
+    margin: 6px 0 0;
+    color: #8c9bac;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .study-what b { color: #c4d1df; font-weight: 500; }
+  .study-source {
+    min-width: 0;
+    text-align: right;
+    font: 8px/1.6 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    overflow-wrap: anywhere;
+  }
+  .study-source code { background: #101820; color: #9bb0c4; font-size: 8px; }
+
+  .stage {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    background: #090d12;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, .28);
+  }
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 34px;
+    padding: 6px 11px;
+    border-bottom: 1px solid var(--line);
+    background: #0a0f14;
+  }
+  .stage-title {
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #8293a5;
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 11px; background: #26333f; }
+  .stage-active {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    color: var(--run);
+    white-space: nowrap;
+  }
+  .stage-hint {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+  }
+  .stage-spacer { flex: 1 1 8px; }
+  .stage-state {
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .05em;
+    color: #718193;
+    white-space: nowrap;
+  }
+  .stage-tools { display: inline-flex; align-items: center; gap: 4px; }
+  .stage-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0d151d;
+    color: #a9cce9;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .stage-btn:hover:not(:disabled) { background: #111c26; border-color: #3e5c74; color: #d7ecff; }
+  .stage-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .stage-btn:disabled { opacity: .38; }
+  .stage-canvas { padding: 10px; background: #090d12; }
+  .stage-feedback {
+    margin: 0;
+    padding: 7px 11px;
+    border-top: 1px solid #141d26;
+    color: #526373;
+    font: 8px/1.5 var(--mono);
+    letter-spacing: .03em;
+  }
+  .stage-feedback.is-active { color: #7fa5c6; }
+
+  /* Mock shell ----------------------------------------------------------- */
+  .mock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 660px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 15px 9px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+  }
+  .head-main { flex: 1 1 300px; min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
+    margin-bottom: 3px;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    border-radius: 2px;
+    background: #18140d;
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .status-pill.is-idle { border-color: #2b3540; background: #0c1116; color: #8394a8; }
+  .status-pill.is-idle i { animation: none; box-shadow: none; }
+  .status-pill.is-done { border-color: #2b4a38; background: #0b1a12; color: var(--done); }
+  .status-pill.is-done i { animation: none; box-shadow: none; }
+  @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .head-provider, .head-id {
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin-top: 4px;
+    font: 8.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .head-cwd {
+    max-width: 245px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .model-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 8px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .model-button:hover { border-color: #3b5269; color: #d2e8fb; }
+  .model-button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .model-button .chev { color: #5c7288; }
+  .effort-group { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+  .effort-label {
+    color: #627182;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .effort-rail {
+    --effort-fill: 50%;
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(6, 25px);
+    height: 22px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #090d12;
+    overflow: hidden;
+    flex: none;
+  }
+  .effort-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--effort-fill, 0%);
+    background: linear-gradient(180deg, rgba(115, 183, 255, .2), rgba(115, 183, 255, .11));
+    pointer-events: none;
+    transition: width 130ms ease;
+  }
+  .effort-step {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7d8d9e;
+    font: 7.5px/1 var(--mono);
+    text-align: center;
+    cursor: pointer;
+  }
+  .effort-step + .effort-step::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: #1b242e;
+    pointer-events: none;
+  }
+  .effort-step:hover:not([aria-checked="true"]) { background: rgba(255, 255, 255, .05); color: #c3d6e9; }
+  .effort-step[aria-checked="true"] {
+    background: rgba(115, 183, 255, .2);
+    color: #f1f8ff;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .effort-step:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .effort-readout {
+    min-width: 38px;
+    color: #d7e6f5;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px 11px;
+    min-width: 0;
+    padding-top: 2px;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 2px; min-width: 36px; }
+  .stat-label {
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .stat-value { font: 9px/1.2 var(--mono); color: #d2e1f0; }
+  .stat-ring .stat-value { display: inline-flex; align-items: center; gap: 4px; }
+  .ring-svg { flex: none; }
+
+  /* Shell body ----------------------------------------------------------- */
+  .mock-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+  }
+  .mock-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+    outline: none;
+    scrollbar-color: #2b3745 transparent;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .6); }
+  .mock-thread {
+    position: relative;
+    width: 100%;
+    max-width: 930px;
+    margin: 0 auto;
+    padding: 14px 20px 22px;
+  }
+
+  .tx { margin: 0 0 14px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font: 8px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx-time { color: #445363; letter-spacing: .04em; }
+  .tx p {
+    margin: 0 0 7px;
+    color: #c4d1df;
+    font-size: 12px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx p b { color: #eaf3fc; font-weight: 550; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 11px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-note { color: #8c9bac !important; font: 9.5px/1.55 var(--mono) !important; }
+  .caret {
+    display: inline-block;
+    width: 5px;
+    height: 11px;
+    margin-left: 2px;
+    vertical-align: -1px;
+    background: var(--run);
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* tool rows ------------------------------------------------------------ */
+  .tool-call {
+    margin: 4px 0 10px;
+    border: 1px solid var(--line);
+    border-left: 2px solid #46576a;
+    background: #0b1117;
+    min-width: 0;
+  }
+  .tool-call.is-question { border-left-color: var(--async); }
+  .tool-call.is-question.is-answered { border-left-color: var(--done); }
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font: 9px/1.35 var(--mono);
+    color: #aebdcc;
+    cursor: pointer;
+  }
+  .tool-row:hover { background: #0f161e; }
+  .tool-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .tool-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #526373;
+  }
+  .tool-call.is-question .tool-dot { background: var(--async); box-shadow: 0 0 5px rgba(179, 156, 255, .4); }
+  .tool-call.is-question.is-answered .tool-dot { background: var(--done); box-shadow: 0 0 5px rgba(89, 201, 139, .4); }
+  .tool-name { flex: none; color: #dbe7f3; }
+  .tool-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .tool-result {
+    flex: none;
+    color: var(--async);
+    font-size: 7.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tool-call.is-answered .tool-result { color: var(--done); }
+  .tool-aff {
+    flex: none;
+    width: 34px;
+    text-align: right;
+    color: #526373;
+    font-size: 7px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .42;
+    transition: opacity .12s ease, color .12s ease;
+  }
+  .tool-row:hover .tool-aff, .tool-row:focus-visible .tool-aff { opacity: 1; color: #9cc8f0; }
+  .tool-chev {
+    flex: none;
+    width: 8px;
+    color: #526373;
+    transition: transform .12s ease;
+  }
+  .tool-row[aria-expanded="true"] .tool-chev { transform: rotate(90deg); }
+  .tool-detail {
+    padding: 6px 9px 8px;
+    border-top: 1px solid #141d26;
+    background: #090e13;
+  }
+  .tool-detail.is-question { padding: 0; background: #090e13; }
+  .tool-note {
+    margin: 0;
+    padding: 5px 2px 6px;
+    color: #718193;
+    font: 8.5px/1.55 var(--mono);
+  }
+  .tool-note b { color: #b9c9da; font-weight: 500; }
+  .tool-minor .tool-row { min-height: 24px; color: #718193; }
+  .tool-minor .tool-name { color: #a9bacb; }
+
+  /* baseline: system/init and plain text -------------------------------- */
+  .init-strip {
+    margin: 0 0 14px;
+    border: 1px solid #24313d;
+    border-left: 2px solid #4b3d25;
+    background: #0b1015;
+  }
+  .init-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 9px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #16202a;
+    font: 7.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .init-head b { color: #d1b07c; font-weight: 500; letter-spacing: .04em; }
+  .init-head .init-count { color: #718193; }
+  .init-absent {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid #4b3d25;
+    border-radius: 2px;
+    background: #17130c;
+    color: #d9ad68;
+    font-size: 6.8px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .init-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .init-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    background: #0d141b;
+    color: #8fa4b8;
+    font: 7px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .init-chip.is-absent {
+    color: #8c7048;
+    border-color: #3d3222;
+    border-style: dashed;
+    text-decoration: line-through;
+    text-decoration-color: #7d5c35;
+  }
+  .init-sep { width: 1px; height: 11px; margin: 0 2px; background: #26333f; }
+  .init-note {
+    margin: 0;
+    padding: 0 8px 7px;
+    color: #627182;
+    font: 7.5px/1.5 var(--mono);
+  }
+  .init-note b { color: #a9bacb; font-weight: 500; }
+  .plain-question {
+    margin: 8px 0 0 !important;
+    padding: 8px 10px;
+    border-left: 2px solid #6f5631;
+    background: rgba(229, 168, 75, .045);
+    color: #d8c7aa !important;
+    font-size: 11.5px !important;
+    line-height: 1.6 !important;
+  }
+  .plain-label {
+    display: block;
+    margin-bottom: 3px;
+    color: #8c7048;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .transport-note {
+    margin: 0;
+    padding: 9px 11px 10px;
+    border: 1px solid #24313d;
+    border-top: 0;
+    background: #080c11;
+    color: #718193;
+    font: 8px/1.65 var(--mono);
+  }
+  .transport-note b { color: #9fc9ee; font-weight: 500; letter-spacing: .02em; }
+  .transport-note code { background: #101820; color: #a9cce9; font-size: 7.5px; }
+  .transport-note .report-path { color: #b39cff; }
+
+  /* minimap -------------------------------------------------------------- */
+  .mock-minimap {
+    flex: 0 0 50px;
+    width: 50px;
+    min-width: 0;
+    display: flex;
+    padding: 8px 6px 7px 2px;
+  }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .mm-track:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .mm-block {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+    pointer-events: none;
+  }
+  .mm-block.is-user { left: auto; right: 5px; width: 72%; background: rgba(115, 183, 255, .3); }
+  .mm-block.is-assistant { width: 86%; background: rgba(229, 168, 75, .27); }
+  .mm-block.is-tool { left: 10px; right: 10px; background: rgba(89, 201, 139, .62); }
+  .mm-block.is-question { left: 7px; right: 7px; min-height: 3px; background: rgba(179, 156, 255, .62); }
+  .mm-block.is-done { background: rgba(89, 201, 139, .8); }
+  .mm-window {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  /* footer --------------------------------------------------------------- */
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 8px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #c3d5e7; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-legend { display: flex; gap: 10px; overflow: hidden; }
+  .foot-legend .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .foot-legend b { color: #4f5e6e; font-weight: 400; }
+  .sw { width: 6px; height: 6px; border-radius: 1px; }
+  .sw-user { background: #73b7ff; }
+  .sw-assistant { background: #e5a84b; }
+  .sw-tool { background: #59c98b; }
+  .sw-question { background: #b39cff; }
+
+  /* composer ------------------------------------------------------------- */
+  .composer {
+    flex: none;
+    min-width: 0;
+    padding: 8px 13px 7px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+    font-family: var(--mono);
+  }
+  .composer-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .composer-label {
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .composer-state {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .composer-state.is-needs { color: #c99a52; }
+  .composer-state.is-ready { color: #6f9f82; }
+  .composer-stop {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #3a2a2c;
+    border-radius: 2px;
+    background: #150f11;
+    color: #c98d8d;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .composer-stop:hover:not(:disabled) { background: #1d1315; border-color: #5b383c; color: #ffb0b0; }
+  .composer-stop:disabled { opacity: .35; }
+  .composer-stop:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .composer-stop .stop-sq { width: 6px; height: 6px; background: currentColor; }
+  .composer-attachments { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; min-width: 0; }
+  .attach-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .attach-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 260px;
+    padding: 3px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+  }
+  .attach-mark {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0e141b;
+    color: #627182;
+    font: 7px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .attach-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .attach-name {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 8.5px/1.25 var(--mono);
+  }
+  .attach-meta { color: #627182; font: 7px/1.25 var(--mono); }
+  .attach-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+  }
+  .attach-remove:hover { background: #1a1012; color: #ffb0b0; }
+  .attach-remove:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .composer-input {
+    width: 100%;
+    min-height: 40px;
+    max-height: 40px;
+    margin-top: 5px;
+    padding: 7px 9px;
+    resize: none;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    color: var(--text);
+    font: 10.5px/1.5 var(--mono);
+    outline: none;
+  }
+  .composer-input:focus-visible { border-color: var(--accent); }
+  .composer-input::placeholder { color: #526373; }
+  .composer-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 6px;
+    min-width: 0;
+    margin-top: 5px;
+  }
+  .composer-hint {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .composer-meta { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #22303c;
+    border-radius: 999px;
+    background: #0d141b;
+    color: #93a7ba;
+    font: 7px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .meta-chip b { color: #c4d1df; font-weight: 500; }
+  .composer-spacer { flex: 1; }
+  .composer-attach { height: 23px; padding: 0 7px; font-size: 7.5px; }
+  .composer-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 23px;
+    min-width: 54px;
+    justify-content: center;
+    padding: 0 9px;
+    border: 1px solid #a9d4ff;
+    border-radius: 2px;
+    background: #a9d4ff;
+    color: #07121e;
+    font: 700 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .composer-send:hover { background: #c4e3ff; border-color: #c4e3ff; }
+  .composer-send:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .composer-notice {
+    min-height: 13px;
+    margin: 3px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7d8fa1;
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .composer-notice.is-live { color: #9fc3e2; }
+  .composer-notice.is-warn { color: #d0a45c; }
+
+  /* question atoms ------------------------------------------------------- */
+  .needs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 18px;
+    padding: 0 7px;
+    border: 1px solid #4b3a22;
+    border-radius: 999px;
+    background: #1a140b;
+    color: #efbe72;
+    font: 8px/1 var(--mono);
+    letter-spacing: .04em;
+    text-transform: none;
+    white-space: nowrap;
+  }
+  .needs-pill i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .q-panel {
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--sans);
+  }
+  .q-body { min-width: 0; }
+  .q-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    min-width: 0;
+    padding: 12px 15px 0;
+  }
+  .q-top-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #627182;
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .04em;
+  }
+  .q-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px 15px 10px;
+  }
+  .q-head-text { min-width: 0; flex: 1; }
+  .q-head h3 {
+    margin: 0;
+    color: #f0f7ff;
+    font-size: 16px;
+    line-height: 1.32;
+    letter-spacing: -.012em;
+    font-weight: 560;
+    overflow-wrap: anywhere;
+  }
+  .q-header-line {
+    margin: 0 0 3px;
+    color: #718193;
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .pager {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #0b1015;
+  }
+  .pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #a9cce9;
+    font: 13px/1 var(--mono);
+  }
+  .pager-btn:hover:not(:disabled) { background: #12202b; color: #e0f0ff; }
+  .pager-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .pager-btn:disabled { color: #3f4e5d; }
+  .pager-count {
+    min-width: 42px;
+    padding: 0 2px;
+    text-align: center;
+    color: #c4d1df;
+    font: 8px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .q-options {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-top: 1px solid #1b2530;
+  }
+  .opt-row {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) 18px;
+    gap: 9px;
+    align-items: center;
+    width: 100%;
+    min-height: 43px;
+    padding: 7px 15px;
+    border: 0;
+    border-bottom: 1px solid #18222c;
+    border-left: 2px solid transparent;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+  }
+  .opt-row:hover { background: #101820; }
+  .opt-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .opt-row.is-selected {
+    border-left-color: var(--accent);
+    background: rgba(115, 183, 255, .075);
+  }
+  .opt-dot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #4a5a6a;
+    border-radius: 50%;
+    background: #0a0f14;
+  }
+  .opt-row:hover .opt-dot { border-color: #6f8396; }
+  .opt-row.is-selected .opt-dot { border-color: var(--accent); background: rgba(115, 183, 255, .14); }
+  .opt-row.is-selected .opt-dot::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .opt-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #4a5a6a;
+    border-radius: 2px;
+    background: #0a0f14;
+  }
+  .opt-row:hover .opt-box { border-color: #6f8396; }
+  .opt-row.is-selected .opt-box { border-color: var(--accent); background: var(--accent); }
+  .opt-row.is-selected .opt-box::after {
+    content: "";
+    width: 5px;
+    height: 3px;
+    margin-top: -1px;
+    border-left: 1.5px solid #07131f;
+    border-bottom: 1.5px solid #07131f;
+    transform: rotate(-45deg);
+  }
+  .opt-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    min-width: 0;
+  }
+  .opt-label { color: #dce8f5; font-size: 12px; line-height: 1.35; font-weight: 550; }
+  .opt-row.is-selected .opt-label { color: #f1f8ff; }
+  .opt-dash { color: #526373; font-size: 10px; }
+  .opt-desc { color: #8c9bac; font-size: 10.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .opt-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border: 1px solid #22303c;
+    border-radius: 2px;
+    color: #5f7183;
+    font: 7px/1 var(--mono);
+    opacity: .72;
+    transition: opacity .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .opt-row:hover .opt-key, .opt-row:focus-visible .opt-key { opacity: 1; color: #a9cce9; border-color: #34495c; }
+  .opt-row.is-selected .opt-key { opacity: 1; color: var(--accent); border-color: #315b8c; }
+
+  /* 01 · stacked Claude-style options ---------------------------------- */
+  #v01 .opt-row {
+    align-items: start;
+    min-height: 60px;
+    padding: 11px 15px;
+  }
+  #v01 .opt-dot { margin-top: 1px; }
+  #v01 .opt-copy {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  #v01 .opt-label { display: block; }
+  #v01 .opt-dash { display: none; }
+  #v01 .opt-desc {
+    display: block;
+    max-width: 100%;
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+  #v01 .opt-key { margin-top: 1px; }
+
+  .other-slot { padding: 0 15px 8px 38px; border-bottom: 1px solid #18222c; background: rgba(115, 183, 255, .03); }
+  .other-input {
+    width: 100%;
+    height: 28px;
+    padding: 4px 7px;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    color: var(--text);
+    font: 10px/1.4 var(--mono);
+    outline: none;
+  }
+  .other-input:focus-visible { border-color: var(--accent); }
+  .other-input::placeholder { color: #526373; }
+  .q-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px 15px;
+    border-top: 1px solid #1b2530;
+    background: #0a0f14;
+  }
+  .q-status {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #627182;
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .02em;
+  }
+  .q-status.is-warn { color: #d0a45c; }
+  .kbd-hint {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: #526373;
+    font: 7px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: transparent;
+    color: #a9bacb;
+    font: 8px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .btn-ghost:hover { background: #101820; border-color: #3e5c74; color: #d7ecff; }
+  .btn-ghost:disabled { opacity: .35; }
+  .btn-next {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 26px;
+    min-width: 58px;
+    padding: 0 10px;
+    border: 1px solid #d7e7f7;
+    border-radius: 2px;
+    background: #d7e7f7;
+    color: #07121c;
+    font: 700 8px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .btn-next:hover:not(:disabled) { background: #edf6ff; border-color: #edf6ff; }
+  .btn-next:disabled { background: #1b2732; border-color: #2b3d4d; color: #718193; }
+  .btn-next:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .q-count {
+    flex: none;
+    color: #8c9bac;
+    font: 7.5px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+
+  /* 01 modal ------------------------------------------------------------- */
+  .modal-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(3, 6, 9, .7);
+    backdrop-filter: blur(2px);
+  }
+  .modal {
+    width: min(520px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid #2d3b49;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #0d141c, #0a1016);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, .62), 0 0 0 1px rgba(255, 255, 255, .02);
+    overflow: hidden;
+  }
+  .modal .q-panel { display: flex; flex-direction: column; max-height: 100%; min-height: 0; }
+  .modal .q-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .modal .q-foot { flex: none; }
+
+  /* 02 inline ------------------------------------------------------------ */
+  .inline-q {
+    border-top: 1px solid #1b2530;
+    background: linear-gradient(180deg, #0b1219, #090e13);
+  }
+  .inline-q .q-top { padding-top: 10px; }
+  .inline-q .q-head { padding-top: 7px; }
+  .inline-q .q-panel { display: flex; flex-direction: column; }
+  .inline-q .q-foot { background: #090e13; }
+  .inline-q .opt-row { min-height: 36px; padding: 5px 15px; }
+  .inline-receipt-note {
+    padding: 8px 10px 9px;
+    color: #7f90a2;
+    font: 8.5px/1.55 var(--mono);
+  }
+  .inline-receipt-note b { color: #a9bacb; font-weight: 500; }
+  .inline-receipt-note .btn-ghost { margin-left: 8px; height: 22px; font-size: 7px; }
+
+  /* 03 composer takeover ------------------------------------------------- */
+  .takeover-q {
+    min-width: 0;
+    margin: -8px -13px 6px;
+    border-bottom: 1px solid #26333f;
+    background: linear-gradient(180deg, #0d151d, #0a1015);
+  }
+  .takeover-q .q-panel { min-width: 0; }
+  .takeover-q .q-top { padding: 8px 13px 0; }
+  .takeover-q .q-head { padding: 4px 13px 6px; }
+  .takeover-q .q-head h3 { font-size: 12.5px; }
+  .takeover-q .q-header-line { display: none; }
+  .takeover-q .q-options { border-top-color: #1b2530; }
+  .takeover-q .opt-row { min-height: 30px; padding: 3px 13px; grid-template-columns: 13px minmax(0, 1fr) 17px; gap: 7px; }
+  .takeover-q .opt-label { font-size: 10.5px; }
+  .takeover-q .opt-desc { font-size: 9px; }
+  .takeover-q .other-slot { padding-left: 33px; padding-bottom: 5px; }
+  .takeover-q .q-status { padding: 3px 13px 5px; white-space: normal; }
+  .takeover-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin-right: 2px;
+  }
+  .takeover-controls .q-status {
+    flex: 1 1 120px;
+    max-width: 260px;
+    white-space: nowrap;
+  }
+  .takeover-controls .btn-ghost, .takeover-controls .btn-next { height: 23px; font-size: 7.5px; }
+  .takeover-controls .kbd-hint { display: none; }
+
+  /* 04 bottom sheet ------------------------------------------------------ */
+  .mock.mock--compact { width: 480px; max-width: 100%; height: 400px; margin: 0 auto; }
+  .mock--compact .mock-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 6px 9px 6px;
+    align-items: flex-start;
+  }
+  .mock--compact .head-main { flex: 1 1 auto; }
+  .mock--compact .head-kicker { gap: 3px 5px; margin-bottom: 1px; }
+  .mock--compact .head-provider,
+  .mock--compact .head-id,
+  .mock--compact .head-cwd,
+  .mock--compact .head-dot { display: none; }
+  .mock--compact .status-pill { height: 15px; font-size: 6.5px; padding: 0 4px; }
+  .mock--compact .head-title { font-size: 12.5px; }
+  .mock--compact .head-sub { margin-top: 2px; font-size: 7px; gap: 3px 4px; }
+  .mock--compact .model-button { height: 15px; font-size: 6.5px; padding: 0 4px; }
+  .mock--compact .effort-label,
+  .mock--compact .effort-readout { display: none; }
+  .mock--compact .effort-rail { grid-template-columns: repeat(6, 17px); height: 16px; }
+  .mock--compact .effort-step { font-size: 6px; }
+  .mock--compact .head-stats { gap: 2px 7px; padding-top: 0; flex-wrap: nowrap; }
+  .mock--compact .head-stat { min-width: 0; gap: 1px; }
+  .mock--compact .head-stat.is-tokens { display: none; }
+  .mock--compact .stat-label { font-size: 5.8px; letter-spacing: .08em; }
+  .mock--compact .stat-value { font-size: 7px; }
+  .mock--compact .ring-svg { width: 13px; height: 13px; }
+  .mock--compact .mock-thread { padding: 10px 12px 16px; }
+  .mock--compact .tx p { font-size: 10.5px; }
+  .mock--compact .mock-minimap { flex-basis: 33px; width: 33px; padding: 5px 3px 5px 1px; }
+  .mock--compact .composer { padding: 5px 8px 4px; }
+  .mock--compact .composer-head { gap: 3px 5px; }
+  .mock--compact .composer-label { font-size: 7px; }
+  .mock--compact .composer-state { font-size: 6.5px; flex-basis: 100px; }
+  .mock--compact .composer-stop { height: 18px; padding: 0 5px; font-size: 6.5px; }
+  .mock--compact .composer-attachments { margin-top: 2px; }
+  .mock--compact .attach-chip { padding: 2px; gap: 4px; }
+  .mock--compact .attach-mark { width: 16px; height: 16px; font-size: 5.5px; }
+  .mock--compact .attach-name { font-size: 7px; max-width: 118px; }
+  .mock--compact .attach-meta { font-size: 5.8px; }
+  .mock--compact .attach-body { gap: 0; }
+  .mock--compact .attach-remove { width: 13px; height: 13px; font-size: 10px; }
+  .mock--compact .composer-input {
+    min-height: 24px;
+    max-height: 24px;
+    margin-top: 2px;
+    padding: 3px 5px;
+    font-size: 8px;
+    line-height: 1.4;
+  }
+  .mock--compact .composer-foot { gap: 4px; margin-top: 2px; }
+  .mock--compact .composer-hint,
+  .mock--compact .composer-meta { display: none; }
+  .mock--compact .composer-attach,
+  .mock--compact .composer-send { height: 19px; font-size: 6.5px; padding: 0 6px; min-width: 42px; }
+  .mock--compact .composer-notice { min-height: 8px; margin-top: 1px; font-size: 5.8px; }
+  .mock--compact .mock-foot { height: 22px; padding: 0 8px; font-size: 6.5px; gap: 5px; }
+  .mock--compact .foot-legend { display: none; }
+
+  .mock--compact .sheet-layer { right: -33px; }
+  .sheet-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(3, 6, 9, .4);
+  }
+  .sheet {
+    width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid #34495c;
+    border-radius: 8px 8px 0 0;
+    background: linear-gradient(180deg, #0e161f, #0b1117);
+    box-shadow: 0 -16px 34px rgba(0, 0, 0, .52);
+    overflow: hidden;
+  }
+  .sheet-handle {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: 3px 0 2px;
+    border-bottom: 1px solid #16212c;
+  }
+  .sheet-handle i { width: 34px; height: 2px; border-radius: 999px; background: #2b3d4d; }
+  .sheet .q-panel { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+  .sheet .q-top { display: none; }
+  .sheet .q-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .sheet .q-head { padding: 5px 10px 5px; align-items: center; }
+  .sheet .q-head h3 { font-size: 12.5px; line-height: 1.3; }
+  .sheet .q-header-line { display: none; }
+  .sheet .pager { padding: 0; }
+  .sheet .pager-btn { width: 20px; height: 20px; }
+  .sheet .pager-count { min-width: 38px; font-size: 7.5px; }
+  .sheet .opt-row {
+    min-height: 26px;
+    padding: 2px 10px;
+    grid-template-columns: 12px minmax(0, 1fr) 15px;
+    gap: 7px;
+  }
+  .sheet .opt-dot, .sheet .opt-box { width: 12px; height: 12px; }
+  .sheet .opt-copy { flex-wrap: nowrap; gap: 0 5px; }
+  .sheet .opt-label { font-size: 10px; }
+  .sheet .opt-desc {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 8.5px;
+  }
+  .sheet .opt-key { width: 15px; height: 15px; font-size: 6.5px; }
+  .sheet .other-slot { padding: 0 10px 5px 29px; }
+  .sheet .other-input { height: 24px; font-size: 9px; }
+  .sheet .q-foot { padding: 5px 10px; gap: 6px; }
+  .sheet .q-status { font-size: 6.8px; }
+  .sheet .kbd-hint { font-size: 6.5px; }
+  .sheet .btn-ghost, .sheet .btn-next { height: 22px; font-size: 7px; }
+  .sheet .btn-next { min-width: 48px; }
+
+  /* 05 multi-select flow ------------------------------------------------- */
+  .flow-card { min-width: 0; border-top: 1px solid #1b2530; background: linear-gradient(180deg, #0b1219, #090e13); }
+  .flow-card .q-panel { display: flex; flex-direction: column; }
+  .flow-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 7px 12px;
+    padding: 10px 15px 0;
+  }
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 7px/1.4 var(--mono);
+    color: #526373;
+  }
+  .flow-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .flow-steps li + li::before {
+    content: "/";
+    margin-right: 2px;
+    color: #2f3d4b;
+  }
+  .flow-steps b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #2b3d4d;
+    border-radius: 50%;
+    color: #627182;
+    font-weight: 500;
+  }
+  .flow-steps li.is-current { border-color: #315b8c; background: #0d1620; color: #d8ecff; }
+  .flow-steps li.is-current b { border-color: #4d7fae; color: #cfe7ff; }
+  .flow-steps li.is-done { color: #6f9f82; }
+  .flow-steps li.is-done b { border-color: #2b4a38; color: var(--done); }
+  .flow-card .q-head { padding-top: 8px; }
+  .flow-card .q-top { padding-bottom: 0; }
+  .flow-card .flow-top { padding-top: 4px; }
+  .flow-card .opt-row { min-height: 36px; padding: 5px 15px; grid-template-columns: 14px minmax(0, 1fr); }
+  .sel-count {
+    flex: none;
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 2px 6px;
+    border: 1px solid #2b3d4d;
+    border-radius: 999px;
+    background: #0b1015;
+    color: #93a7ba;
+    font: 7px/1.4 var(--mono);
+    white-space: nowrap;
+  }
+  .sel-count.is-on { border-color: #315b8c; color: #cfe7ff; }
+  .flow-card .q-foot { flex-wrap: wrap; }
+  .flow-card .flow-count { color: #8c9bac; }
+  .review-list {
+    margin: 0;
+    padding: 0 15px 4px;
+    list-style: none;
+    border-top: 1px solid #1b2530;
+  }
+  .review-row {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid #16202a;
+  }
+  .review-row:last-child { border-bottom: 0; }
+  .review-key {
+    color: #627182;
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .review-value { min-width: 0; color: #d6e3f1; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+  .review-value span { display: block; }
+  .review-value .review-none { color: #627182; }
+  .review-edit {
+    height: 21px;
+    padding: 0 6px;
+    border: 1px solid #2b3d4d;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #9fc3e2;
+    font: 7px/1 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .review-edit:hover { background: #111c26; border-color: #3e5c74; color: #d6ecff; }
+  .review-note {
+    margin: 0;
+    padding: 0 15px 10px;
+    color: #718193;
+    font: 8px/1.55 var(--mono);
+  }
+  .review-note b { color: #a9bacb; font-weight: 500; }
+
+  /* receipt -------------------------------------------------------------- */
+  .sys-receipt {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 6px 0 12px;
+    padding: 7px 9px;
+    border: 1px solid #22382c;
+    border-left: 2px solid var(--done);
+    background: linear-gradient(90deg, rgba(89, 201, 139, .055), rgba(89, 201, 139, .012));
+    min-width: 0;
+  }
+  .receipt-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    border: 1px solid rgba(89, 201, 139, .55);
+    border-radius: 50%;
+    color: var(--done);
+  }
+  .receipt-copy { min-width: 0; }
+  .receipt-title {
+    color: #bfe6cf;
+    font: 9px/1.5 var(--mono);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .receipt-detail {
+    display: block;
+    margin-top: 1px;
+    color: #7fa58e;
+    font: 8px/1.55 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .receipt-meta {
+    display: block;
+    margin-top: 2px;
+    color: #526373;
+    font: 7px/1.5 var(--mono);
+    letter-spacing: .02em;
+  }
+  .sys-receipt.is-skipped { border-color: #3a3025; border-left-color: #8c7048; background: rgba(140, 112, 72, .05); }
+  .sys-receipt.is-skipped .receipt-mark { border-color: #5a4b38; color: #b89a6a; }
+  .sys-receipt.is-skipped .receipt-title { color: #cbb18a; }
+  .sys-receipt.is-skipped .receipt-detail { color: #8e7c64; }
+
+  /* Recommendation ------------------------------------------------------- */
+  .recommend { margin-top: 40px; scroll-margin-top: 18px; }
+  .rec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #18212b;
+  }
+  .rec-kicker {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--run);
+  }
+  .rec-head h2 {
+    margin: 6px 0 0;
+    font-size: 26px;
+    line-height: 1.15;
+    letter-spacing: -.03em;
+    font-weight: 560;
+    color: #f0f7ff;
+  }
+  .rec-verdict {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 8px;
+    border: 1px solid #315b8c;
+    border-radius: 2px;
+    background: #0d1620;
+    color: #cfe7ff;
+    font: 8px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 382px;
+    gap: 28px;
+    align-items: start;
+    padding-top: 16px;
+  }
+  .rec-copy { min-width: 0; }
+  .rec-copy p {
+    max-width: 80ch;
+    margin: 0 0 10px;
+    color: #a3b2c2;
+    font-size: 13px;
+    line-height: 1.68;
+  }
+  .rec-copy p b { color: #e0ebf6; font-weight: 550; }
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 20px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rec-list li {
+    position: relative;
+    min-width: 0;
+    padding-left: 14px;
+    color: #8c9bac;
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .rec-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #4f7ea8;
+    font: 9px/1.85 var(--mono);
+  }
+  .rec-list b { color: #c4d1df; font-weight: 500; }
+  .rec-card {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1218, #090e13);
+  }
+  .rec-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-bottom: 1px solid #1b2530;
+    color: #627182;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .rec-card-head b { color: var(--accent); font-weight: 500; letter-spacing: .06em; }
+  .rec-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 11px;
+    border-bottom: 1px solid #141d26;
+  }
+  .rec-row:last-child { border-bottom: 0; }
+  .rec-row-num { font: 8px/1.4 var(--mono); color: #4f6072; }
+  .rec-row-name { min-width: 0; color: #b9c9da; font-size: 10px; line-height: 1.45; }
+  .rec-row-name b { display: block; color: #e0ebf6; font-weight: 550; font-size: 11px; }
+  .rec-row-name span { color: #718193; font-size: 9.5px; }
+  .rec-row-tag {
+    font: 7px/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .rec-row.is-pick { background: #0b1721; }
+  .rec-row.is-pick .rec-row-tag { color: var(--done); }
+  .rec-row.is-hold .rec-row-tag { color: #8c7048; }
+
+  /* Footer --------------------------------------------------------------- */
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-top: 30px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .foot-note {
+    max-width: 72ch;
+    margin: 0;
+    color: var(--faint);
+    font: 10px/1.7 var(--mono);
+  }
+  .foot-note a { color: #9cc9f5; text-decoration: underline; text-underline-offset: 2px; }
+  .foot-note a:hover { color: #d8ecff; }
+  .foot-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    color: #4b5b6c;
+    font: 8px/1.7 var(--mono);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: .01ms !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .native-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1040px) {
+    .study-head { grid-template-columns: minmax(0, 1fr) 330px; gap: 28px; }
+    .rec-grid { grid-template-columns: minmax(0, 1fr) 330px; gap: 22px; }
+  }
+  @media (max-width: 900px) {
+    .study-head { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .spec { max-width: 590px; }
+    .study-heading { grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; }
+    .rec-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .rec-card { max-width: 640px; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 20px 20px 44px; }
+    .study-heading { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .study-source { text-align: left; }
+    .mock-head { flex-wrap: wrap; }
+    .head-main { flex-basis: 100%; }
+    .head-stats {
+      width: 100%;
+      justify-content: flex-start;
+      padding-top: 7px;
+      margin-top: 2px;
+      border-top: 1px solid #121a22;
+    }
+    .mock--compact .mock-head { flex-wrap: nowrap; }
+    .mock--compact .head-main { flex-basis: auto; }
+    .mock--compact .head-stats { width: auto; padding-top: 0; margin-top: 0; border-top: 0; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 16px 16px 38px; }
+    h1 { font-size: 38px; }
+    .lede { font-size: 12.5px; }
+    .native-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .stage-bar { gap: 5px 8px; }
+    .stage-hint { display: none; }
+    .stage-canvas { padding: 7px; }
+    .mock { height: 620px; }
+    .mock-head { padding: 9px 11px 8px; }
+    .head-title { font-size: 14px; }
+    .head-cwd { max-width: 180px; }
+    .mock-thread { padding: 12px 12px 18px; }
+    .mock-minimap { flex-basis: 38px; width: 38px; padding-right: 5px; }
+    .mock-foot { padding: 0 10px; gap: 6px; }
+    .foot-legend { display: none; }
+    .composer { padding: 6px 10px 5px; }
+    .composer-attachments { margin-top: 4px; }
+    .attach-mark { width: 22px; height: 22px; font-size: 6.5px; }
+    .attach-name { font-size: 8px; }
+    .attach-meta { font-size: 6.5px; }
+    .composer-input {
+      min-height: 32px;
+      max-height: 32px;
+      margin-top: 4px;
+      padding: 5px 7px;
+      font-size: 9.5px;
+    }
+    .composer-foot { margin-top: 4px; }
+    .composer-notice { min-height: 11px; }
+    .composer-hint, .composer-meta { display: none; }
+    .takeover-q { margin-top: -6px; }
+    .takeover-q .q-top { padding-top: 6px; }
+    .takeover-q .q-head { padding-top: 3px; }
+    .takeover-q .q-head h3 { font-size: 12px; }
+    .takeover-q .q-body {
+      max-height: 168px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .takeover-q .opt-row { min-height: 27px; padding: 2px 10px; }
+    .takeover-q .q-status { padding-bottom: 4px; }
+    .modal-layer { padding: 10px; }
+    .q-top { padding-left: 11px; padding-right: 11px; }
+    .q-head { padding-left: 11px; padding-right: 11px; }
+    .q-head h3 { font-size: 14.5px; }
+    .opt-row { padding-left: 11px; padding-right: 11px; }
+    .other-slot { padding-left: 34px; padding-right: 11px; }
+    .q-foot { padding-left: 11px; padding-right: 11px; }
+    .flow-top { padding-left: 11px; padding-right: 11px; }
+    .review-list { padding-left: 11px; padding-right: 11px; }
+    .review-note { padding-left: 11px; padding-right: 11px; }
+    .rec-list { grid-template-columns: minmax(0, 1fr); }
+    .takeover-q { margin-left: -10px; margin-right: -10px; }
+  }
+  @media (max-width: 520px) {
+    .topbar-meta { font-size: 7.5px; }
+    .brand-sub { display: none; }
+    .stage-state { white-space: normal; }
+    .stage-divider { display: none; }
+    .head-provider, .head-id { display: none; }
+    .head-sub { font-size: 8px; }
+    .head-cwd { max-width: 100%; flex-basis: 100%; }
+    .effort-rail { grid-template-columns: repeat(6, 22px); }
+    .effort-readout { display: none; }
+    .head-stats { gap: 4px 9px; }
+    .stat-label { font-size: 6.5px; }
+    .stat-value { font-size: 8.5px; }
+    .composer-state { flex-basis: 100%; }
+    .q-top-meta { display: none; }
+    .modal .q-head h3 { font-size: 14px; }
+    .q-status { white-space: normal; }
+    .flow-steps { font-size: 6.5px; }
+    .review-row { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 7px; }
+    .rec-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .rec-head h2 { font-size: 22px; }
+    .rec-row { grid-template-columns: 22px minmax(0, 1fr); }
+    .rec-row-tag { grid-column: 2; }
+    .mock--compact { width: 100%; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — paper around the dark session mocks.
+     Product UI (session, question cards, modals, sheets, receipts) stays
+     inside .mock, which owns the dark palette above.
+     ========================================================================== */
+  html { color-scheme: light; scrollbar-color: #c7beae transparent; }
+  body {
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-size: 14px;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  .mock ::selection { background: #274763; color: var(--text); }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .mock ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .mock ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .mock { scrollbar-color: #2b3745 transparent; }
+  code {
+    background: #e7e0d3;
+    color: #3a342b;
+  }
+  a { color: var(--chrome-accent); }
+  a:hover { color: var(--chrome-ink); }
+  .mock a { color: #9cc8f0; }
+  .mock a:hover { color: #d6ecff; }
+  .mock code { background: #18212b; color: #d4e4f4; }
+
+  .topbar { border-bottom-color: var(--chrome-rule-soft); }
+  .brandline { color: var(--chrome-faint); }
+  .brand-word { color: var(--chrome-ink); }
+  .brand-slash { color: var(--chrome-rule-strong); }
+  .brand-sub { color: var(--chrome-faint); }
+  .glyph {
+    border-color: rgba(42, 98, 143, .55);
+  }
+  .glyph::before { border-color: rgba(42, 98, 143, .28); }
+  .glyph::after { background: rgba(42, 98, 143, .55); }
+  .topbar-meta { color: var(--chrome-faint); }
+  .status-dot {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 0 3px rgba(42, 98, 143, .12);
+  }
+  .sep { color: var(--chrome-rule-strong); }
+  .top-link { color: var(--chrome-accent); }
+  .top-link:hover { color: var(--chrome-ink); }
+  .top-link:focus-visible { outline-color: var(--chrome-accent); }
+
+  .study-head { border-bottom-color: var(--chrome-rule); }
+  .kicker { color: var(--chrome-amber); }
+  .kicker::before {
+    background: linear-gradient(90deg, var(--chrome-amber), rgba(138, 90, 16, 0));
+  }
+  h1 { color: var(--chrome-ink); }
+  .h1-dim { color: var(--chrome-muted); }
+  .lede { color: var(--chrome-muted); }
+  .lede b { color: var(--chrome-ink-soft); }
+  .study-links a {
+    color: var(--chrome-accent);
+    border-bottom-color: var(--chrome-rule);
+  }
+  .study-links a:hover {
+    color: var(--chrome-ink);
+    border-bottom-color: var(--chrome-rule-strong);
+  }
+  .study-links a:focus-visible { outline-color: var(--chrome-accent); }
+
+  /* Sticky anchor nav — paper bar, wraps at narrow widths. */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 18px 0 4px;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+  }
+  .jump a {
+    flex: 1 1 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    min-width: 0;
+    padding: 10px 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    border-radius: 0;
+    background: transparent;
+    color: var(--chrome-faint);
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .08em;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .jump a:last-child { border-right: 0; }
+  .jump a:first-child { color: var(--chrome-amber); border-color: var(--chrome-rule-soft); background: transparent; }
+  .jump a:hover {
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink);
+    border-color: var(--chrome-rule-soft);
+  }
+  .jump a:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -2px; }
+
+  .spec {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+  }
+  .spec-head {
+    border-bottom-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .spec-row dt { color: var(--chrome-faint); }
+  .spec-row dd { color: var(--chrome-ink-soft); }
+  .spec-row dd b { color: var(--chrome-accent); }
+  .spec-note {
+    border-top-color: var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+  }
+  .spec-note b { color: var(--chrome-ink-soft); }
+
+  .native {
+    border-color: var(--chrome-rule);
+    border-left-color: var(--chrome-accent);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .native-top { color: var(--chrome-faint); }
+  .native-top b { color: var(--chrome-accent); }
+  .native-item h3 { color: var(--chrome-accent); }
+  .native-item p { color: var(--chrome-muted); }
+  .native-note {
+    border-top-color: var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+  }
+  .native-note b { color: var(--chrome-amber); }
+
+  .study { scroll-margin-top: 74px; }
+  .study-heading { border-bottom-color: var(--chrome-rule); }
+  .study-num {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink-soft);
+  }
+  .study-num.is-current {
+    border-color: #d8c39d;
+    background: #f3ead8;
+    color: var(--chrome-amber);
+  }
+  .study-tag { color: var(--chrome-faint); }
+  .study-tag.is-current { color: var(--chrome-amber); }
+  .study-heading h2 { color: var(--chrome-ink); }
+  .study-what { color: var(--chrome-muted); }
+  .study-what b { color: var(--chrome-ink-soft); }
+  .study-source { color: var(--chrome-faint); }
+  .study-source code { background: #e7e0d3; color: #3a342b; }
+
+  .stage {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-bar {
+    border-bottom-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title { color: var(--chrome-ink-soft); }
+  .stage-divider { background: var(--chrome-rule); }
+  .stage-active { color: var(--chrome-amber); }
+  .stage-hint { color: var(--chrome-faint); }
+  .stage-state { color: var(--chrome-faint); }
+  .stage-btn {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper);
+    color: var(--chrome-ink-soft);
+  }
+  .stage-btn:hover:not(:disabled) {
+    background: var(--chrome-paper-deep);
+    border-color: var(--chrome-accent);
+    color: var(--chrome-ink);
+  }
+  .stage-btn:focus-visible { outline-color: var(--chrome-accent); }
+  .stage-canvas {
+    padding: 10px;
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+  }
+  .stage-feedback {
+    border-top-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .stage-feedback.is-active { color: var(--chrome-muted); }
+
+  .transport-note {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-muted);
+  }
+  .transport-note b { color: var(--chrome-ink-soft); }
+  .transport-note code { background: #e7e0d3; color: #3a342b; }
+  .transport-note .report-path { color: var(--chrome-async); }
+
+  .recommend { scroll-margin-top: 74px; }
+  .rec-head { border-bottom-color: var(--chrome-rule); }
+  .rec-kicker { color: var(--chrome-amber); }
+  .rec-head h2 { color: var(--chrome-ink); }
+  .rec-verdict {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink-soft);
+  }
+  .rec-copy p { color: var(--chrome-muted); }
+  .rec-copy p b { color: var(--chrome-ink); }
+  .rec-list li { color: var(--chrome-muted); }
+  .rec-list li::before { color: var(--chrome-accent); }
+  .rec-list b { color: var(--chrome-ink-soft); }
+  .rec-card {
+    border-color: var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+  }
+  .rec-card-head {
+    border-bottom-color: var(--chrome-rule);
+    color: var(--chrome-faint);
+  }
+  .rec-card-head b { color: var(--chrome-accent); }
+  .rec-row { border-bottom-color: var(--chrome-rule-soft); }
+  .rec-row-num { color: var(--chrome-faint); }
+  .rec-row-name { color: var(--chrome-muted); }
+  .rec-row-name b { color: var(--chrome-ink); }
+  .rec-row-name span { color: var(--chrome-faint); }
+  .rec-row-tag { color: var(--chrome-faint); }
+  .rec-row.is-pick { background: var(--chrome-accent-soft); }
+  .rec-row.is-pick .rec-row-tag { color: var(--chrome-done); }
+  .rec-row.is-hold .rec-row-tag { color: var(--chrome-amber); }
+
+  .foot { border-top-color: var(--chrome-rule); }
+  .foot-note { color: var(--chrome-faint); }
+  .foot-note a { color: var(--chrome-accent); }
+  .foot-note a:hover { color: var(--chrome-ink); }
+  .foot-meta { color: var(--chrome-faint); }
+
+  @media (max-width: 640px) {
+    .jump a { flex-basis: 92px; padding: 9px 6px; font-size: 7px; }
+    .study, .recommend { scroll-margin-top: 86px; }
+    .stage-canvas { padding: 7px; }
+  }
+  @media (max-width: 400px) {
+    .study, .recommend { scroll-margin-top: 112px; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+  <div class="topbar">
+    <div class="brandline">
+      <span class="glyph" aria-hidden="true"></span>
+      <span class="brand-word">skein</span>
+      <span class="brand-slash" aria-hidden="true">/</span>
+      <span class="brand-sub">study · question mode</span>
+    </div>
+    <div class="topbar-meta">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>local · no network</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="top-link" href="task-list.html">task list</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <a class="top-link" href="index.html">all prototypes →</a>
+    </div>
+  </div>
+
+  <header class="study-head">
+    <div>
+      <div class="kicker">QUESTION MODE · 2026-12-05</div>
+      <h1>Question mode,<br><span class="h1-dim">six ways.</span></h1>
+      <p class="lede">
+        Claude's <code>AskUserQuestion</code> is a blocking pause — up to four questions, and the turn
+        waits for a person. In today's Skein spawn the tool is not offered at all: no permission host,
+        no entry in <code>system/init.tools</code>. Five dark placements for the question the app will
+        need to host, from a centered modal to a 480 px bottom sheet — plus 00, the honest baseline.
+      </p>
+      <div class="study-links">
+        <a href="index.html">all prototypes →</a>
+        <a href="task-list.html">task list study</a>
+        <span>live 1× mock · file://</span>
+      </div>
+    </div>
+
+    <aside class="spec" aria-label="Study specification">
+      <div class="spec-head"><span>study card</span><b>06 states</b></div>
+      <div class="spec-body">
+        <dl class="spec-row"><dt>source</dt><dd>AskUserQuestion · native</dd></dl>
+        <dl class="spec-row"><dt>gate</dt><dd>permission host</dd></dl>
+        <dl class="spec-row"><dt>batch</dt><dd>1–4 questions</dd></dl>
+        <dl class="spec-row"><dt>options</dt><dd>2–4 each · Other</dd></dl>
+        <dl class="spec-row"><dt>answer</dt><dd>radio · checkbox · text</dd></dl>
+        <dl class="spec-row"><dt>keys</dt><dd>↑↓ · 1–5 · Enter · Esc</dd></dl>
+        <dl class="spec-row"><dt>mocks</dt><dd>6 shells · local only</dd></dl>
+        <dl class="spec-row"><dt>network</dt><dd><b>none</b></dd></dl>
+      </div>
+      <p class="spec-note">
+        This is a renderer study, <b>not a model call</b>. Every answer below becomes a local receipt
+        inside its mock; nothing is sent and no command runs.
+      </p>
+    </aside>
+  </header>
+
+  <!-- Sticky section nav — direct child of .page so it stays on screen. -->
+  <nav class="jump" aria-label="Sections">
+    <a href="#current">00 current</a>
+    <a href="#v01">01 modal</a>
+    <a href="#v02">02 inline</a>
+    <a href="#v03">03 composer</a>
+    <a href="#v04">04 sheet</a>
+    <a href="#v05">05 multi</a>
+    <a href="#recommendation">recommendation</a>
+  </nav>
+
+  <section class="native" aria-labelledby="native-title">
+    <div class="native-top" id="native-title">
+      <b>native · AskUserQuestion</b>
+      <span class="sep" aria-hidden="true">/</span>
+      <span>the model's own blocking question tool, gated by a permission host</span>
+    </div>
+    <div class="native-grid">
+      <div class="native-item">
+        <h3>A batch of 1–4</h3>
+        <p>One call carries <code>questions[]</code>. Each item has a short <code>header</code>, the <code>question</code> and 2–4 <code>options</code>.</p>
+      </div>
+      <div class="native-item">
+        <h3>Label plus description</h3>
+        <p>An option is <code>{ label, description }</code>. The label is the choice; the description says what it means in one muted line.</p>
+      </div>
+      <div class="native-item">
+        <h3>Single or multi</h3>
+        <p><code>multiSelect: true</code> turns radios into checkboxes. A batch can mix both, and one question can be answered with several choices.</p>
+      </div>
+      <div class="native-item">
+        <h3>Other stays available</h3>
+        <p>The free-text escape is an option row, not a hidden fallback. It needs its own input, validation and receipt text.</p>
+      </div>
+    </div>
+    <p class="native-note">
+      <b>Current behavior:</b> the live 2.1.327 probe found no permission host in today's spawn, so <b>AskUserQuestion is absent from <code>system/init.tools</code></b>; <code>--allowedTools AskUserQuestion</code> does not add it. With <code>--permission-prompt-tool=stdio</code> the CLI emits <code>control_request {subtype:"can_use_tool", requires_user_interaction:true}</code> and the client answers <code>{behavior:"allow", updatedInput:{questions, answers}}</code>. The tool is real; the <b>offer</b> is missing.
+    </p>
+  </section>
+
+  <!-- 00 · current behavior ------------------------------------------------ -->
+  <section class="study" id="current" aria-labelledby="current-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num is-current">00</span>
+          <span class="study-tag is-current">current behavior</span>
+        </div>
+        <h2 id="current-title">The tool isn't offered.</h2>
+        <p class="study-what">
+          With today's spawn there is no permission host, so <b>AskUserQuestion</b> never appears in
+          <code>system/init.tools</code>. Claude falls back to a plain-text question in the transcript,
+          and the composer is the only way to reply. This baseline makes no claim about auto-deny or a
+          hang; the tool was never offered.
+        </p>
+      </div>
+      <div class="study-source">
+        Baseline · no permission host<br>
+        <code>tools[]</code> probe · AskUserQuestion absent.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="current">
+      <header class="stage-bar">
+        <span class="stage-title">00 · current shell</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-active">CURRENT BEHAVIOR · tool not offered</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>tools[] 7 offered · AskUserQuestion absent</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="current" aria-label="Current session where AskUserQuestion is absent from the offered tool list and Claude asks in plain text"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">No tool call arrives because the tool is not offered. The composer is the only reply path today.</p>
+    </div>
+
+    <p class="transport-note">
+      <b>Transport · proven stdio path.</b> On <code>claude.exe 2.1.327</code>, adding
+      <code>--permission-prompt-tool=stdio</code> makes the tool available; the CLI sends
+      <code>control_request · can_use_tool</code> with <code>requires_user_interaction:true</code>, and
+      the client answers <code>{behavior:"allow", updatedInput:{questions, answers}}</code>. Skein needs
+      a permission host plus an answer endpoint before any surface below can exist. Probe notes:
+      <span class="report-path">reports/question-mode.md</span>.
+    </p>
+  </section>
+
+  <!-- 01 · centered modal --------------------------------------------------- -->
+  <section class="study" id="v01" aria-labelledby="v01-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">01</span>
+          <span class="study-tag">placement · centered modal</span>
+        </div>
+        <h2 id="v01-title">Claude's modal, in Skein's dark.</h2>
+        <p class="study-what">
+          Centered over a dimmed session, with the amber pill, a <b>1-of-2 pager</b> and radio rows.
+          What it tests: blocking focus, keyboard answer, and whether <b>Escape-to-skip</b> feels safe.
+        </p>
+      </div>
+      <div class="study-source">
+        Focus enters the dialog → Tab is trapped.<br>
+        Esc skips; reset reopens at 1 of 2.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v01">
+      <header class="stage-bar">
+        <span class="stage-title">01 · centered modal, Claude parity</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">dialog · Tab trapped · Esc skips</span>
+        <span class="stage-tools"><button type="button" class="stage-btn" data-reset>reset</button></span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 of 2 · waiting on you</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v01" aria-label="Session with a centered AskUserQuestion dialog"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Modal answers are local receipts; no model call is made. Reset reopens the question.</p>
+    </div>
+  </section>
+
+  <!-- 02 · inline at the tool row ------------------------------------------ -->
+  <section class="study" id="v02" aria-labelledby="v02-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">02</span>
+          <span class="study-tag">placement · inline transcript</span>
+        </div>
+        <h2 id="v02-title">The question stays in the transcript.</h2>
+        <p class="study-what">
+          No overlay: the <b>AskUserQuestion</b> row opens into a card at the point in the conversation,
+          and the session keeps scrolling. What it tests: answering in place without losing the
+          surrounding work.
+        </p>
+      </div>
+      <div class="study-source">
+        Row opens and closes; state is retained.<br>
+        Esc collapses the card; Enter advances.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v02">
+      <header class="stage-bar">
+        <span class="stage-title">02 · inline question card</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">inline · transcript scrolls · Esc collapses</span>
+        <span class="stage-tools"><button type="button" class="stage-btn" data-reset>reset</button></span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 of 2 · card open</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v02" aria-label="Session with an inline AskUserQuestion card at the tool row"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">The card lives in the scrolling transcript. Collapse it with Escape or the tool row.</p>
+    </div>
+  </section>
+
+  <!-- 03 · composer takeover ------------------------------------------------ -->
+  <section class="study" id="v03" aria-labelledby="v03-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">03</span>
+          <span class="study-tag">placement · composer takeover</span>
+        </div>
+        <h2 id="v03-title">The composer becomes the question.</h2>
+        <p class="study-what">
+          The question and options sit above the prompt area, with <b>Next and Skip in the composer
+          footer</b> and the transcript still visible. What it tests: one focused surface for the
+          answer and the next message.
+        </p>
+      </div>
+      <div class="study-source">
+        Prompt, attachments and send/stop stay.<br>
+        The transcript remains scrollable.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v03">
+      <header class="stage-bar">
+        <span class="stage-title">03 · composer takeover</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">composer owns the question · send/stop intact</span>
+        <span class="stage-tools"><button type="button" class="stage-btn" data-reset>reset</button></span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 of 2 · composer form</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v03" aria-label="Session where the composer becomes the AskUserQuestion form"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">The prompt, attachments and send/stop controls remain. Sending is a local simulation.</p>
+    </div>
+  </section>
+
+  <!-- 04 · bottom sheet at 480 --------------------------------------------- -->
+  <section class="study" id="v04" aria-labelledby="v04-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">04</span>
+          <span class="study-tag">placement · narrow window</span>
+        </div>
+        <h2 id="v04-title">A sheet for a narrow window.</h2>
+        <p class="study-what">
+          A compact bottom sheet above the composer in a <b>480 × 400</b> shell: one option per row,
+          pager, Skip/Next. What it tests: whether the same blocking flow survives a small viewport.
+        </p>
+      </div>
+      <div class="study-source">
+        Reference shell: 480 × 400.<br>
+        Sheet scrolls inside if the list outgrows it.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v04">
+      <header class="stage-bar">
+        <span class="stage-title">04 · bottom sheet at 480</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">480 × 400 · sheet above composer</span>
+        <span class="stage-tools"><button type="button" class="stage-btn" data-reset>reset</button></span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 of 2 · sheet open</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock mock--compact" data-mock="v04" aria-label="480 by 400 session with an AskUserQuestion bottom sheet"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">The 480 × 400 shell keeps its composer, footer and header stats. The sheet is local.</p>
+    </div>
+  </section>
+
+  <!-- 05 · multi-select and Other ------------------------------------------- -->
+  <section class="study" id="v05" aria-labelledby="v05-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">05</span>
+          <span class="study-tag">flow · multi-select + Other</span>
+        </div>
+        <h2 id="v05-title">Two answers, one review.</h2>
+        <p class="study-what">
+          A checkbox flow with <b>selected counts</b>, Other free text and a review step before
+          Confirm. What it tests: multi-select, validation and the receipt that proves what was
+          answered.
+        </p>
+      </div>
+      <div class="study-source">
+        Three steps: cuisine → avoid → review.<br>
+        Confirm writes a local receipt, not a message.
+      </div>
+    </div>
+
+    <div class="stage" data-stage="v05">
+      <header class="stage-bar">
+        <span class="stage-title">05 · multi-select + Other</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-hint">checkbox flow · review · local receipt</span>
+        <span class="stage-tools"><button type="button" class="stage-btn" data-reset>reset</button></span>
+        <span class="stage-spacer"></span>
+        <span class="stage-state" data-stage-state>1 of 3 · 0 selected</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="mock" data-mock="v05" aria-label="Session with a two-question multi-select flow and review step"></div>
+      </div>
+      <p class="stage-feedback" data-feedback aria-live="polite">Checkbox answers are validated, reviewed and recorded as a local receipt.</p>
+    </div>
+  </section>
+
+  <!-- Recommendation ------------------------------------------------------- -->
+  <section class="recommend" id="recommendation" aria-labelledby="rec-title">
+    <div class="rec-head">
+      <div>
+        <div class="rec-kicker">recommendation</div>
+        <h2 id="rec-title">Enable the host. Then ship 01 + 02.</h2>
+      </div>
+      <span class="rec-verdict">host first · 01 blocking · 02 flow</span>
+    </div>
+    <div class="rec-grid">
+      <div class="rec-copy">
+        <p>
+          None of these surfaces can exist until Skein runs a permission host that offers
+          <b>AskUserQuestion</b> and accepts the answer. Once <code>--permission-prompt-tool=stdio</code>
+          is wired, route the inbound <code>can_use_tool</code> frame, answer it with
+          <code>{behavior:"allow", updatedInput:{questions, answers}}</code>, and <b>then</b> render the
+          question. Enabling the host is the prerequisite; the card is the visible half.
+        </p>
+        <p>
+          After the host lands, use the <b>centered modal (01)</b> when the question blocks the turn:
+          it takes focus, dims the transcript, traps Tab and makes Escape a deliberate skip. Use the
+          <b>inline card (02)</b> when the question belongs to the conversation and the user may need the
+          surrounding tool output. Use <b>05</b> as the flow pattern when checkboxes, Other text or a
+          review step are required; <b>03</b> only when the question is effectively the next prompt;
+          <b>04</b> as the narrow-window form of 01.
+        </p>
+        <ul class="rec-list">
+          <li><b>Host first:</b> feature-detect <code>system/init.tools</code>, route <code>can_use_tool</code>, add an answer endpoint.</li>
+          <li><b>01 for blocking:</b> focus trap, Esc-to-skip, pager and a clear primary action.</li>
+          <li><b>02 for flow:</b> the answer stays attached to the tool row that asked it.</li>
+          <li><b>05 for multi:</b> counts, validation, review and a receipt are part of the control.</li>
+          <li><b>04 for narrow:</b> same blocking contract, one option per row above the composer.</li>
+          <li><b>Reject silent dismissal:</b> every path ends in an answer, a skip, or a local receipt.</li>
+        </ul>
+      </div>
+      <aside class="rec-card" aria-label="Placement ranking">
+        <div class="rec-card-head"><span>placement ranking</span><b>host · 01 + 02</b></div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">01</span>
+          <span class="rec-row-name"><b>Centered modal</b><span>blocking · focus trap · Esc skips</span></span>
+          <span class="rec-row-tag">ship</span>
+        </div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">02</span>
+          <span class="rec-row-name"><b>Inline card</b><span>conversation flow · transcript stays</span></span>
+          <span class="rec-row-tag">ship</span>
+        </div>
+        <div class="rec-row is-pick">
+          <span class="rec-row-num">05</span>
+          <span class="rec-row-name"><b>Multi-select flow</b><span>checkboxes · Other · review</span></span>
+          <span class="rec-row-tag">pattern</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">03</span>
+          <span class="rec-row-name"><b>Composer takeover</b><span>only when the question is the prompt</span></span>
+          <span class="rec-row-tag">hold</span>
+        </div>
+        <div class="rec-row is-hold">
+          <span class="rec-row-num">04</span>
+          <span class="rec-row-name"><b>Bottom sheet</b><span>narrow-window form of 01</span></span>
+          <span class="rec-row-tag">responsive</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p class="foot-note">
+      Static file, local only. Question data is synthetic and lives in this page. Open
+      <a href="index.html">all prototypes</a> or the
+      <a href="task-list.html">task list study</a>.
+    </p>
+    <p class="foot-meta">
+      <span>06 shells</span>
+      <span>AskUserQuestion · gated</span>
+      <span>local receipts</span>
+      <span>file://</span>
+    </p>
+  </footer>
+</div>
+<noscript>
+  <p style="max-width:70ch;margin:20px auto;padding:0 20px;color:#8c9bac;font:12px/1.6 monospace">
+    The six session mocks need JavaScript to build their shells and local interactions. No network calls are made.
+  </p>
+</noscript>
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* Data                                                                */
+  /* ------------------------------------------------------------------ */
+
+  const SINGLE = [
+    {
+      header: 'Cuisine',
+      question: 'What should we eat tonight?',
+      options: [
+        { label: 'Italian', desc: 'Pasta, pizza, risotto, gelato.' },
+        { label: 'Japanese', desc: 'Sushi, ramen, izakaya small plates.' },
+        { label: 'Mexican', desc: 'Tacos, mole, elote, aguas frescas.' },
+        { label: 'Indian', desc: 'Curry, dal, dosa, chutney.' },
+        { label: 'Other', desc: 'Type a cuisine or a specific dish.', other: true, placeholder: 'e.g. Thai, Ethiopian, a specific dish' },
+      ],
+    },
+    {
+      header: 'Scope',
+      question: 'How much should I plan?',
+      options: [
+        { label: 'One course', desc: 'A single strong dish.' },
+        { label: 'Main + side', desc: 'Balanced and quick to cook.' },
+        { label: 'Full menu', desc: 'Starter, main and dessert.' },
+        { label: 'Surprise me', desc: 'Pick the whole thing.' },
+        { label: 'Other', desc: 'Type a different constraint.', other: true, placeholder: 'e.g. keep it under 30 minutes' },
+      ],
+    },
+  ];
+
+  const MULTI = [
+    {
+      header: 'Cuisine',
+      question: 'Which cuisines should I shortlist?',
+      options: [
+        { label: 'Italian', desc: 'Pasta, pizza, risotto.' },
+        { label: 'Japanese', desc: 'Sushi, ramen, izakaya.' },
+        { label: 'Mexican', desc: 'Tacos, mole, elote.' },
+        { label: 'Indian', desc: 'Curry, dal, dosa.' },
+        { label: 'Other', desc: 'Add a cuisine or a dish.', other: true, placeholder: 'e.g. Thai, Ethiopian' },
+      ],
+    },
+    {
+      header: 'Avoid',
+      question: 'Anything to avoid?',
+      options: [
+        { label: 'No shellfish', desc: 'Shellfish stays out.' },
+        { label: 'Vegetarian', desc: 'No meat or fish.' },
+        { label: 'Gluten-free', desc: 'No wheat, barley or rye.' },
+        { label: 'Extra spicy', desc: 'Bring the heat.' },
+        { label: 'Other', desc: 'Add another restriction.', other: true, placeholder: 'e.g. no sesame' },
+      ],
+    },
+  ];
+
+  const MODELS = [
+    { short: 'sonnet', full: 'claude-sonnet-4.6' },
+    { short: 'opus', full: 'claude-opus-4.5' },
+    { short: 'haiku', full: 'claude-haiku-4.5' },
+  ];
+
+  const EFFORTS = [
+    { short: 'CLI', full: 'CLI default' },
+    { short: 'Low', full: 'Low' },
+    { short: 'Med', full: 'Medium' },
+    { short: 'High', full: 'High' },
+    { short: 'Xhigh', full: 'Xhigh' },
+    { short: 'Max', full: 'Max' },
+  ];
+
+  const MODE_COPY = {
+    modal: 'Question surface · centered modal. Answer above; Esc skips.',
+    inline: '',
+    composer: 'Question surface · composer takeover below.',
+    sheet: 'Question surface · bottom sheet above the composer.',
+  };
+
+  const CHECK_SVG = '<svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M1.6 5.2 4 7.5 8.4 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const RING_SVG = '<svg class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="7" fill="none" stroke="#26333f" stroke-width="2"/><circle cx="9" cy="9" r="7" fill="none" stroke="#73b7ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="43.98" stroke-dashoffset="25.51" transform="rotate(-90 9 9)"/></svg>';
+  const CHEV_SVG = '<svg width="7" height="7" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.5 3 4 5.5 6.5 3" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHEVRON_SVG = '<svg class="tool-chev" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M2.5 1.5 5.5 4 2.5 6.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
+
+  const all = (scope, selector) => Array.from(scope.querySelectorAll(selector));
+
+  /* ------------------------------------------------------------------ */
+  /* Shell                                                               */
+  /* ------------------------------------------------------------------ */
+
+  function effortHTML() {
+    return EFFORTS.map((effort, index) => (
+      '<button type="button" class="effort-step" role="radio" aria-checked="' + (index === 2 ? 'true' : 'false') + '" tabindex="' + (index === 2 ? '0' : '-1') + '" data-effort-index="' + index + '" aria-label="Effort ' + escapeHTML(effort.full) + '">' + escapeHTML(effort.short) + '</button>'
+    )).join('');
+  }
+
+  function headHTML(variant) {
+    const baseline = variant === 'current';
+    return (
+      '<header class="mock-head">' +
+        '<div class="head-main">' +
+          '<div class="head-kicker">' +
+            '<span class="' + (baseline ? 'status-pill is-idle' : 'status-pill') + '" data-status><i aria-hidden="true"></i><span data-status-text>' + (baseline ? 'no question tool' : 'needs input') + '</span></span>' +
+            '<span class="head-provider" data-provider>claude · sonnet 4.6</span>' +
+            '<span class="head-id">ses_7f3a09</span>' +
+          '</div>' +
+          '<h2 class="head-title">Dinner for six, planned</h2>' +
+          '<div class="head-sub">' +
+            '<span class="head-cwd">~/skein/notes/dinner</span>' +
+            '<span class="head-dot" aria-hidden="true">·</span>' +
+            '<button type="button" class="model-button" data-model aria-label="Model sonnet. Activate to cycle the model."><span data-model-text>sonnet</span> ' + CHEV_SVG.replace('width="7" height="7"', 'class="chev" width="7" height="7"') + '</button>' +
+            '<span class="effort-group"><span class="effort-label">effort</span><span class="effort-rail" role="radiogroup" aria-label="Effort level" style="--effort-fill:50%">' + effortHTML() + '</span><span class="effort-readout" data-effort-readout>Med</span></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="head-stats" role="group" aria-label="Session stats">' +
+          '<span class="head-stat"><span class="stat-label">msgs</span><span class="stat-value">14</span></span>' +
+          '<span class="head-stat is-tokens"><span class="stat-label">tokens</span><span class="stat-value">38.4k</span></span>' +
+          '<span class="head-stat stat-ring"><span class="stat-label">context</span><span class="stat-value">' + RING_SVG + '42%</span></span>' +
+          '<span class="head-stat is-cost"><span class="stat-label">cost</span><span class="stat-value">$0.38</span></span>' +
+        '</div>' +
+      '</header>'
+    );
+  }
+
+  function transcriptHTML(prefix, variant) {
+    if (variant === 'current') {
+      const tools = ['Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep', 'Task'];
+      return (
+        '<div class="init-strip" role="group" aria-label="system init tool list">' +
+          '<div class="init-head"><b>system/init · tools[]</b><span class="init-count">7 offered</span><span class="init-absent">AskUserQuestion absent</span></div>' +
+          '<div class="init-tools">' +
+            tools.map((tool) => '<span class="init-chip">' + tool + '</span>').join('') +
+            '<span class="init-sep" aria-hidden="true"></span>' +
+            '<span class="init-chip is-absent" aria-label="AskUserQuestion, not offered">AskUserQuestion</span>' +
+          '</div>' +
+          '<p class="init-note">No permission host in this spawn · <b>--allowedTools AskUserQuestion</b> does not add it.</p>' +
+        '</div>' +
+        '<div class="tx tx-user">' +
+          '<div class="tx-role">you<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:41</time></div>' +
+          '<div class="tx-user-block"><p>Dinner for six tonight. Something we can cook after work — read the pantry note first, and <b>ask me before you lock the menu</b>.</p></div>' +
+        '</div>' +
+        '<div class="tool-call tool-minor">' +
+          '<button type="button" class="tool-row" data-tool-toggle aria-expanded="false" aria-controls="' + prefix + '-read-detail">' +
+            '<span class="tool-dot" aria-hidden="true"></span>' +
+            '<span class="tool-name">Read</span>' +
+            '<span class="tool-summary">notes/pantry.md · 84 lines</span>' +
+            '<span class="tool-result">ok</span>' +
+            '<span class="tool-aff" aria-hidden="true">view</span>' +
+            CHEVRON_SVG +
+          '</button>' +
+          '<div class="tool-detail" id="' + prefix + '-read-detail" hidden><p class="tool-note"><b>pantry.md</b> · passata, rice, two limes, garlic, dried pasta, sesame oil, no shellfish in the fridge.</p></div>' +
+        '</div>' +
+        '<div class="tx tx-agent">' +
+          '<div class="tx-role">assistant<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:41</time></div>' +
+          '<p>I read the pantry note and the guest list. There are two decisions I shouldn\'t make for you, but this session has no question tool — so I\'ll ask in plain text.</p>' +
+          '<p class="plain-question"><span class="plain-label">plain text · no question tool</span>Which cuisine should we aim for tonight, and how much should I plan — one course, main and side, or a full menu? Tell me in the composer and I\'ll take it from there.</p>' +
+        '</div>' +
+        '<div class="tx tx-agent tx-trailing">' +
+          '<div class="tx-role">system<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:42</time></div>' +
+          '<p class="tx-note">AskUserQuestion is not in this session\'s tool list. There is no question card to answer; the composer is the only reply path.</p>' +
+        '</div>'
+      );
+    }
+    const expanded = variant === 'v02' || variant === 'v05';
+    return (
+      '<div class="tx tx-user">' +
+        '<div class="tx-role">you<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:41</time></div>' +
+        '<div class="tx-user-block"><p>Dinner for six tonight. Something we can cook after work — read the pantry note first, and <b>ask me before you lock the menu</b>.</p></div>' +
+      '</div>' +
+      '<div class="tool-call tool-minor">' +
+        '<button type="button" class="tool-row" data-tool-toggle aria-expanded="false" aria-controls="' + prefix + '-read-detail">' +
+          '<span class="tool-dot" aria-hidden="true"></span>' +
+          '<span class="tool-name">Read</span>' +
+          '<span class="tool-summary">notes/pantry.md · 84 lines</span>' +
+          '<span class="tool-result">ok</span>' +
+          '<span class="tool-aff" aria-hidden="true">view</span>' +
+          CHEVRON_SVG +
+        '</button>' +
+        '<div class="tool-detail" id="' + prefix + '-read-detail" hidden><p class="tool-note"><b>pantry.md</b> · passata, rice, two limes, garlic, dried pasta, sesame oil, no shellfish in the fridge.</p></div>' +
+      '</div>' +
+      '<div class="tx tx-agent">' +
+        '<div class="tx-role">assistant<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:41</time></div>' +
+        '<p>I read the pantry note and the guest list. There are two decisions I shouldn\'t make for you: <b>the cuisine</b> and <b>how much to plan</b>. I\'m asking now.</p>' +
+      '</div>' +
+      '<div class="tool-call is-question" data-question-call>' +
+        '<button type="button" class="tool-row" data-tool-toggle aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-controls="' + prefix + '-tool-detail">' +
+          '<span class="tool-dot" aria-hidden="true"></span>' +
+          '<span class="tool-name">AskUserQuestion</span>' +
+          '<span class="tool-summary" data-tool-summary>2 questions · waiting on you</span>' +
+          '<span class="tool-result" data-tool-result>needs input</span>' +
+          '<span class="tool-aff" aria-hidden="true">view</span>' +
+          CHEVRON_SVG +
+        '</button>' +
+        '<div class="tool-detail is-question" id="' + prefix + '-tool-detail" data-tool-detail' + (expanded ? '' : ' hidden') + '></div>' +
+      '</div>' +
+      '<div class="receipt-slot" data-receipt-slot aria-live="polite"></div>' +
+      '<div class="tx tx-agent tx-trailing">' +
+        '<div class="tx-role">assistant<span class="tx-rule" aria-hidden="true"></span><time class="tx-time">09:42</time></div>' +
+        '<p class="tx-note" data-wait-line>Waiting on your answer — the turn is paused here.</p>' +
+      '</div>'
+    );
+  }
+
+  function composerHTML(prefix, baseline) {
+    return (
+      '<div class="composer" data-composer>' +
+        '<div class="composer-head">' +
+          '<span class="composer-label">composer</span>' +
+          '<span class="composer-state' + (baseline ? '' : ' is-needs') + '" data-composer-state>' + (baseline ? 'tool not offered · plain text' : 'needs input · turn paused') + '</span>' +
+          '<button type="button" class="composer-stop" data-stop aria-label="Stop the turn"><span class="stop-sq" aria-hidden="true"></span>stop</button>' +
+        '</div>' +
+        '<div class="composer-attachments">' +
+          '<ul class="attach-list" data-attach-list aria-label="Attachments"></ul>' +
+        '</div>' +
+        '<textarea class="composer-input" data-input rows="2" aria-label="Message composer" placeholder="' + (baseline ? 'Reply to the assistant…' : 'Reply, or answer the question above…') + '"></textarea>' +
+        '<div class="composer-foot">' +
+          '<span class="composer-hint">⏎ send · ⇧⏎ newline</span>' +
+          '<span class="composer-meta"><span class="meta-chip">ctx <b>42%</b></span><span class="meta-chip">attached <b>1</b></span></span>' +
+          '<span class="composer-spacer"></span>' +
+          '<button type="button" class="stage-btn composer-attach" data-attach>+ attach</button>' +
+          '<button type="button" class="composer-send" data-send>send <span aria-hidden="true">↵</span></button>' +
+        '</div>' +
+        '<p class="composer-notice" data-notice role="status" aria-live="polite"></p>' +
+      '</div>'
+    );
+  }
+
+  function buildShell(mock, variant) {
+    mock.innerHTML = (
+      headHTML(variant) +
+      '<div class="mock-body">' +
+        '<div class="mock-main">' +
+          '<div class="mock-transcript">' +
+            '<div class="mock-scroll" id="' + variant + '-transcript" data-scroll tabindex="0" aria-label="Session transcript">' +
+              '<div class="mock-thread" data-thread>' + transcriptHTML(variant, variant) + '</div>' +
+            '</div>' +
+          '</div>' +
+          composerHTML(variant, variant === 'current') +
+        '</div>' +
+        '<div class="mock-minimap" aria-label="Transcript minimap">' +
+          '<div class="mm-track" data-mm role="scrollbar" tabindex="0" aria-orientation="vertical" aria-label="Transcript scroll position" aria-controls="' + variant + '-transcript" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+            '<div class="mm-window" data-mm-window></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<footer class="mock-foot">' +
+        '<span class="foot-fixture">dinner · question batch</span>' +
+        '<span class="foot-dot" aria-hidden="true">·</span>' +
+        '<span>6 mocks</span>' +
+        '<span class="foot-spacer"></span>' +
+        '<span class="foot-legend" aria-hidden="true">' +
+          '<span class="legend-item"><i class="sw sw-user"></i>you</span>' +
+          '<span class="legend-item"><i class="sw sw-assistant"></i>assistant</span>' +
+          '<span class="legend-item"><i class="sw sw-tool"></i>tool</span>' +
+          '<span class="legend-item"><i class="sw sw-question"></i>question</span>' +
+        '</span>' +
+        '<span>local only</span>' +
+      '</footer>'
+    );
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Shell interactions                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function setupShell(mock, variant) {
+    const stage = mock.closest('.stage');
+    const notice = mock.querySelector('[data-notice]');
+    const feedback = stage ? stage.querySelector('[data-feedback]') : null;
+    const attachList = mock.querySelector('[data-attach-list]');
+    const attachCount = mock.querySelector('.meta-chip b');
+    const state = { model: 0, effort: 2, attached: true, notice: '' };
+
+    function announce(text, tone) {
+      state.notice = text;
+      if (notice) {
+        notice.textContent = text;
+        notice.className = 'composer-notice is-live' + (tone === 'warn' ? ' is-warn' : '');
+      }
+      if (feedback) {
+        feedback.textContent = text;
+        feedback.classList.add('is-active');
+      }
+    }
+
+    function renderAttachments() {
+      if (!attachList) return;
+      attachList.innerHTML = state.attached
+        ? '<li class="attach-chip">' +
+            '<span class="attach-mark" aria-hidden="true">md</span>' +
+            '<span class="attach-body"><span class="attach-name">pantry-notes.md</span><span class="attach-meta">2.1 KB · local</span></span>' +
+            '<button type="button" class="attach-remove" data-attach-remove aria-label="Remove pantry-notes.md">×</button>' +
+          '</li>'
+        : '';
+      const meta = mock.querySelectorAll('.meta-chip b')[1];
+      if (meta) meta.textContent = state.attached ? '1' : '0';
+    }
+
+    function setEffort(index, focus) {
+      if (index < 0 || index >= EFFORTS.length) return;
+      state.effort = index;
+      all(mock, '[data-effort-index]').forEach((button, i) => {
+        button.setAttribute('aria-checked', i === index ? 'true' : 'false');
+        button.tabIndex = i === index ? 0 : -1;
+        if (focus && i === index) button.focus({ preventScroll: true });
+      });
+      const rail = mock.querySelector('.effort-rail');
+      if (rail) rail.style.setProperty('--effort-fill', ((index + 1) / EFFORTS.length * 100) + '%');
+      const readout = mock.querySelector('[data-effort-readout]');
+      if (readout) readout.textContent = EFFORTS[index].short;
+      announce('effort · ' + EFFORTS[index].full + ' · local only');
+    }
+
+    renderAttachments();
+
+    mock.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const remove = target.closest('[data-attach-remove]');
+      if (remove) {
+        state.attached = false;
+        renderAttachments();
+        announce('attachment removed · pantry-notes.md · local only');
+        return;
+      }
+
+      const attach = target.closest('[data-attach]');
+      if (attach) {
+        if (state.attached) {
+          announce('already attached · pantry-notes.md', 'warn');
+        } else {
+          state.attached = true;
+          renderAttachments();
+          announce('attachment added · pantry-notes.md · local only');
+        }
+        return;
+      }
+
+      const send = target.closest('[data-send]');
+      if (send) {
+        announce('simulated · send is local in this study; no model call.');
+        return;
+      }
+
+      const stop = target.closest('[data-stop]');
+      if (stop) {
+        if (stop.disabled) return;
+        announce('simulated · stop requested; this mock keeps its local state.', 'warn');
+        return;
+      }
+
+      const model = target.closest('[data-model]');
+      if (model) {
+        state.model = (state.model + 1) % MODELS.length;
+        const label = model.querySelector('[data-model-text]');
+        const provider = mock.querySelector('[data-provider]');
+        if (label) label.textContent = MODELS[state.model].short;
+        if (provider) provider.textContent = 'claude · ' + MODELS[state.model].full.replace('claude-', '').replace('-', ' ');
+        model.setAttribute('aria-label', 'Model ' + MODELS[state.model].short + '. Activate to cycle the model.');
+        announce('model · ' + MODELS[state.model].full + ' · local only');
+        return;
+      }
+
+      const effort = target.closest('[data-effort-index]');
+      if (effort) {
+        setEffort(Number(effort.getAttribute('data-effort-index')), false);
+        return;
+      }
+
+      const toggle = target.closest('[data-tool-toggle]');
+      if (toggle) {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        const detail = toggle.parentElement.querySelector('[data-tool-detail]');
+        if (detail) detail.hidden = expanded;
+      }
+    });
+
+    mock.addEventListener('keydown', (event) => {
+      if (!event.target.closest('[data-effort-index]')) return;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      let next = state.effort;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (state.effort + EFFORTS.length - 1) % EFFORTS.length;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (state.effort + 1) % EFFORTS.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = EFFORTS.length - 1;
+      setEffort(next, true);
+    });
+
+    // Minimap ------------------------------------------------------------
+    const scroll = mock.querySelector('[data-scroll]');
+    const track = mock.querySelector('[data-mm]');
+    const windowEl = mock.querySelector('[data-mm-window]');
+    const thread = mock.querySelector('[data-thread]');
+    if (!scroll || !track || !windowEl || !thread) return;
+
+    function blockClass(element) {
+      if (element.matches('.tx-user')) return 'is-user';
+      if (element.matches('.tx-agent')) return 'is-assistant';
+      if (element.matches('.tool-call.is-question')) return 'is-question';
+      if (element.matches('.tool-call')) return 'is-tool';
+      if (element.matches('.receipt-slot') && element.firstElementChild) return 'is-done';
+      return '';
+    }
+
+    function updateWindow() {
+      const total = Math.max(1, scroll.scrollHeight);
+      const height = Math.min(100, Math.max(8, scroll.clientHeight / total * 100));
+      const ratio = scroll.scrollTop / Math.max(1, total - scroll.clientHeight);
+      windowEl.style.height = height + '%';
+      windowEl.style.top = (Math.min(1, Math.max(0, ratio)) * (100 - height)) + '%';
+      track.setAttribute('aria-valuenow', String(Math.round(Math.min(1, Math.max(0, ratio)) * 100)));
+    }
+
+    function paintMinimap() {
+      all(track, '.mm-block').forEach((block) => block.remove());
+      const total = Math.max(1, thread.offsetHeight);
+      Array.from(thread.children).forEach((child) => {
+        if (!(child instanceof HTMLElement) || child.offsetHeight < 2) return;
+        const className = blockClass(child);
+        if (!className) return;
+        const block = document.createElement('span');
+        block.className = 'mm-block ' + className;
+        block.style.top = (child.offsetTop / total * 100) + '%';
+        block.style.height = Math.max(1.4, child.offsetHeight / total * 100) + '%';
+        track.insertBefore(block, windowEl);
+      });
+      updateWindow();
+    }
+
+    scroll.addEventListener('scroll', updateWindow, { passive: true });
+
+    track.addEventListener('click', (event) => {
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+      scroll.scrollTop = ratio * Math.max(0, scroll.scrollHeight - scroll.clientHeight);
+      updateWindow();
+    });
+
+    track.addEventListener('keydown', (event) => {
+      const step = 44;
+      const page = Math.max(80, scroll.clientHeight * 0.8);
+      if (event.key === 'ArrowDown') { event.preventDefault(); scroll.scrollTop += step; }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); scroll.scrollTop -= step; }
+      else if (event.key === 'PageDown') { event.preventDefault(); scroll.scrollTop += page; }
+      else if (event.key === 'PageUp') { event.preventDefault(); scroll.scrollTop -= page; }
+      else if (event.key === 'Home') { event.preventDefault(); scroll.scrollTop = 0; }
+      else if (event.key === 'End') { event.preventDefault(); scroll.scrollTop = scroll.scrollHeight; }
+      else return;
+      updateWindow();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => paintMinimap());
+      observer.observe(thread);
+      observer.observe(scroll);
+    }
+
+    paintMinimap();
+  }
+
+  function scrollToQuestion(mock) {
+    const scroll = mock.querySelector('[data-scroll]');
+    const row = mock.querySelector('[data-question-call] [data-tool-toggle]');
+    if (!scroll || !row) return;
+    const delta = row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+    scroll.scrollTop = Math.max(0, scroll.scrollTop + delta - 22);
+  }
+
+  function revealReceipt(mock) {
+    const scroll = mock.querySelector('[data-scroll]');
+    const receipt = mock.querySelector('[data-receipt-slot]');
+    if (!scroll || !receipt) return;
+    const gap = receipt.getBoundingClientRect().bottom - scroll.getBoundingClientRect().bottom;
+    if (gap > 0) scroll.scrollTop += gap + 8;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Shared question helpers                                             */
+  /* ------------------------------------------------------------------ */
+
+  function receiptHTML(kind, title, detail, meta) {
+    return (
+      '<div class="sys-receipt' + (kind === 'skipped' ? ' is-skipped' : '') + '" role="status">' +
+        '<span class="receipt-mark" aria-hidden="true">' + CHECK_SVG + '</span>' +
+        '<span class="receipt-copy">' +
+          '<span class="receipt-title">' + escapeHTML(title) + '</span>' +
+          '<span class="receipt-detail">' + detail + '</span>' +
+          '<span class="receipt-meta">' + escapeHTML(meta) + '</span>' +
+        '</span>' +
+      '</div>'
+    );
+  }
+
+  function resolvedNoteHTML(kind) {
+    return (
+      '<p class="tool-note"><b>' + (kind === 'answered' ? 'Answered locally.' : 'Skipped locally.') + '</b> ' +
+      (kind === 'answered' ? 'The receipt is below this row.' : 'No answer was recorded.') +
+      ' <button type="button" class="stage-btn" data-reopen>reopen</button></p>'
+    );
+  }
+
+  function setStatusPill(mock, text, tone) {
+    const pill = mock.querySelector('[data-status]');
+    const label = mock.querySelector('[data-status-text]');
+    if (!pill || !label) return;
+    pill.className = 'status-pill' + (tone === 'done' ? ' is-done' : tone === 'idle' ? ' is-idle' : '');
+    label.textContent = text;
+  }
+
+  function pendingShell(mock, mode, stepLabel) {
+    setStatusPill(mock, 'needs input', 'needs');
+    const toolCall = mock.querySelector('[data-question-call]');
+    if (toolCall) toolCall.classList.remove('is-answered');
+    const result = mock.querySelector('[data-tool-result]');
+    if (result) result.textContent = 'needs input';
+    const summary = mock.querySelector('[data-tool-summary]');
+    if (summary) summary.textContent = '2 questions · waiting on you';
+    const composerState = mock.querySelector('[data-composer-state]');
+    if (composerState) {
+      composerState.textContent = mode === 'composer' ? 'question mode · ' + stepLabel : 'needs input · turn paused';
+      composerState.className = 'composer-state is-needs';
+    }
+    const stop = mock.querySelector('[data-stop]');
+    if (stop) stop.disabled = false;
+    const wait = mock.querySelector('[data-wait-line]');
+    if (wait) wait.textContent = 'Waiting on your answer — the turn is paused here.';
+  }
+
+  function resolvedShell(mock, kind, summary) {
+    setStatusPill(mock, kind === 'answered' ? 'answered' : 'skipped', kind === 'answered' ? 'done' : 'idle');
+    const toolCall = mock.querySelector('[data-question-call]');
+    if (toolCall) toolCall.classList.toggle('is-answered', kind === 'answered');
+    const result = mock.querySelector('[data-tool-result]');
+    if (result) result.textContent = kind === 'answered' ? 'answered' : 'skipped';
+    const toolSummary = mock.querySelector('[data-tool-summary]');
+    if (toolSummary) toolSummary.textContent = summary;
+    const composerState = mock.querySelector('[data-composer-state]');
+    if (composerState) {
+      composerState.textContent = kind === 'answered' ? 'ready · answer recorded locally' : 'ready · question skipped';
+      composerState.className = 'composer-state is-ready';
+    }
+    const stop = mock.querySelector('[data-stop]');
+    if (stop) stop.disabled = true;
+    const wait = mock.querySelector('[data-wait-line]');
+    if (wait) {
+      wait.textContent = kind === 'answered'
+        ? 'Answer received locally. No next turn is started in this study.'
+        : 'Question skipped locally. The next turn is not started in this study.';
+    }
+  }
+
+  function stageFeedback(mock, text) {
+    const stage = mock.closest('.stage');
+    const feedback = stage ? stage.querySelector('[data-feedback]') : null;
+    if (feedback) feedback.textContent = text;
+  }
+
+  function bindDetailReopen(detail, callback) {
+    if (!detail || detail.dataset.reopenBound === 'true') return;
+    detail.dataset.reopenBound = 'true';
+    detail.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest('[data-reopen]')) callback();
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 01–04 · single select                                              */
+  /* ------------------------------------------------------------------ */
+
+  function questionBodyHTML(prefix, state) {
+    const question = SINGLE[state.step];
+    const answer = state.answers[state.step];
+    return (
+      '<div class="q-top">' +
+        '<span class="needs-pill"><i aria-hidden="true"></i>Needs your input</span>' +
+        '<span class="q-top-meta">' + escapeHTML(question.header) + ' · ' + (state.step + 1) + ' of ' + SINGLE.length + '</span>' +
+      '</div>' +
+      '<div class="q-head">' +
+        '<div class="q-head-text">' +
+          '<p class="q-header-line">' + escapeHTML(question.header) + '</p>' +
+          '<h3 id="' + prefix + '-question-title">' + escapeHTML(question.question) + '</h3>' +
+        '</div>' +
+        '<div class="pager" role="group" aria-label="Question pager">' +
+          '<button type="button" class="pager-btn" data-q-prev aria-label="Previous question"' + (state.step === 0 ? ' disabled' : '') + '>‹</button>' +
+          '<span class="pager-count" data-q-count>' + (state.step + 1) + ' of ' + SINGLE.length + '</span>' +
+          '<button type="button" class="pager-btn" data-q-nextp aria-label="Next question"' + (state.step === SINGLE.length - 1 ? ' disabled' : '') + '>›</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="q-options" role="radiogroup" aria-labelledby="' + prefix + '-question-title" data-q-options>' +
+        SINGLE[state.step].options.map((option, index) => optionHTML(prefix, state, option, index, answer)).join('') +
+      '</div>'
+    );
+  }
+
+  function optionHTML(prefix, state, option, index, answer) {
+    const selected = answer === option.label;
+    const tabbable = selected || (!answer && index === 0);
+    const labelId = prefix + '-o' + state.step + '-' + index + '-label';
+    const descId = prefix + '-o' + state.step + '-' + index + '-desc';
+    const otherId = prefix + '-other-' + state.step;
+    return (
+      '<button type="button" class="opt-row' + (selected ? ' is-selected' : '') + '" role="radio" aria-checked="' + (selected ? 'true' : 'false') + '" tabindex="' + (tabbable ? '0' : '-1') + '" data-opt-index="' + index + '" aria-labelledby="' + labelId + '" aria-describedby="' + descId + '">' +
+        '<span class="opt-dot" aria-hidden="true"></span>' +
+        '<span class="opt-copy">' +
+          '<span class="opt-label" id="' + labelId + '">' + escapeHTML(option.label) + '</span>' +
+          '<span class="opt-dash" aria-hidden="true">—</span>' +
+          '<span class="opt-desc" id="' + descId + '">' + escapeHTML(option.desc) + '</span>' +
+        '</span>' +
+        '<span class="opt-key" aria-hidden="true">' + (index + 1) + '</span>' +
+      '</button>' +
+      (option.other
+        ? '<div class="other-slot" data-other-slot="' + state.step + '"' + (selected ? '' : ' hidden') + '>' +
+            '<label class="sr-only" for="' + otherId + '">Other answer for ' + escapeHTML(SINGLE[state.step].question) + '</label>' +
+            '<input class="other-input" id="' + otherId + '" type="text" data-other-input value="' + escapeHTML(state.other[state.step]) + '" placeholder="' + escapeHTML(option.placeholder) + '" autocomplete="off">' +
+          '</div>'
+        : '')
+    );
+  }
+
+  function makeSingleQuestion(mock, variant, mode) {
+    const prefix = variant;
+    const stage = mock.closest('.stage');
+    const stageState = stage ? stage.querySelector('[data-stage-state]') : null;
+    const detail = mock.querySelector('[data-tool-detail]');
+    const receiptSlot = mock.querySelector('[data-receipt-slot]');
+    const toolRow = mock.querySelector('[data-question-call] [data-tool-toggle]');
+    const toolCall = mock.querySelector('[data-question-call]');
+    const toolSummary = mock.querySelector('[data-tool-summary]');
+    const composer = mock.querySelector('.composer');
+    const state = {
+      step: 0,
+      answers: new Array(SINGLE.length).fill(null),
+      other: new Array(SINGLE.length).fill(''),
+      status: '',
+      resolved: false,
+      kind: null,
+      armed: false,
+    };
+    let layer = null;
+    let panelHost = null;
+    let actionsHost = null;
+    let modalDialog = null;
+
+    function current() { return SINGLE[state.step]; }
+    function selectedLabel(index) {
+      const answer = state.answers[index];
+      if (!answer) return 'no answer';
+      if (answer === 'Other') {
+        const text = state.other[index].trim();
+        return text ? 'Other: ' + text : 'Other';
+      }
+      return answer;
+    }
+    function otherMissing(index) {
+      return state.answers[index] === 'Other' && !state.other[index].trim();
+    }
+    function isValid(index) {
+      return Boolean(state.answers[index]) && !otherMissing(index);
+    }
+    function statusText() {
+      if (state.status) return state.status;
+      const answer = state.answers[state.step];
+      if (!answer) return 'Select one option · arrows move · 1–5 pick';
+      if (otherMissing(state.step)) return 'Type the Other answer, or choose another option.';
+      return 'Selected · ' + (answer === 'Other' ? 'Other' : answer) + ' · Enter continues';
+    }
+    function footHTML() {
+      return (
+        '<div class="q-foot">' +
+          '<button type="button" class="btn-ghost" data-q-skip>Skip</button>' +
+          '<p class="q-status' + (state.status ? ' is-warn' : '') + '" data-q-status role="status" aria-live="polite">' + escapeHTML(statusText()) + '</p>' +
+          '<span class="kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>↵</kbd> next</span>' +
+          '<button type="button" class="btn-next" data-q-next' + (isValid(state.step) ? '' : ' disabled') + '>Next</button>' +
+        '</div>'
+      );
+    }
+    function panelHTML() {
+      return '<div class="q-panel"><div class="q-body">' + questionBodyHTML(prefix, state) + '</div>' + footHTML() + '</div>';
+    }
+    function actionsHTML() {
+      return (
+        '<button type="button" class="btn-ghost" data-q-skip>Skip</button>' +
+        '<button type="button" class="btn-next" data-q-next' + (isValid(state.step) ? '' : ' disabled') + '>Next</button>' +
+        '<span class="kbd-hint" aria-hidden="true"><kbd>Ctrl</kbd><kbd>↵</kbd></span>'
+      );
+    }
+
+    function ensureLayer() {
+      if (mode === 'modal') {
+        if (layer) return;
+        layer = document.createElement('div');
+        layer.className = 'modal-layer';
+        mock.appendChild(layer);
+        layer.addEventListener('click', onClick);
+        layer.addEventListener('input', onInput);
+        layer.addEventListener('keydown', onKeydown);
+      }
+      if (mode === 'sheet') {
+        if (layer) return;
+        layer = document.createElement('div');
+        layer.className = 'sheet-layer';
+        const transcript = mock.querySelector('.mock-transcript');
+        if (transcript) transcript.appendChild(layer);
+        layer.addEventListener('click', onClick);
+        layer.addEventListener('input', onInput);
+        layer.addEventListener('keydown', onKeydown);
+      }
+    }
+
+    function render(focus) {
+      if (mode === 'modal') {
+        ensureLayer();
+        layer.hidden = false;
+        layer.innerHTML =
+          '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="' + prefix + '-question-title" aria-describedby="' + prefix + '-desc" tabindex="-1">' +
+            panelHTML() +
+            '<p class="sr-only" id="' + prefix + '-desc">Question ' + (state.step + 1) + ' of ' + SINGLE.length + '. Use arrow keys to choose an option, Enter for next, Escape to skip.</p>' +
+          '</div>';
+        panelHost = layer.querySelector('.modal');
+        modalDialog = panelHost;
+      } else if (mode === 'inline') {
+        detail.hidden = false;
+        detail.innerHTML = '<div class="inline-q" role="region" aria-label="AskUserQuestion, two questions">' + panelHTML() + '</div>';
+        panelHost = detail;
+      } else if (mode === 'sheet') {
+        ensureLayer();
+        layer.hidden = false;
+        layer.innerHTML =
+          '<div class="sheet" role="dialog" aria-labelledby="' + prefix + '-question-title" aria-describedby="' + prefix + '-desc">' +
+            '<div class="sheet-handle" aria-hidden="true"><i></i></div>' +
+            panelHTML() +
+            '<p class="sr-only" id="' + prefix + '-desc">Question ' + (state.step + 1) + ' of ' + SINGLE.length + '. Use the options or the pager, then Next; Skip records no answer.</p>' +
+          '</div>';
+        panelHost = layer.querySelector('.sheet');
+        modalDialog = panelHost;
+      } else {
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.className = 'takeover-q';
+          composer.prepend(layer);
+          composer.addEventListener('click', onClick);
+          composer.addEventListener('input', onInput);
+          composer.addEventListener('keydown', onKeydown);
+        }
+        if (!actionsHost) {
+          actionsHost = document.createElement('div');
+          actionsHost.className = 'takeover-controls';
+          const foot = composer.querySelector('.composer-foot');
+          if (foot) foot.prepend(actionsHost);
+        }
+        layer.hidden = false;
+        actionsHost.hidden = false;
+        layer.setAttribute('role', 'region');
+        layer.setAttribute('aria-label', 'AskUserQuestion, question ' + (state.step + 1) + ' of ' + SINGLE.length);
+        layer.innerHTML = '<div class="q-panel is-embedded"><div class="q-body">' + questionBodyHTML(prefix, state) + '</div><p class="q-status' + (state.status ? ' is-warn' : '') + '" data-q-status role="status" aria-live="polite">' + escapeHTML(statusText()) + '</p></div>';
+        actionsHost.innerHTML = actionsHTML();
+        panelHost = layer;
+      }
+
+      findNext();
+      if (focus) focusFirstOption();
+    }
+
+    function paint() {
+      const question = current();
+      const answer = state.answers[state.step];
+      const scope = mode === 'composer' ? composer : panelHost;
+      if (!scope) return;
+      all(scope, '[data-opt-index]').forEach((row) => {
+        const index = Number(row.getAttribute('data-opt-index'));
+        const selected = question.options[index] && question.options[index].label === answer;
+        row.classList.toggle('is-selected', selected);
+        row.setAttribute('aria-checked', selected ? 'true' : 'false');
+        row.tabIndex = selected || (!answer && index === 0) ? 0 : -1;
+      });
+      all(scope, '[data-other-slot]').forEach((slot) => {
+        slot.hidden = !(answer === 'Other');
+      });
+      [panelHost, actionsHost].forEach((host) => {
+        if (!host) return;
+        const status = host.querySelector('[data-q-status]');
+        if (status) {
+          status.textContent = statusText();
+          status.classList.toggle('is-warn', Boolean(state.status));
+        }
+        const next = host.querySelector('[data-q-next]');
+        if (next) next.disabled = !isValid(state.step);
+      });
+      updateStage();
+    }
+
+    function updateStage() {
+      if (!stageState) return;
+      if (state.resolved) return;
+      const answer = state.answers[state.step];
+      stageState.textContent = (state.step + 1) + ' of ' + SINGLE.length + ' · ' +
+        (answer ? (answer === 'Other' ? 'Other selected' : answer + ' selected') : 'waiting on you');
+    }
+
+    function updatePending() {
+      pendingShell(mock, mode, (state.step + 1) + ' of 2');
+      if (toolSummary) toolSummary.textContent = mode === 'modal' ? '2 questions · dialog open' : mode === 'composer' ? '2 questions · in composer' : mode === 'sheet' ? '2 questions · sheet open' : '2 questions · card open';
+      updateStage();
+    }
+
+    function syncModeDetail() {
+      if (mode === 'inline') {
+        detail.hidden = false;
+        toolRow.setAttribute('aria-expanded', 'true');
+      } else {
+        detail.hidden = true;
+        toolRow.setAttribute('aria-expanded', 'false');
+        detail.innerHTML = '<p class="tool-note">' + escapeHTML(MODE_COPY[mode]) + '</p>';
+      }
+    }
+
+    function focusFirstOption() {
+      if (!panelHost) return;
+      const rows = all(panelHost, '[data-opt-index]');
+      if (!rows.length) return;
+      const selected = rows.find((row) => row.getAttribute('aria-checked') === 'true');
+      (selected || rows[0]).focus({ preventScroll: true });
+    }
+
+    function focusOther() {
+      if (!panelHost) return;
+      const input = panelHost.querySelector('[data-other-input]');
+      if (input) input.focus({ preventScroll: true });
+    }
+
+    function findNext() {
+      if (!panelHost) return;
+      const next = panelHost.querySelector('[data-q-next]');
+      if (next) next.disabled = !isValid(state.step);
+    }
+
+    function choose(index, focusOtherInput) {
+      const option = current().options[index];
+      if (!option) return;
+      state.answers[state.step] = option.label;
+      state.status = '';
+      paint();
+      updateStage();
+      stageFeedback(mock, 'Selected · ' + option.label + ' · local only. No model call.');
+      if (focusOtherInput && option.other) focusOther();
+    }
+
+    function go(step) {
+      if (step < 0 || step >= SINGLE.length) return;
+      state.step = step;
+      state.status = '';
+      render(true);
+      updatePending();
+      paint();
+      paintMinimap(mock);
+      stageFeedback(mock, 'Question ' + (state.step + 1) + ' of ' + SINGLE.length + ' · local only. No model call.');
+    }
+
+    function next() {
+      if (!isValid(state.step)) {
+        state.status = !state.answers[state.step]
+          ? 'Choose an option before continuing.'
+          : 'Type the Other answer before continuing.';
+        paint();
+        if (state.answers[state.step] === 'Other') focusOther();
+        else focusFirstOption();
+        return;
+      }
+      if (state.step < SINGLE.length - 1) {
+        go(state.step + 1);
+      } else {
+        resolve('answered');
+      }
+    }
+
+    function skip() {
+      resolve('skipped');
+    }
+
+    function resolve(kind) {
+      if (state.resolved) return;
+      state.resolved = true;
+      state.kind = kind;
+      state.armed = false;
+      if (mode === 'modal' || mode === 'sheet') {
+        if (layer) layer.hidden = true;
+      }
+      if (mode === 'composer') {
+        if (layer) layer.hidden = true;
+        if (actionsHost) actionsHost.hidden = true;
+      }
+      if (mode === 'inline') {
+        detail.hidden = true;
+        toolRow.setAttribute('aria-expanded', 'false');
+      }
+      detail.innerHTML = resolvedNoteHTML(kind);
+      detail.hidden = true;
+      toolRow.setAttribute('aria-expanded', 'false');
+
+      const labels = SINGLE.map((question, index) => selectedLabel(index));
+      const detailHTML = SINGLE.map((question, index) => (index + 1) + ' ' + escapeHTML(question.header) + ' · ' + escapeHTML(labels[index])).join('<br>');
+      if (kind === 'answered') {
+        const title = 'answered · ' + labels.join(' → ');
+        receiptSlot.innerHTML = receiptHTML('answered', title, detailHTML, 'local receipt · would resume the turn · no model call');
+        resolvedShell(mock, 'answered', 'answered · ' + labels.join(' → '));
+        if (stageState) stageState.textContent = 'answered · ' + labels.join(' → ');
+        stageFeedback(mock, 'Local receipt · ' + labels.join(' → ') + '. No model call. Reset reopens the question.');
+      } else {
+        receiptSlot.innerHTML = receiptHTML('skipped', 'skipped · no answer', 'No option was chosen. The question is dismissed locally.', 'local skip · no answer recorded · no model call');
+        resolvedShell(mock, 'skipped', 'skipped · no answer');
+        if (stageState) stageState.textContent = 'skipped · no answer';
+        stageFeedback(mock, 'Skipped locally · no answer recorded. Reset reopens the question.');
+      }
+      if (kind === 'answered') toolSummary.textContent = 'answered · ' + labels.join(' → ');
+      else toolSummary.textContent = 'skipped · no answer';
+      if (toolCall) toolCall.classList.toggle('is-answered', kind === 'answered');
+      toolRow.focus({ preventScroll: true });
+      revealReceipt(mock);
+      paintMinimap(mock);
+    }
+
+    function openState(focus) {
+      state.resolved = false;
+      state.kind = null;
+      state.armed = false;
+      state.step = 0;
+      state.answers = new Array(SINGLE.length).fill(null);
+      state.other = new Array(SINGLE.length).fill('');
+      state.status = '';
+      if (receiptSlot) receiptSlot.innerHTML = '';
+      if (mode !== 'inline') {
+        detail.innerHTML = '<p class="tool-note">' + escapeHTML(MODE_COPY[mode]) + '</p>';
+        detail.hidden = true;
+        toolRow.setAttribute('aria-expanded', 'false');
+      }
+      updatePending();
+      render(false);
+      if (mode === 'inline') {
+        detail.hidden = false;
+        toolRow.setAttribute('aria-expanded', 'true');
+      }
+      updatePending();
+      scrollToQuestion(mock);
+      if (focus) focusFirstOption();
+    }
+
+    function reset(focus) {
+      openState(Boolean(focus));
+      stageFeedback(mock, 'Question reopened at 1 of 2 · local only.');
+    }
+
+    function collapseInline() {
+      if (mode !== 'inline' || state.resolved) return;
+      detail.hidden = true;
+      toolRow.setAttribute('aria-expanded', 'false');
+      toolRow.focus({ preventScroll: true });
+      stageFeedback(mock, 'Question card collapsed · open the AskUserQuestion row to continue. State is retained.');
+    }
+
+    function trapTab(event) {
+      const dialog = modalDialog;
+      if (!dialog) return;
+      const focusables = all(dialog, 'button:not([disabled]), input:not([disabled]), [tabindex="0"]')
+        .filter((element) => element.offsetParent !== null);
+      if (!focusables.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function onClick(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      if (target.closest('[data-reopen]')) { reset(true); return; }
+      const option = target.closest('[data-opt-index]');
+      if (option) {
+        choose(Number(option.getAttribute('data-opt-index')), false);
+        return;
+      }
+      if (target.closest('[data-q-prev]')) { go(state.step - 1); return; }
+      if (target.closest('[data-q-nextp]')) { go(state.step + 1); return; }
+      if (target.closest('[data-q-skip]')) { skip(); return; }
+      if (target.closest('[data-q-next]')) { next(); }
+    }
+
+    function onInput(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.matches('[data-other-input]')) return;
+      state.other[state.step] = target.value;
+      state.status = '';
+      paint();
+    }
+
+    function onKeydown(event) {
+      if (state.resolved) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const typing = target && target.matches('input[type="text"], textarea');
+      if (event.key === 'Escape') {
+        if (mode === 'modal' || mode === 'sheet') {
+          event.preventDefault();
+          skip();
+        } else if (mode === 'inline') {
+          event.preventDefault();
+          collapseInline();
+        }
+        return;
+      }
+      if (mode === 'modal' && event.key === 'Tab') {
+        trapTab(event);
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        next();
+        return;
+      }
+      if (event.key === 'Enter') {
+        if (target && target.closest('[data-q-skip], [data-q-prev], [data-q-nextp], [data-q-next]')) return;
+        if (target && target.matches('textarea')) return;
+        event.preventDefault();
+        if (!typing && target) {
+          const option = target.closest('[data-opt-index]');
+          if (option) {
+            const index = Number(option.getAttribute('data-opt-index'));
+            if (state.answers[state.step] !== current().options[index].label) choose(index, false);
+          }
+        }
+        next();
+        return;
+      }
+      if (typing) return;
+      if (!target) return;
+      if (/^[1-5]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        const option = current().options[index];
+        if (option) {
+          event.preventDefault();
+          choose(index, Boolean(option.other));
+        }
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        const option = target.closest('[data-opt-index]');
+        if (!option) return;
+        event.preventDefault();
+        const rows = all(panelHost, '[data-opt-index]');
+        const currentIndex = rows.indexOf(option);
+        const direction = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+        const nextIndex = (currentIndex + direction + rows.length) % rows.length;
+        choose(nextIndex, false);
+        rows[nextIndex].focus({ preventScroll: true });
+      }
+    }
+
+    // focusin guard for the modal; armed only after focus has entered the dialog.
+    document.addEventListener('focusin', (event) => {
+      if (mode !== 'modal' || state.resolved || !layer || layer.hidden || !modalDialog) return;
+      if (modalDialog.contains(event.target)) {
+        state.armed = true;
+        return;
+      }
+      if (!state.armed) return;
+      const first = modalDialog.querySelector('button:not([disabled]), input:not([disabled]), [tabindex="0"]');
+      if (first) first.focus({ preventScroll: true });
+    });
+
+    if (detail) bindDetailReopen(detail, () => reset(true));
+    if (mode === 'inline') {
+      detail.addEventListener('click', onClick);
+      detail.addEventListener('input', onInput);
+      detail.addEventListener('keydown', onKeydown);
+    }
+    if (mode === 'composer') {
+      composer.addEventListener('click', onClick);
+      composer.addEventListener('input', onInput);
+      composer.addEventListener('keydown', onKeydown);
+    }
+
+    openState(false);
+    bindDetailReopen(detail, () => reset(true));
+    return { reset, skip, focusFirst: focusFirstOption };
+  }
+
+  function paintMinimap(mock) {
+    const scroll = mock.querySelector('[data-scroll]');
+    if (scroll) scroll.dispatchEvent(new Event('scroll'));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 05 · multi-select flow                                              */
+  /* ------------------------------------------------------------------ */
+
+  function makeMultiFlow(mock) {
+    const prefix = 'v05';
+    const stage = mock.closest('.stage');
+    const stageState = stage ? stage.querySelector('[data-stage-state]') : null;
+    const detail = mock.querySelector('[data-tool-detail]');
+    const receiptSlot = mock.querySelector('[data-receipt-slot]');
+    const toolRow = mock.querySelector('[data-question-call] [data-tool-toggle]');
+    const toolCall = mock.querySelector('[data-question-call]');
+    const toolSummary = mock.querySelector('[data-tool-summary]');
+    const state = {
+      step: 0,
+      picks: [[], []],
+      other: ['', ''],
+      status: '',
+      resolved: false,
+      kind: null,
+    };
+    let panelHost = null;
+
+    const totalSteps = 3;
+
+    function otherMissing(index) {
+      return state.picks[index].includes('Other') && !state.other[index].trim();
+    }
+    function totalSelected() {
+      return state.picks[0].length + state.picks[1].length;
+    }
+    function countStep(index) {
+      return state.picks[index].length;
+    }
+    function selectionWord(count) {
+      return count + ' selection' + (count === 1 ? '' : 's');
+    }
+    function labelFor(index, label) {
+      if (label === 'Other') {
+        const text = state.other[index].trim();
+        return text ? 'Other: ' + text : 'Other';
+      }
+      return label;
+    }
+    function reviewValues(index) {
+      if (!state.picks[index].length) return [];
+      return state.picks[index].map((label) => labelFor(index, label));
+    }
+    function valid(index) {
+      if (index === 0) return state.picks[0].length > 0 && !otherMissing(0);
+      if (index === 1) return !otherMissing(0) && !otherMissing(1);
+      return state.picks[0].length > 0 && !otherMissing(0) && !otherMissing(1);
+    }
+    function statusText() {
+      if (state.status) return state.status;
+      if (state.step === 0) {
+        if (!state.picks[0].length) return 'Select at least one cuisine · Space toggles';
+        if (otherMissing(0)) return 'Type the Other cuisine, or uncheck it.';
+        return countStep(0) + ' selected · Next continues';
+      }
+      if (state.step === 1) {
+        if (otherMissing(0) || otherMissing(1)) return 'Type the Other answer, or uncheck it.';
+        return countStep(1) ? countStep(1) + ' selected · Review next' : 'No restrictions selected · optional';
+      }
+      return selectionWord(totalSelected()) + ' · confirm to write the receipt';
+    }
+    function nextLabel() {
+      return state.step === 0 ? 'Next' : state.step === 1 ? 'Review' : 'Confirm answers';
+    }
+
+    function stepsHTML() {
+      const labels = ['Cuisine', 'Avoid', 'Review'];
+      return (
+        '<ol class="flow-steps" aria-label="Answer flow">' +
+          labels.map((label, index) => {
+            const done = index < state.step;
+            const current = index === state.step;
+            return '<li class="' + (done ? 'is-done' : '') + (current ? ' is-current' : '') + '"' + (current ? ' aria-current="step"' : '') + '><b aria-hidden="true">' + (done ? '✓' : index + 1) + '</b>' + label + '</li>';
+          }).join('') +
+        '</ol>'
+      );
+    }
+
+    function flowHeadHTML() {
+      if (state.step === 2) {
+        return (
+          '<div class="q-head">' +
+            '<div class="q-head-text"><p class="q-header-line">Review · 2 of 2 answered</p><h3 id="' + prefix + '-question-title" data-flow-title tabindex="-1">Review your answers</h3></div>' +
+            '<span class="sel-count is-on">' + totalSelected() + ' selected</span>' +
+          '</div>'
+        );
+      }
+      const question = MULTI[state.step];
+      return (
+        '<div class="q-head">' +
+          '<div class="q-head-text">' +
+            '<p class="q-header-line">' + escapeHTML(question.header) + ' · question ' + (state.step + 1) + ' of 2 · multi-select</p>' +
+            '<h3 id="' + prefix + '-question-title" data-flow-title tabindex="-1">' + escapeHTML(question.question) + '</h3>' +
+          '</div>' +
+          '<span class="sel-count' + (countStep(state.step) ? ' is-on' : '') + '" data-sel-count>' + countStep(state.step) + ' selected</span>' +
+        '</div>'
+      );
+    }
+
+    function multiOptionHTML(questionIndex, option, index) {
+      const selected = state.picks[questionIndex].includes(option.label);
+      const labelId = prefix + '-m' + questionIndex + '-' + index + '-label';
+      const descId = prefix + '-m' + questionIndex + '-' + index + '-desc';
+      const otherId = prefix + '-m' + questionIndex + '-other';
+      return (
+        '<button type="button" class="opt-row' + (selected ? ' is-selected' : '') + '" role="checkbox" aria-checked="' + (selected ? 'true' : 'false') + '" data-q-index="' + questionIndex + '" data-opt-index="' + index + '" aria-labelledby="' + labelId + '" aria-describedby="' + descId + '">' +
+          '<span class="opt-box" aria-hidden="true"></span>' +
+          '<span class="opt-copy">' +
+            '<span class="opt-label" id="' + labelId + '">' + escapeHTML(option.label) + '</span>' +
+            '<span class="opt-dash" aria-hidden="true">—</span>' +
+            '<span class="opt-desc" id="' + descId + '">' + escapeHTML(option.desc) + '</span>' +
+          '</span>' +
+        '</button>' +
+        (option.other
+          ? '<div class="other-slot" data-other-slot="' + questionIndex + '"' + (selected ? '' : ' hidden') + '>' +
+              '<label class="sr-only" for="' + otherId + '">Other answer for ' + escapeHTML(MULTI[questionIndex].question) + '</label>' +
+              '<input class="other-input" id="' + otherId + '" type="text" data-other-input="' + questionIndex + '" value="' + escapeHTML(state.other[questionIndex]) + '" placeholder="' + escapeHTML(option.placeholder) + '" autocomplete="off">' +
+            '</div>'
+          : '')
+      );
+    }
+
+    function reviewHTML() {
+      const values = [reviewValues(0), reviewValues(1)];
+      return (
+        '<ul class="review-list" aria-label="Answers to review">' +
+          [0, 1].map((index) => {
+            const list = values[index];
+            return '<li class="review-row">' +
+              '<span class="review-key">' + (index === 0 ? 'Cuisines' : 'Avoid') + '</span>' +
+              '<span class="review-value">' +
+                (list.length
+                  ? list.map((value) => '<span>' + escapeHTML(value) + '</span>').join('')
+                  : '<span class="review-none">None selected</span>') +
+                '<span class="review-none">' + countStep(index) + ' selected</span>' +
+              '</span>' +
+              '<button type="button" class="review-edit" data-edit="' + index + '" aria-label="Edit ' + (index === 0 ? 'cuisines' : 'avoid list') + '">edit</button>' +
+            '</li>';
+          }).join('') +
+        '</ul>' +
+        '<p class="review-note"><b>Local review.</b> Confirm writes an answer receipt in the transcript; nothing is sent to a model and no command runs.</p>'
+      );
+    }
+
+    function bodyHTML() {
+      const steps = '<div class="flow-top">' + stepsHTML() + '</div>';
+      if (state.step === 2) return steps + flowHeadHTML() + reviewHTML();
+      const question = MULTI[state.step];
+      return (
+        steps +
+        flowHeadHTML() +
+        '<div class="q-options" role="group" aria-label="' + escapeHTML(question.question) + ', checkbox group" aria-roledescription="checkbox group" data-q-options>' +
+          question.options.map((option, index) => multiOptionHTML(state.step, option, index)).join('') +
+        '</div>'
+      );
+    }
+
+    function footHTML() {
+      return (
+        '<div class="q-foot">' +
+          '<button type="button" class="btn-ghost" data-flow-skip>Skip</button>' +
+          '<button type="button" class="btn-ghost" data-flow-back' + (state.step === 0 ? ' disabled' : '') + '>Back</button>' +
+          '<p class="q-status' + (state.status ? ' is-warn' : '') + '" data-q-status role="status" aria-live="polite">' + escapeHTML(statusText()) + '</p>' +
+          '<span class="q-count flow-count" data-flow-count>' + (state.step === 2 ? selectionWord(totalSelected()) : 'step ' + (state.step + 1) + ' of 3') + '</span>' +
+          '<button type="button" class="btn-next" data-flow-next' + (valid(state.step) ? '' : ' disabled') + '>' + nextLabel() + '</button>' +
+        '</div>'
+      );
+    }
+
+    function render(focus) {
+      detail.hidden = false;
+      toolRow.setAttribute('aria-expanded', 'true');
+      detail.innerHTML =
+        '<div class="flow-card" role="region" aria-label="AskUserQuestion, two questions with review">' +
+          '<div class="q-panel">' +
+            '<div class="q-top">' +
+              '<span class="needs-pill"><i aria-hidden="true"></i>Needs your input</span>' +
+              '<span class="q-top-meta">2 questions · multi-select</span>' +
+            '</div>' +
+            '<div class="q-body">' + bodyHTML() + '</div>' +
+            footHTML() +
+          '</div>' +
+        '</div>';
+      panelHost = detail;
+      paint();
+      if (focus) {
+        if (state.step === 2) {
+          const title = detail.querySelector('[data-flow-title]');
+          if (title) title.focus({ preventScroll: true });
+        } else {
+          const rows = all(detail, '[data-opt-index]');
+          const selected = rows.find((row) => row.getAttribute('aria-checked') === 'true');
+          (selected || rows[0])?.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    function paint() {
+      if (!panelHost) return;
+      all(panelHost, '[data-opt-index]').forEach((row) => {
+        const questionIndex = Number(row.getAttribute('data-q-index'));
+        const optionIndex = Number(row.getAttribute('data-opt-index'));
+        const option = MULTI[questionIndex].options[optionIndex];
+        const selected = option && state.picks[questionIndex].includes(option.label);
+        row.classList.toggle('is-selected', Boolean(selected));
+        row.setAttribute('aria-checked', selected ? 'true' : 'false');
+      });
+      all(panelHost, '[data-other-slot]').forEach((slot) => {
+        const index = Number(slot.getAttribute('data-other-slot'));
+        slot.hidden = !state.picks[index].includes('Other');
+      });
+      const count = panelHost.querySelector('[data-sel-count]');
+      if (count && state.step < 2) {
+        count.textContent = countStep(state.step) + ' selected';
+        count.classList.toggle('is-on', countStep(state.step) > 0);
+      }
+      const status = panelHost.querySelector('[data-q-status]');
+      if (status) {
+        status.textContent = statusText();
+        status.classList.toggle('is-warn', Boolean(state.status));
+      }
+      const next = panelHost.querySelector('[data-flow-next]');
+      if (next) next.disabled = !valid(state.step);
+      const flowCount = panelHost.querySelector('[data-flow-count]');
+      if (flowCount) flowCount.textContent = state.step === 2 ? selectionWord(totalSelected()) : 'step ' + (state.step + 1) + ' of 3';
+      updateStage();
+    }
+
+    function updateStage() {
+      if (!stageState || state.resolved) return;
+      if (state.step === 0) stageState.textContent = '1 of 3 · ' + countStep(0) + ' selected';
+      else if (state.step === 1) stageState.textContent = '2 of 3 · ' + countStep(1) + ' selected';
+      else stageState.textContent = '3 of 3 · review · ' + selectionWord(totalSelected());
+    }
+
+    function updatePending() {
+      pendingShell(mock, 'inline', '1 of 2');
+      if (toolSummary) toolSummary.textContent = '2 questions · checkbox flow';
+      updateStage();
+    }
+
+    function toggle(questionIndex, optionIndex) {
+      const option = MULTI[questionIndex].options[optionIndex];
+      if (!option) return;
+      const list = state.picks[questionIndex];
+      const at = list.indexOf(option.label);
+      if (at === -1) list.push(option.label);
+      else list.splice(at, 1);
+      state.status = '';
+      paint();
+      updateStage();
+      stageFeedback(mock, 'Checkbox toggle · ' + totalSelected() + ' selected · local only. No model call.');
+    }
+
+    function go(step) {
+      if (step < 0 || step > 2) return;
+      state.step = step;
+      state.status = '';
+      render(true);
+      updateStage();
+      updatePending();
+      paintMinimap(mock);
+      stageFeedback(mock, 'Step ' + (state.step + 1) + ' of 3 · local review only. No model call.');
+    }
+
+    function next() {
+      if (!valid(state.step)) {
+        state.status = state.picks[0].length === 0
+          ? 'Select at least one cuisine before continuing.'
+          : 'Type the Other answer, or uncheck it.';
+        paint();
+        if (otherMissing(0) || otherMissing(1)) {
+          const index = otherMissing(0) ? 0 : 1;
+          const input = panelHost && panelHost.querySelector('[data-other-input="' + index + '"]');
+          if (input) input.focus({ preventScroll: true });
+        } else {
+          const rows = panelHost ? all(panelHost, '[data-opt-index]') : [];
+          if (rows[0]) rows[0].focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (state.step < 2) go(state.step + 1);
+      else resolve();
+    }
+
+    function resolve() {
+      if (!valid(2)) {
+        state.status = state.picks[0].length === 0
+          ? 'Select at least one cuisine before confirming.'
+          : 'Type the Other answer, or uncheck it.';
+        paint();
+        return;
+      }
+      state.resolved = true;
+      state.kind = 'answered';
+      detail.hidden = true;
+      toolRow.setAttribute('aria-expanded', 'false');
+      detail.innerHTML = resolvedNoteHTML('answered');
+
+      const values = [reviewValues(0), reviewValues(1)];
+      const summaryLabel = values[0].join(', ') + (values[1].length ? ' · ' + values[1].join(', ') : '');
+      const cuisineWord = values[0].length === 1 ? 'cuisine' : 'cuisines';
+      const preferenceWord = values[1].length === 1 ? 'preference' : 'preferences';
+      const title = 'answered · ' + selectionWord(totalSelected()) + ' · ' + values[0].length + ' ' + cuisineWord + (values[1].length ? ' · ' + values[1].length + ' ' + preferenceWord : '');
+      const detailHTML = 'Cuisines · ' + escapeHTML(values[0].join(', ') || 'none') + '<br>Avoid · ' + escapeHTML(values[1].join(', ') || 'none');
+      receiptSlot.innerHTML = receiptHTML('answered', title, detailHTML, 'local receipt · ' + summaryLabel + ' · no model call');
+      resolvedShell(mock, 'answered', 'confirmed · ' + selectionWord(totalSelected()));
+      if (stageState) stageState.textContent = 'confirmed · ' + selectionWord(totalSelected());
+      if (toolSummary) toolSummary.textContent = 'confirmed · ' + selectionWord(totalSelected());
+      if (toolCall) toolCall.classList.add('is-answered');
+      stageFeedback(mock, 'Confirmed locally · ' + selectionWord(totalSelected()) + '. No model call. Reset reopens the flow.');
+      toolRow.focus({ preventScroll: true });
+      revealReceipt(mock);
+      paintMinimap(mock);
+    }
+
+    function skip() {
+      if (state.resolved) return;
+      state.resolved = true;
+      state.kind = 'skipped';
+      detail.hidden = true;
+      toolRow.setAttribute('aria-expanded', 'false');
+      detail.innerHTML = resolvedNoteHTML('skipped');
+      receiptSlot.innerHTML = receiptHTML('skipped', 'skipped · no answer', 'The checkbox flow was dismissed locally. No selections were recorded.', 'local skip · no answer recorded · no model call');
+      resolvedShell(mock, 'skipped', 'skipped · no answer');
+      if (stageState) stageState.textContent = 'skipped · no answer';
+      if (toolSummary) toolSummary.textContent = 'skipped · no answer';
+      stageFeedback(mock, 'Skipped locally · no answer recorded. Reset reopens the flow.');
+      toolRow.focus({ preventScroll: true });
+      revealReceipt(mock);
+      paintMinimap(mock);
+    }
+
+    function reset(focus) {
+      state.step = 0;
+      state.picks = [[], []];
+      state.other = ['', ''];
+      state.status = '';
+      state.resolved = false;
+      state.kind = null;
+      if (receiptSlot) receiptSlot.innerHTML = '';
+      toolCall.classList.remove('is-answered');
+      updatePending();
+      render(false);
+      scrollToQuestion(mock);
+      if (focus) {
+        const rows = all(detail, '[data-opt-index]');
+        if (rows[0]) rows[0].focus({ preventScroll: true });
+      }
+      stageFeedback(mock, 'Flow reopened at question 1 of 2 · local only.');
+    }
+
+    function collapse() {
+      if (state.resolved) return;
+      detail.hidden = true;
+      toolRow.setAttribute('aria-expanded', 'false');
+      toolRow.focus({ preventScroll: true });
+      stageFeedback(mock, 'Flow card collapsed · open the AskUserQuestion row to continue. State is retained.');
+    }
+
+    detail.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      if (target.closest('[data-reopen]')) { reset(true); return; }
+      const option = target.closest('[data-opt-index]');
+      if (option) {
+        toggle(Number(option.getAttribute('data-q-index')), Number(option.getAttribute('data-opt-index')));
+        return;
+      }
+      const edit = target.closest('[data-edit]');
+      if (edit) { go(Number(edit.getAttribute('data-edit'))); return; }
+      if (target.closest('[data-flow-back]')) { go(state.step - 1); return; }
+      if (target.closest('[data-flow-next]')) { next(); return; }
+      if (target.closest('[data-flow-skip]')) { skip(); }
+    });
+
+    detail.addEventListener('input', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.matches('[data-other-input]')) return;
+      const index = Number(target.getAttribute('data-other-input'));
+      state.other[index] = target.value;
+      state.status = '';
+      paint();
+    });
+
+    detail.addEventListener('keydown', (event) => {
+      if (state.resolved) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        collapse();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        next();
+        return;
+      }
+      if (!target) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        const option = target.closest('[data-opt-index]');
+        if (!option) return;
+        event.preventDefault();
+        const rows = all(detail, '[data-opt-index]');
+        const at = rows.indexOf(option);
+        const direction = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+        rows[(at + direction + rows.length) % rows.length].focus({ preventScroll: true });
+      }
+    });
+
+    bindDetailReopen(detail, () => reset(true));
+    updatePending();
+    render(false);
+    scrollToQuestion(mock);
+    return { reset, skip };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Boot                                                                */
+  /* ------------------------------------------------------------------ */
+
+  const VARIANTS = ['current', 'v01', 'v02', 'v03', 'v04', 'v05'];
+  const mocks = {};
+
+  VARIANTS.forEach((variant) => {
+    const mock = document.querySelector('[data-mock="' + variant + '"]');
+    if (!mock) return;
+    mocks[variant] = mock;
+    buildShell(mock, variant);
+    setupShell(mock, variant);
+  });
+
+  const singleModes = { v01: 'modal', v02: 'inline', v03: 'composer', v04: 'sheet' };
+  const controllers = {};
+  Object.keys(singleModes).forEach((variant) => {
+    if (mocks[variant]) controllers[variant] = makeSingleQuestion(mocks[variant], variant, singleModes[variant]);
+  });
+  if (mocks.v05) controllers.v05 = makeMultiFlow(mocks.v05);
+
+  all(document, '.stage [data-reset]').forEach((button) => {
+    const stage = button.closest('.stage');
+    const variant = stage ? stage.getAttribute('data-stage') : '';
+    button.setAttribute('aria-label', 'Reset ' + variant + ' question and local receipt');
+    button.addEventListener('click', () => {
+      const controller = controllers[variant];
+      if (controller) controller.reset(true);
+    });
+  });
+
+  VARIANTS.forEach((variant) => {
+    if (mocks[variant]) scrollToQuestion(mocks[variant]);
+  });
+})();
+</script>
+</body>
+</html>

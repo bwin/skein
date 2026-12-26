@@ -1,0 +1,10 @@
+{
+  "path": ["src"],
+  "format": ["typescript", "tsx", "javascript", "css"],
+  "ignore": ["**/*.test.mjs", "**/node_modules/**"],
+  "minLines": 5,
+  "minTokens": 50,
+  "reporters": ["json", "console"],
+  "output": ".reports/jscpd",
+  "silent": true
+}

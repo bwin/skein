@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: two concentric arcs counter-rotating">
+  <style>
+    .p21-cw { transform-box: view-box; transform-origin: 16px 16px; animation: l21-cw 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p21-ccw { transform-box: view-box; transform-origin: 16px 16px; animation: l21-ccw 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    @keyframes l21-cw { to { transform: rotate(360deg); } }
+    @keyframes l21-ccw { to { transform: rotate(-360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p21-cw, .p21-ccw { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p21-cw">
+    <path d="M6.42 12.51 A10.2 10.2 0 0 1 25.58 12.51" stroke="#eaf4ff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <g class="p21-ccw">
+    <path d="M10.93 14.15 A5.4 5.4 0 0 1 21.07 14.15" stroke="#73b7ff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

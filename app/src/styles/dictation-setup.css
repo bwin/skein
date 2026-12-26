@@ -1,0 +1,117 @@
+/* Local dictation setup panel (Settings → Dictation). The composer has only the
+   icon-only mic, so there is deliberately no status row or first-use overlay. */
+.dictation-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-6) var(--sp-14);
+  margin-top: var(--sp-5);
+  padding: var(--sp-6) var(--sp-8);
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--accent);
+  background: #0c1218;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+.dictation-panel-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.dictation-panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-6);
+  text-transform: uppercase;
+  letter-spacing: var(--eyebrow-track);
+  color: var(--text-2);
+}
+
+.dictation-panel-size {
+  color: var(--faint);
+  text-transform: none;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.dictation-panel-sep {
+  color: var(--faint);
+}
+
+.dictation-panel-note {
+  min-width: 0;
+  color: var(--faint);
+}
+
+.dictation-panel-note a {
+  color: var(--muted);
+  text-decoration: underline dotted;
+}
+
+.dictation-panel-note a:hover {
+  color: var(--accent);
+}
+
+.dictation-panel-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.dictation-panel-phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--run);
+  white-space: nowrap;
+}
+
+.dictation-panel-bytes {
+  color: var(--faint);
+  font-size: var(--fs-9);
+}
+
+.dictation-panel-error {
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fail);
+}
+
+.dictation-progress {
+  display: inline-block;
+  width: 110px;
+  height: 4px;
+  overflow: hidden;
+  border: 1px solid #22303d;
+  background: #101820;
+}
+
+.dictation-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+
+.dictation-progress.is-indeterminate > span {
+  width: 35%;
+  animation: dictation-progress 1.1s ease-in-out infinite;
+}
+
+@keyframes dictation-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(290%);
+  }
+}

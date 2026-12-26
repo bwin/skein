@@ -1,0 +1,245 @@
+/* Command palette -------------------------------------------------------- */
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 120px) 16px 16px;
+}
+
+.palette {
+  width: min(620px, 100%);
+  max-height: min(560px, 70vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.palette-input-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  height: 44px;
+  padding: 0 11px;
+  border-bottom: 1px solid #263443;
+  background: #0e151d;
+}
+
+.palette-caret {
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  color: var(--accent);
+}
+
+.palette-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+}
+
+.palette-input::placeholder {
+  color: #5d6b7a;
+}
+
+.palette-mode {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--badge-h);
+  padding: var(--badge-pad);
+  border: 1px solid #24313d;
+  border-radius: var(--r-2);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1;
+  letter-spacing: var(--badge-track);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #6d8296;
+}
+
+.palette-key {
+  flex: none;
+  padding: var(--sp-2) var(--sp-5);
+  border: 1px solid #26323e;
+  border-radius: var(--r-2);
+  background: #0a0f14;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #66798c;
+}
+
+.palette-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-5);
+}
+
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  min-height: 34px;
+  padding: var(--sp-6) var(--sp-8);
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+
+.palette-row.is-active {
+  background: #101b26;
+  border-color: #28445d;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.palette-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-label {
+  display: block;
+  font-size: var(--fs-12);
+  color: #dce8f5;
+}
+
+.palette-hint {
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #63788d;
+  white-space: nowrap;
+}
+
+.palette-row.is-active .palette-hint {
+  color: #8eb4d6;
+}
+
+.palette-row.is-session {
+  align-items: flex-start;
+  padding: var(--sp-7) var(--sp-8);
+}
+
+.palette-session-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.palette-session-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12-5);
+  color: #dce8f5;
+}
+
+.palette-session-meta {
+  display: flex;
+  gap: var(--sp-9);
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #6f8296;
+  white-space: nowrap;
+}
+
+.palette-project {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #8298ad;
+}
+
+.palette-sep {
+  flex: none;
+  color: #3b4b5b;
+}
+
+.palette-session-id {
+  flex: none;
+  padding-top: var(--sp-2);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #4d5f71;
+}
+
+.palette-empty {
+  padding: 22px 10px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #6d7f91;
+}
+
+.palette-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: 28px;
+  padding: 0 var(--sp-10);
+  border-top: 1px solid #1d2833;
+  background: #0a0f15;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: #5f7183;
+  overflow: hidden;
+}
+
+.palette-notice {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-foot-spacer {
+  flex: 1;
+}
+
+.palette-foot-keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  white-space: nowrap;
+  color: #526476;
+}
+
+.palette-foot-keys span {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid #26323e;
+  border-radius: var(--r-2);
+  background: #0b1117;
+  color: #8ba2b8;
+}
+
+@media (max-width: 560px) {
+  .palette-foot-keys {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .brand {
+    font-size: var(--fs-10);
+    letter-spacing: 0.14em;
+  }
+}

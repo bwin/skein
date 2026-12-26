@@ -1,0 +1,41 @@
+/* Shared tooltip: fixed/portalled so hover and focus can never reflow. */
+
+.tooltip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: hidden auto;
+  padding: var(--sp-6) var(--sp-9);
+  border: 1px solid var(--tooltip-border);
+  border-radius: var(--tooltip-radius);
+  background: var(--tooltip-bg);
+  color: #f4f8fc;
+  box-shadow: var(--tooltip-shadow);
+  font-family: var(--sans);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.tooltip[data-placement='top'] {
+  transform: translateY(0);
+}
+
+.tooltip[data-placement='bottom'] {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    transition: none;
+  }
+}

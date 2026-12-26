@@ -1,0 +1,71 @@
+/* First-turn lift (01c): one progress value, two linked edges. ------------- */
+
+@property --first-turn-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* The pane is the moving clip. It stays the same box for the whole handoff;
+   only its contents travel, and the composer dock is outside it. */
+.session-transcript-pane.is-first-turn {
+  --first-turn-p: 0;
+  overflow: hidden;
+}
+
+/* The live transcript and its minimap are one moving layer. At rest this
+   wrapper is a plain flex row, so the app's transcript layout is unchanged.
+   The map is a normal flex item inside it, never a fixed sibling. */
+.first-turn-transcript {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.first-turn-transcript > .transcript-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* At p=0 the whole live layer is one pane below the clip. It rises with the
+   transcript and the minimap together to its normal top alignment at p=1. */
+.session-transcript-pane.is-first-turn > .first-turn-transcript {
+  transform: translateY(calc((1 - var(--first-turn-p)) * 100%));
+  will-change: transform;
+}
+
+/* The draft sheet is the same content-column layer at rest, leaving upward.
+   It stops at the reserved map column; the incoming layer carries the real
+   map, so the reservation never swaps content at the end. */
+.first-turn-sheet {
+  position: absolute;
+  top: 0;
+  right: var(--minimap-w, 0px);
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+  transform: translateY(calc(var(--first-turn-p) * -100%));
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Reduced motion: the same 360ms driver, opacity only. No travel, no stagger. */
+.session-transcript-pane.is-first-turn.is-first-turn-reduced
+  > .first-turn-transcript {
+  transform: none;
+  opacity: var(--first-turn-p);
+}
+
+.session-transcript-pane.is-first-turn.is-first-turn-reduced > .first-turn-sheet {
+  transform: none;
+  opacity: calc(1 - var(--first-turn-p));
+}

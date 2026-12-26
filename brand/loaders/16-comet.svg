@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: comet with a breathing tail">
+  <style>
+    .p16-orbit { transform-box: view-box; transform-origin: 16px 16px; animation: l16-orbit 1.9s linear infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p16-tail { animation: l16-tail 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p16-spark { animation: l16-spark 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    @keyframes l16-orbit { to { transform: rotate(360deg); } }
+    @keyframes l16-tail {
+      0%, 100% { stroke-dasharray: 9 91; stroke-dashoffset: 9; opacity: .55; }
+      50% { stroke-dasharray: 28 72; stroke-dashoffset: 28; opacity: .95; }
+    }
+    @keyframes l16-spark {
+      0%, 20% { opacity: 0; }
+      35%, 60% { opacity: .9; }
+      78%, 100% { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p16-orbit, .p16-tail, .p16-spark { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p16-orbit">
+    <circle class="p16-tail" cx="16" cy="16" r="9.4" pathLength="100" stroke="#73b7ff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="9 91" stroke-dashoffset="9" transform="rotate(-90 16 16)"/>
+    <circle class="p16-spark" cx="7.5" cy="12" r="1.25" fill="#eaf4ff"/>
+    <circle cx="16" cy="6.6" r="2.6" fill="#73b7ff"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Skein loader: flock of chevrons, scatter and regroup">
+  <style>
+    .p03-b { animation-duration: calc(1.6s * var(--dur-mult, 1)); animation-timing-function: cubic-bezier(.45, 0, .55, 1); animation-iteration-count: infinite; animation-name: l03-drift; }
+    .p03-b1 { --dx: -.6px; --dy: -3.2px; }
+    .p03-b2 { --dx: 3.2px; --dy: -1.2px; }
+    .p03-b3 { --dx: 1.2px; --dy: 2.8px; }
+    .p03-b4 { --dx: -3.2px; --dy: 3.2px; }
+    @keyframes l03-drift {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(var(--dx), var(--dy)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p03-b { animation-play-state: paused !important; }
+    }
+  </style>
+  <g transform="translate(13.5 6.5)"><g class="p03-b p03-b1"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(22.5 12)"><g class="p03-b p03-b2"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#73b7ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(15.5 18)"><g class="p03-b p03-b3"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+  <g transform="translate(9 24.5)"><g class="p03-b p03-b4"><path d="M-4.6 -2 Q-2.3 1.2 0 1.2 Q2.3 1.2 4.6 -2" stroke="#eaf4ff" stroke-width="2.3" stroke-linecap="round"/></g></g>
+</svg>

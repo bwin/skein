@@ -1,0 +1,175 @@
+/* Design tokens (W1.6). Imported first by styles/index.css.
+ *
+ * Values marked G2 are the ones the user approved at gate G2; W3.6 applied them at every site.
+ * Every other value is the one in use. A name, once written, is not renamed.
+ * Do not redefine a name that base.css or a component already defines
+ * (--bg, --panel, --line, --text, --muted, --faint, --accent, --run, --done, --fail,
+ * --async, --queued, --mono, --sans stay in base.css; they are the colour and surface
+ * tiers: --bg < --bg-raised < --panel < --panel-2).
+ *
+ * "G2 <concept>: ..." records a value that gate G2 approved, with the value it replaced.
+ * Search: grep -n "G2 " tokens.css
+ * Where today has several values for one concept, the comment says which one is named.
+ */
+
+:root {
+  /* ---- Status colours (frozen names; vocabulary in MAINTAINABILITY-PLAN.md) ---- */
+  --status-idle: #6f8093;     /* not started, on disk */
+  --status-working: #73b7ff;  /* starting, working, stopping, running */
+  --status-active: #59c98b;   /* active, done */
+  --status-stopped: #5b6877;
+  --status-error: #f07171;    /* error, failed */
+  --status-queued: #8394a8;
+  --status-launched: #b39cff;
+
+  /* ---- Spacing: the px steps used by gap, padding and margin (most used first: 8, 6, 10, 4, 7, 5, 9) ---- */
+  --sp-1: 1px;
+  --sp-2: 2px;
+  --sp-3: 3px;
+  --sp-4: 4px;
+  --sp-5: 5px;
+  --sp-6: 6px;
+  --sp-7: 7px;
+  --sp-8: 8px;
+  --sp-9: 9px;
+  --sp-10: 10px;
+  --sp-12: 12px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+
+  /* ---- Font sizes: today's px values, with uses in production CSS (9px 176, 10px 26, 10.5px 18, 9.5px 15) ---- */
+  --fs-8: 8px;
+  --fs-9: 9px;       /* G2 C-scales-font: 8.5px (2 sites: compaction, composer) becomes 9px */
+  --fs-9-5: 9.5px;
+  --fs-10: 10px;
+  --fs-10-5: 10.5px;
+  --fs-11: 11px;
+  --fs-11-5: 11.5px; /* kept: the draft note (decision 16) */
+  --fs-12: 12px;
+  --fs-12-5: 12.5px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-20: 20px;
+  --fs-code: max(9px, 0.92em); /* code in text. Today: 0.92em x3, 0.94em x1, 0.95em x1.
+                                  G2 C-scales-font: 0.94em and 0.95em become 0.92em */
+  /* Not tokens: 22px (focus-mode.css, mock only), 1.02em (handback.css), inherit. */
+
+  /* ---- Radii: today's values (2px 70 uses, 3px 23, 50% 18, 1px 12, 6px 8, 5px 4, 4px 3) ---- */
+  --r-1: 1px;
+  --r-2: 2px;
+  --r-3: 3px;
+  --r-4: 4px;
+  --r-btn: 5px;
+  --r-6: 6px;
+  --r-card: 16px;
+  --r-round: 50%;
+  --r-pill: 999px;
+  /* The composer's inner 15px is the nested radius: calc(var(--r-card) - 1px). */
+
+  /* ---- z-index layers: today's values, in today's order. Local values (-1 to 6) stay literal. ---- */
+  --z-rail-peek: 20;
+  --z-composer: 28;
+  --z-minimap-legend: 30;
+  --z-drawer-scrim: 45;
+  --z-drawer: 50;
+  --z-menu: 80;       /* menus, minimap preview */
+  --z-popover: 85;    /* context popover */
+  --z-settings: 90;
+  --z-palette: 100;
+  --z-consent: 110;
+  --z-tooltip: 200;
+
+  /* ---- Motion ----
+   * Transitions. Today: 160ms x16 lines, 0.14s x16, 0.12s/120ms x7, 0.1s x5, 90ms x4, 110ms x2.
+   * G2 C-scales-durations: 90ms, 100ms and 110ms become --dur-fast; 140ms becomes --dur-base.
+   * Not tokens: the effort control's stagger delays (200, 300, 400ms) and loop lengths. */
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-pulse: 1.4s;  /* the status pulse loop (decision C4) */
+  --ease-base: ease;          /* 44 declarations */
+  --ease-loop: ease-in-out;   /* 15 declarations: pulses and loops */
+
+  /* ---- Focus ring ---- */
+  --focus-ring: 1px solid var(--accent); /* 41 declarations today */
+  --focus-offset-out: 1px;  /* standalone controls (17 uses today) */
+  --focus-offset-in: -1px;  /* rows and heads in a clipped list (9 uses today) */
+  /* G2 C-focus: the other offsets move to one of these two: 2px x6, 0 x5, -2px x3, -3px x2, 5px x1. */
+  --focus-ring-on-fill: #e8eef6; /* ring on a filled accent control (today: --split-focus-on-fill) */
+  /* G2 C-focus: the faded ring rgba(115,183,255,.6) and the literal #73b7ff become --focus-ring.
+     Text fields keep showing focus by their border colour. */
+
+  /* ---- Disabled controls ---- */
+  --disabled-opacity: 0.36; /* today the shared .btn and split button (4 rules) */
+  /* G2 C-disabled: every disabled control uses 0.36 and cursor: default, no colour-only variants.
+     Today 9 opacities: 0.24 0.3 0.35 0.36 0.4 0.45 0.5 0.55 0.65. The textarea is included
+     (the variant "except textarea" was not chosen). */
+
+  /* ---- Scrims ---- */
+  --scrim-modal: rgba(3, 6, 9, 0.72);  /* today Settings; palette is 0.68, MCP consent 0.80 */
+  --scrim-drawer: rgba(3, 6, 9, 0.55); /* today the rail drawer scrim, no blur */
+  --scrim-blur: blur(2px);             /* modal scrims only */
+  /* G2 C-scrims: palette 0.68 and consent 0.80 become --scrim-modal. */
+
+  /* ---- Dialog surface: today Settings; G2 C-scrims makes it the one dialog surface ---- */
+  --dialog-bg: #0b1118;
+  --dialog-border: #2a3948;
+  --dialog-radius: 3px;
+  --dialog-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  /* G2 C-scrims: the MCP consent dialog loses its #3a2f25 border and its gradient (eyebrow stays
+     amber); the palette border #33475b becomes #2a3948 and its shadow becomes this one. */
+
+  /* ---- Popover surface: today the context popover ---- */
+  --pop-bg: #0b1016;
+  --pop-border: #2b3745;
+  --pop-radius: 3px;
+  --pop-shadow: 0 16px 36px rgba(0, 0, 0, 0.58);
+  /* G2 C-popovers: menus (today #1b242e, no border, 5px), the minimap legend and the minimap
+     preview (gradient, three-layer shadow) take this surface. */
+
+  /* ---- Tooltip: its own lighter tier, unchanged by G2 ---- */
+  --tooltip-bg: #202b36;
+  --tooltip-border: #3a4a5c;
+  --tooltip-radius: 4px;
+  --tooltip-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+
+  /* ---- Icon buttons: today's composer and queue sizes ---- */
+  --icon-btn-sm: 20px;        /* actions inside rows (queue actions) */
+  --icon-btn-sm-radius: 3px;
+  --icon-btn: 24px;           /* buttons in bars (composer attach, mic, send) */
+  --icon-btn-radius: 6px;
+  /* G2 C-icon-buttons: the sidebar toggle (22px, radius 2px) becomes 24px, radius 6px; the
+     attachment remove (18px, square) becomes 20px, radius 3px. The context ring button stays an
+     18px circle; the split button's icon-only width (30px) stays. */
+
+  /* ---- Disclosure chevron: one 10px mark (G2 C-chevrons) ---- */
+  --chevron-size: 10px;
+
+  /* ---- Badge and eyebrow (G2 C-badges) ---- */
+  --badge-h: 17px;
+  --badge-pad: 0 6px;
+  --badge-track: 0.08em;
+  --eyebrow-track: 0.12em;
+
+  /* ---- List-row hover (G2 C-row-hover): a tint over whatever surface the row sits on ---- */
+  --row-hover: rgba(115, 183, 255, 0.06);
+  --row-hover-layer: linear-gradient(var(--row-hover), var(--row-hover));
+
+  /* ---- Compact empty state title (G2 C-empty-compact), the same as the pane's ---- */
+  --empty-title-color: #e8f2fc;
+}
+
+/* ---- Concepts that are not a single value: no token ----
+ *
+ * G2 C-chevrons, C-badges, C-row-hover and C-empty-compact are applied (W3.6b): see --chevron-size,
+ *   --badge-*, --eyebrow-track, --row-hover(-layer) and --empty-title-color above. The block heads keep
+ *   the class .block-chev (test assistant-turn-collapse). The empty-state marks (0.3em / 0.32em) are
+ *   not eyebrows. The palette's active row keeps its treatment.
+ *
+ * G2 C-scales-breakpoints: custom properties cannot be used in @media, so these are comments
+ *   only. Seven steps: 1200, 1100 (paired with min-width: 1101px), 900, 800, 720, 640, 560.
+ *   Today also 1180, 620 and 520: 1180 becomes 1200 (responsive.css), 620 becomes 640
+ *   (session-header.css), 520 becomes 560 (turn-footer.css). 480 is a check width, not a query.
+ */

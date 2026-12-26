@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Loader: pulse with a delayed echo">
+  <style>
+    .p19-core { transform-box: fill-box; transform-origin: 50% 50%; animation: l19-core 1.9s ease-in-out infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p19-ring { animation: l19-wave 1.9s cubic-bezier(.25, .6, .35, 1) infinite; animation-duration: calc(1.9s * var(--dur-mult, 1)); }
+    .p19-r2 { animation-name: l19-echo; animation-delay: calc(-.62s * var(--dur-mult, 1)); }
+    @keyframes l19-wave {
+      0% { r: 2px; stroke-width: 2.2px; opacity: .92; }
+      70% { opacity: .38; }
+      100% { r: 9.9px; stroke-width: 1.1px; opacity: 0; }
+    }
+    @keyframes l19-echo {
+      0% { r: 2px; stroke-width: 1.8px; opacity: .55; }
+      70% { opacity: .2; }
+      100% { r: 9.9px; stroke-width: .9px; opacity: 0; }
+    }
+    @keyframes l19-core {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.16); }
+      38% { transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .p19-core, .p19-ring { animation-play-state: paused !important; }
+    }
+  </style>
+  <circle class="p19-ring p19-r2" cx="16" cy="16" r="2" stroke="#eaf4ff" stroke-width="2.2"/>
+  <circle class="p19-ring" cx="16" cy="16" r="2" stroke="#73b7ff" stroke-width="2.2"/>
+  <circle class="p19-core" cx="16" cy="16" r="3.1" fill="#73b7ff"/>
+</svg>

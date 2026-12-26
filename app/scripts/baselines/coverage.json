@@ -1,0 +1,8 @@
+{
+  "withoutRow": [
+    "composer/hand-over.ts",
+    "composer/useQueueFocus.ts",
+    "composer/useTakeBack.ts",
+    "shell/task-facts.ts"
+  ]
+}

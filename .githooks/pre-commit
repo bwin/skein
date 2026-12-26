@@ -1,0 +1,24 @@
+#!/bin/sh
+# Pre-commit hook (decision 37). core.hooksPath points at this folder in the main
+# checkout, so it runs for every worktree of the repository. It runs `npm run check`
+# in the app/ folder of the tree being committed, and does nothing when that tree
+# has no app/package.json or no "check" script (an older branch).
+
+top=$(git rev-parse --show-toplevel) || exit 0
+app="$top/app"
+
+[ -f "$app/package.json" ] || exit 0
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo "pre-commit: node and npm are needed to run the check; put them on PATH." >&2
+  exit 1
+fi
+
+# Exit 0 from the hook unless package.json has a scripts.check entry.
+node -e "try{process.exit(require(process.argv[1]).scripts.check?0:1)}catch(e){process.exit(1)}" "$app/package.json" || exit 0
+
+cd "$app" || exit 0
+if ! npm run check; then
+  echo "pre-commit: npm run check failed in $app; fix it, then commit again." >&2
+  exit 1
+fi

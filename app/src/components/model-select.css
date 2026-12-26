@@ -1,0 +1,62 @@
+/* Live model dropdown in a Settings field. */
+
+.model-select {
+  min-width: 0;
+}
+
+.model-select-label {
+  display: block;
+  margin-bottom: var(--sp-5);
+}
+
+.model-select-control {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.model-select .model-select-control {
+  margin: 0;
+}
+
+.model-select-note {
+  margin-top: var(--sp-4);
+}
+
+.model-select-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-6);
+  margin-top: var(--sp-4);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+.model-select-status.is-error {
+  color: #d79a9a;
+}
+
+.model-select-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9cc8f0;
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.model-select-retry:hover {
+  color: #cbe6ff;
+}
+
+.model-select-retry:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}

@@ -1,0 +1,3623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Skein bash-mode study: six ways to signal that a prompt starting with ! will run in the shell, from today's silent composer to a status ring, left rail, prefix block, top strip and full-card tint.">
+<title>Skein — bash mode, six ways</title>
+<link rel="icon" href="data:,">
+<style>
+  /* STUDY CHROME — light paper, dark session stages.
+     Only --chrome-* tokens belong at page level. App tokens live on .stage-app. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    --mono: "Berkeley Mono", "Iosevka", ui-monospace, "Cascadia Mono", "SFMono-Regular",
+      Consolas, "Liberation Mono", monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { color-scheme: light; scroll-behavior: smooth; scrollbar-color: #c7beae transparent; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  button, select, input, textarea { font: inherit; }
+  button { color: inherit; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  code, kbd { font-family: var(--mono); }
+  code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #e7e0d3;
+    color: #3a342b;
+    font-size: .92em;
+  }
+  kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border: 1px solid #c4baa9;
+    border-bottom-color: #a99e8c;
+    border-radius: 2px;
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-ink-soft);
+    font-size: 7px;
+    line-height: 1.4;
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  :where(a, button, select, textarea, input):focus-visible {
+    outline: 1px solid var(--chrome-accent);
+    outline-offset: 1px;
+  }
+  .sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1460px, 100%);
+    margin: 0 auto;
+    padding: 28px 32px 64px;
+  }
+
+  /* Masthead / hero ------------------------------------------------------- */
+  .masthead-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--chrome-ink);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .brand svg { width: 23px; height: 23px; flex: none; }
+  .brand small {
+    color: var(--chrome-faint);
+    font-size: 8px;
+    font-weight: 400;
+    letter-spacing: .08em;
+  }
+  .top-nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .top-nav a {
+    color: var(--chrome-muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+    transition: color .12s ease, border-color .12s ease;
+  }
+  .top-nav a:hover { color: var(--chrome-ink); border-color: var(--chrome-rule-strong); }
+  .top-nav .arrow { color: var(--chrome-faint); margin-left: 3px; }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(310px, .65fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: end;
+    padding: 54px 0 38px;
+  }
+  .hero-main { min-width: 0; }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .kicker .k-sep { width: 28px; height: 1px; background: #c8ad82; }
+  .kicker .k-tag { color: var(--chrome-faint); letter-spacing: .12em; }
+  h1 {
+    margin: 20px 0 0;
+    max-width: 15ch;
+    font-size: clamp(38px, 5.2vw, 72px);
+    line-height: .96;
+    letter-spacing: -.045em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  h1 em { font-style: normal; color: var(--chrome-accent); }
+  .lede {
+    max-width: 72ch;
+    margin: 22px 0 0;
+    color: var(--chrome-muted);
+    font-size: 15px;
+    line-height: 1.68;
+  }
+  .lede b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px 18px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .hero-meta .dot, .meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #b3aa9b; }
+  .study-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-top: 15px;
+    font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .study-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--chrome-accent);
+    text-decoration: none;
+    border-bottom: 1px solid #a9c3d6;
+    padding-bottom: 2px;
+  }
+  .study-links a:hover { color: var(--chrome-ink); border-bottom-color: var(--chrome-rule-strong); }
+  .study-links a svg { color: #7d9db5; }
+
+  .spec {
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-height: 236px;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #f8f5ee, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .1);
+    overflow: hidden;
+  }
+  .spec::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(42, 98, 143, .42), transparent);
+  }
+  .spec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.2 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .spec-head b { color: var(--chrome-amber); font-weight: 500; letter-spacing: .08em; }
+  .spec-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 9px 12px 12px;
+  }
+  .spec-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--chrome-rule-soft);
+    font: 8.5px/1.35 var(--mono);
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    color: var(--chrome-faint);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-row dd { margin: 0; color: var(--chrome-ink-soft); text-align: right; }
+  .spec-row dd b { color: var(--chrome-accent); font-weight: 500; }
+  .spec-note {
+    margin: auto 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-muted);
+    font-size: 9px;
+    line-height: 1.55;
+  }
+
+  /* Sticky jump bar ------------------------------------------------------- */
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 0;
+    border-top: 1px solid var(--chrome-rule);
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper);
+    box-shadow: 0 8px 20px rgba(61, 51, 33, .07);
+  }
+  .jump a {
+    flex: 1 1 112px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 11px;
+    border-right: 1px solid var(--chrome-rule-soft);
+    color: var(--chrome-faint);
+    text-decoration: none;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    transition: color .12s ease, background .12s ease;
+  }
+  .jump a:last-child { border-right: 0; }
+  .jump a b { color: var(--chrome-muted); font-weight: 500; }
+  .jump a:hover, .jump a:focus-visible {
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-ink);
+  }
+  .jump a.is-current-anchor b { color: var(--chrome-amber); }
+
+  /* Mode contract --------------------------------------------------------- */
+  .contract {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 26px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .contract-item {
+    display: flex;
+    gap: 11px;
+    min-width: 0;
+    padding: 12px 13px;
+    background: #f7f4ed;
+  }
+  .contract-key {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 19px;
+    padding: 0 6px;
+    border: 1px solid #d8c39d;
+    border-radius: 2px;
+    background: #f3ead8;
+    color: var(--chrome-amber);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .contract-item p {
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .contract-item b { color: var(--chrome-ink-soft); font-weight: 550; }
+
+  /* Study sections -------------------------------------------------------- */
+  .study {
+    margin-top: 40px;
+    scroll-margin-top: calc(var(--jump-offset, 72px) + 10px);
+  }
+  .study-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--chrome-rule);
+  }
+  .study-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .study-num {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 7px;
+    border: 1px solid #d8c39d;
+    border-radius: 2px;
+    background: #f3ead8;
+    color: var(--chrome-amber);
+    font: 8px/1 var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .study-tag {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--chrome-faint);
+  }
+  .study-heading h2 {
+    margin: 0;
+    font-size: clamp(20px, 2.3vw, 28px);
+    line-height: 1.16;
+    letter-spacing: -.022em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .study-what {
+    max-width: 88ch;
+    margin: 7px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.58;
+  }
+  .study-what b { color: var(--chrome-ink-soft); font-weight: 500; }
+  .study-what code { background: #e7e0d3; color: #3a342b; }
+  .study-source {
+    flex: none;
+    max-width: 340px;
+    text-align: right;
+    font: 8px/1.55 var(--mono);
+    letter-spacing: .04em;
+    color: var(--chrome-faint);
+  }
+  .study-source code { background: #e7e0d3; color: #3a342b; }
+
+  .stage {
+    margin-top: 12px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+    min-width: 0;
+  }
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px 10px;
+    min-height: 40px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+  }
+  .stage-title {
+    font: 8.5px/1.3 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 14px; background: var(--chrome-rule); }
+  .stage-state {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .06em;
+    color: var(--chrome-accent);
+    white-space: nowrap;
+  }
+  .stage-spacer { flex: 1; min-width: 0; }
+  .stage-hint {
+    font: 8px/1.3 var(--mono);
+    color: var(--chrome-faint);
+    white-space: nowrap;
+  }
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+  }
+  .seg button {
+    height: 23px;
+    padding: 0 8px;
+    border: 0;
+    border-right: 1px solid var(--chrome-rule-soft);
+    background: transparent;
+    color: var(--chrome-muted);
+    font: 8px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: var(--chrome-paper-raised); color: var(--chrome-ink); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -1px 0 rgba(42, 98, 143, .5);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: -1px; }
+  .seg--card button[aria-pressed="true"] {
+    background: #f3ead8;
+    color: var(--chrome-amber);
+    box-shadow: inset 0 -1px 0 rgba(138, 90, 16, .45);
+  }
+
+  .stage-canvas {
+    padding: 14px;
+    background-color: var(--chrome-paper-soft);
+    background-image: radial-gradient(rgba(27, 26, 23, .1) .65px, transparent .65px);
+    background-size: 18px 18px;
+    background-position: 6px 6px;
+    min-width: 0;
+  }
+  .stage-feedback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 12px;
+    border-top: 1px solid var(--chrome-rule-soft);
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-faint);
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-feedback::before {
+    content: "local";
+    flex: none;
+    padding: 2px 5px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 2px;
+    background: #f7f4ed;
+    color: var(--chrome-faint);
+    font-size: 7px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .stage-feedback.is-active { color: var(--chrome-ink-soft); }
+  .stage-feedback.is-active::before { color: var(--chrome-accent); border-color: #a9c3d6; }
+
+  /* Variant notes --------------------------------------------------------- */
+  .note-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 8px;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .note {
+    min-width: 0;
+    padding: 9px 11px 10px;
+    background: #f7f4ed;
+  }
+  .note b {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--chrome-faint);
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .note p {
+    margin: 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+  .note p b { display: inline; margin: 0; color: var(--chrome-ink-soft); font: inherit; font-weight: 550; letter-spacing: 0; text-transform: none; }
+  .note--a11y { background: #f3efe5; }
+  .note--a11y b { color: var(--chrome-done); }
+
+  /* Session shell — dark app mock ---------------------------------------- */
+  .stage-app {
+    --app-bg: #080b0f;
+    --app-panel: #0c1117;
+    --app-line: #1d2833;
+    --app-text: #e8eef6;
+    --app-muted: #8c9bac;
+    --app-accent: #73b7ff;
+    --app-run: #e5a84b;
+    --app-done: #59c98b;
+    --app-fail: #f07171;
+    --app-async: #b39cff;
+    --app-panel-2: #101721;
+    --app-line-soft: #141d27;
+    --app-line-strong: #2a3947;
+    --app-text-2: #c4d1df;
+    --app-faint: #627182;
+
+    --bg: var(--app-bg);
+    --panel: var(--app-panel);
+    --line: var(--app-line);
+    --text: var(--app-text);
+    --muted: var(--app-muted);
+    --accent: var(--app-accent);
+    --run: var(--app-run);
+    --done: var(--app-done);
+    --fail: var(--app-fail);
+    --async: var(--app-async);
+    --panel-2: var(--app-panel-2);
+    --line-soft: var(--app-line-soft);
+    --line-strong: var(--app-line-strong);
+    --text-2: var(--app-text-2);
+    --faint: var(--app-faint);
+
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    color-scheme: dark;
+    color: var(--text);
+    line-height: normal;
+    text-rendering: auto;
+  }
+  .stage-app a { color: #9cc8f0; }
+  .stage-app a:hover { color: #cbe6ff; }
+  .stage-app code { background: #18212b; color: #d4e4f4; }
+  .stage-app :where(a, button, select, textarea, input):focus-visible { outline-color: var(--accent); }
+  .stage-app ::selection { background: #274763; color: var(--text); }
+  .stage-app ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .stage-app ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .mock {
+    --dock-space: 28px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 640px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #1b2530;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+
+  /* Header --------------------------------------------------------------- */
+  .mock-head {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 16px 10px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #0c1117, #090d12);
+    min-width: 0;
+  }
+  .head-main { min-width: 0; }
+  .head-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 6px;
+    border: 1px solid #3d3526;
+    border-radius: 2px;
+    background: #18140d;
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .status-pill i {
+    width: 4px;
+    height: 4px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  .head-provider, .head-id {
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .head-id { color: #5c6d7e; }
+  .head-title {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 560;
+    color: #edf5ff;
+  }
+  .head-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin-top: 4px;
+    font: 8.5px/1.4 var(--mono);
+    color: #627182;
+  }
+  .head-cwd {
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #71869b;
+  }
+  .head-dot { color: #394554; }
+  .model-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid #26333f;
+    border-radius: 2px;
+    background: #0b1015;
+    color: #a9cce9;
+    font: 8px/1 var(--mono);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .model-button:hover { border-color: #3b5269; color: #d2e8fb; }
+  .model-button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .model-button .chev { color: #5c7288; }
+  .effort-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .effort-label {
+    color: #627182;
+    font-size: 7.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .effort-rail {
+    --effort-fill: 66.7%;
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: repeat(6, 27px);
+    height: 24px;
+    border: 1px solid #26333f;
+    border-radius: 3px;
+    background: #090d12;
+    overflow: hidden;
+    flex: none;
+  }
+  .effort-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--effort-fill, 0%);
+    background: linear-gradient(180deg, rgba(115, 183, 255, .2), rgba(115, 183, 255, .11));
+    pointer-events: none;
+    transition: width 130ms ease;
+  }
+  .effort-step {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7d8d9e;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .02em;
+    text-align: center;
+    cursor: pointer;
+  }
+  .effort-step + .effort-step::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: #1b242e;
+    pointer-events: none;
+  }
+  .effort-step:hover:not([aria-checked="true"]) { background: rgba(255, 255, 255, .05); color: #c3d6e9; }
+  .effort-step[aria-checked="true"] {
+    background: rgba(115, 183, 255, .2);
+    color: #f1f8ff;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .effort-step:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .effort-readout {
+    min-width: 40px;
+    color: #d7e6f5;
+    font: 8px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .head-stats {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+  }
+  .head-stat { display: flex; flex-direction: column; gap: 2px; min-width: 38px; }
+  .stat-label {
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .stat-value { font: 10px/1.2 var(--mono); color: #d2e1f0; }
+  .stat-ring .stat-value { display: inline-flex; align-items: center; gap: 4px; }
+  .ring-svg { flex: none; }
+  .head-crew, .head-stop { flex: none; }
+  .head-crew[aria-pressed="true"] { border-color: #3b5269; color: #cfe7ff; background: #131c25; }
+  .mock[data-crew-on="1"] .head-stat:nth-child(3) .stat-label { color: var(--accent); }
+  .mock[data-crew-on="1"] .head-stat:nth-child(3) .stat-value { color: #9cc8f0; }
+  .head-stop { height: 23px; }
+
+  .mock-body {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+  }
+  .mock-transcript {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .mock-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--bg);
+    outline: none;
+  }
+  .mock-scroll:focus-visible { box-shadow: inset 0 0 0 1px rgba(115, 183, 255, .65); }
+  .mock-thread {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 22px var(--dock-space, 28px);
+  }
+  .tx { margin: 0 0 16px; min-width: 0; }
+  .tx:last-child { margin-bottom: 0; }
+  .tx-role {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .tx-user .tx-role { color: #7fa7d3; }
+  .tx-agent .tx-role { color: #c99a52; }
+  .tx-rule { flex: 1; height: 1px; background: #18202a; }
+  .tx-time { color: #445363; letter-spacing: .04em; }
+  .tx p {
+    margin: 0 0 8px;
+    color: #c4d1df;
+    font-size: 12.5px;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+  .tx p:last-child { margin-bottom: 0; }
+  .tx-user-block { border-right: 2px solid #315b8c; padding-right: 12px; }
+  .tx-user p { color: #d3dfed; }
+  .tx-tool {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 27px;
+    margin: 5px 0 9px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--done);
+    background: #0b1117;
+    font: 9px/1.35 var(--mono);
+    color: #aebdcc;
+    min-width: 0;
+  }
+  .tx-tool.is-running { border-left-color: var(--run); }
+  .tx-tool-kind {
+    flex: none;
+    color: #718193;
+    font-size: 7.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .tx-tool-name { flex: none; color: #dbe7f3; }
+  .tx-tool-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #7f90a2;
+  }
+  .tx-tool-status {
+    flex: none;
+    color: var(--done);
+    font-size: 7.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .tx-tool.is-running .tx-tool-status { color: var(--run); }
+  .caret {
+    display: inline-block;
+    width: 6px;
+    height: 12px;
+    margin-left: 2px;
+    vertical-align: -2px;
+    background: var(--run);
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes caret { 50% { opacity: 0; } }
+  .queued-badge {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid #22384a;
+    border-radius: 2px;
+    background: #0b151d;
+    color: var(--accent);
+    font: 7.5px/1.4 var(--mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .tx-queued-echo .tx-user-block { border-right-color: #2b4f70; }
+
+  .mock-minimap {
+    flex: 0 0 58px;
+    width: 58px;
+    min-width: 0;
+    display: flex;
+    padding: 8px 7px 7px 2px;
+  }
+  .mm-track {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #24313d;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(234, 244, 255, .022), transparent 22%), #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .34);
+    overflow: hidden;
+  }
+  .mm-block {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    min-height: 2px;
+    border-radius: 2px;
+    opacity: .9;
+  }
+  .mm-block.is-user { left: auto; right: 5px; width: 72%; background: rgba(115, 183, 255, .3); }
+  .mm-block.is-assistant { width: 86%; background: rgba(229, 168, 75, .27); }
+  .mm-block.is-tool { left: 10px; right: 10px; min-height: 2px; background: rgba(89, 201, 139, .62); }
+  .mm-block.is-agent { left: 9px; width: 58%; background: rgba(179, 156, 255, .48); }
+  .mm-window {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border: 1px solid rgba(115, 183, 255, .62);
+    border-radius: 2px;
+    background: rgba(115, 183, 255, .07);
+    pointer-events: none;
+  }
+
+  .mock-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: #070a0d;
+    overflow: hidden;
+    white-space: nowrap;
+    font: 8.5px/1 var(--mono);
+    color: #627182;
+  }
+  .foot-fixture { color: #c3d5e7; }
+  .foot-dot { color: #394554; }
+  .foot-spacer { flex: 1; }
+  .foot-legend { display: flex; gap: 10px; overflow: hidden; }
+  .foot-legend .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .foot-legend b { color: #4f5e6e; font-weight: 400; }
+  .sw { width: 6px; height: 6px; border-radius: 1px; }
+  .sw-user { background: #73b7ff; }
+  .sw-assistant { background: #e5a84b; }
+  .sw-tool { background: #59c98b; }
+  .sw-agent { background: #b39cff; }
+
+  /* Shared atoms ---------------------------------------------------------- */
+  .btn {
+    height: 25px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: #151c24;
+    color: #d6e3f1;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: #1b242e; border-color: #46576a; }
+  .btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn-primary {
+    background: #a9d4ff;
+    border-color: #a9d4ff;
+    color: #07121e;
+    font-weight: 700;
+    min-width: 64px;
+  }
+  .btn-primary:hover:not(:disabled) { background: #c4e3ff; border-color: #c4e3ff; }
+  .btn-danger { border-color: #5b2b2f; background: #1d1113; color: #ff9b9b; }
+  .btn-danger:hover:not(:disabled) { background: #261417; border-color: #7a3a3f; }
+  .spacer { flex: 1; min-width: 0; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #26333f;
+    border-radius: 999px;
+    background: #111820;
+    color: #a9bacb;
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .chip-k { color: #5f7183; font-size: 7.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .iconbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border: 1px solid #26333f;
+    border-radius: 8px;
+    background: #111820;
+    color: #a9bacb;
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .04em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .iconbtn:hover:not(:disabled) { background: #17212c; border-color: #3b5269; color: #d7e9f9; }
+  .iconbtn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .iconbtn:disabled { opacity: .38; cursor: default; }
+  .iconbtn.is-primary {
+    border-color: #a9d4ff;
+    background: #a9d4ff;
+    color: #07121e;
+    font-weight: 700;
+  }
+  .iconbtn.is-primary:hover:not(:disabled) { border-color: #c4e3ff; background: #c4e3ff; color: #07121e; }
+
+  /* Queue ----------------------------------------------------------------- */
+  .q-wrap { min-width: 0; }
+  .q-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .q-collapse {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 20px;
+    margin-left: -4px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #627182;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .q-collapse:hover:not(:disabled) { background: #111a23; color: #c4d1df; }
+  .q-collapse:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .q-collapse .q-chev { flex: none; color: #526373; transition: transform .12s ease; }
+  .q-collapse[aria-expanded="false"] .q-chev { transform: rotate(-90deg); }
+  .q-collapse .q-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 14px;
+    padding: 0 4px;
+    border: 1px solid #26333f;
+    border-radius: 999px;
+    background: #0c1116;
+    color: #8294a6;
+    font-size: 7px;
+    letter-spacing: .04em;
+  }
+  .q-label {
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #627182;
+    white-space: nowrap;
+  }
+  .q-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .03em;
+    color: var(--accent);
+  }
+  .q-hint {
+    font: 7.5px/1 var(--mono);
+    color: #526373;
+    white-space: nowrap;
+  }
+  .q-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    min-width: 0;
+  }
+  .qrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid #202c38;
+    border-radius: 6px;
+    background: #0a0f14;
+  }
+  .qstate {
+    flex: none;
+    min-width: 52px;
+    padding: 1px 5px;
+    border: 1px solid #2b3540;
+    border-radius: 3px;
+    background: #0c1116;
+    color: #8394a8;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .qstate.is-queued { border-color: #22384a; background: #0b151d; color: var(--accent); }
+  .qstate.is-sending { border-color: #3d3526; background: #18140d; color: var(--run); }
+  .qtext {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 9.5px/1.4 var(--mono);
+  }
+  .qfiles {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid #2b3540;
+    border-radius: 3px;
+    background: #0c1116;
+    color: #8394a8;
+    font: 7px/1.4 var(--mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .qcancel {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+  }
+  .qcancel:hover:not(:disabled) { background: #1a1012; color: #ffb0b0; }
+  .qcancel:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .qcancel:disabled { opacity: .3; cursor: default; }
+
+  .attach-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .attach-chip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 280px;
+    padding: 3px;
+    border: 1px solid #26333f;
+    border-radius: 6px;
+    background: #0b1015;
+  }
+  .attach-mark {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #26333f;
+    border-radius: 4px;
+    background: #0e141b;
+    color: #627182;
+    font: 7px/1 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .attach-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .attach-name {
+    max-width: 176px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #c4d1df;
+    font: 9px/1.25 var(--mono);
+  }
+  .attach-meta { color: #627182; font: 7.5px/1.25 var(--mono); }
+  .attach-remove {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #627182;
+    font: 13px/1 var(--mono);
+    cursor: pointer;
+  }
+  .attach-remove:hover { background: #1a1012; color: #ffb0b0; }
+  .attach-remove:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  /* 01 — production docked baseline -------------------------------------- */
+  .mock--baseline .mock-body { flex-direction: column; }
+  .mock--baseline .mock-transcript { flex: 1; }
+  .mock--baseline .mock-thread { padding-bottom: 24px; }
+  .mock--baseline .queue-panel {
+    flex: none;
+    padding: 7px 14px 8px;
+    border-top: 1px solid var(--line);
+    background: #0a0f14;
+    min-width: 0;
+  }
+  .mock--baseline .queue-panel .q-list { margin-top: 6px; }
+  .mock--baseline .composer {
+    flex: none;
+    padding: 8px 14px 9px;
+    border-top: 1px solid #2d3a48;
+    background: #0b0f14;
+    font-family: var(--mono);
+    min-width: 0;
+  }
+  .composer-head { display: flex; align-items: center; gap: 8px; }
+  .composer-label {
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #627182;
+  }
+  .composer-state {
+    font: 8.5px/1.3 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #627182;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .composer-spacer { flex: 1; min-width: 0; }
+  .composer-attachments { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin-top: 6px; }
+  .mock--baseline .attach-chip { max-width: 260px; border-radius: 2px; }
+  .mock--baseline .attach-mark { width: 30px; height: 30px; border-radius: 2px; }
+  .mock--baseline .attach-name { max-width: 176px; font-size: 9.5px; }
+  .mock--baseline .attach-meta { max-width: 176px; font-size: 7.5px; }
+  .composer-input {
+    width: 100%;
+    min-height: 46px;
+    max-height: 150px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    resize: vertical;
+    border: 1px solid #2d3a48;
+    border-radius: 2px;
+    background: #0b1015;
+    color: var(--text);
+    font: 11px/1.55 var(--mono);
+    outline: none;
+  }
+  .composer-input:focus-visible { border-color: var(--accent); }
+  .composer-input::placeholder { color: #526373; }
+  .composer-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    min-width: 0;
+  }
+  .composer-hint {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .04em;
+    color: #526373;
+    white-space: nowrap;
+  }
+  .composer-attachment-count {
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #8c9bac;
+    white-space: nowrap;
+  }
+  .mock--baseline .composer .btn { height: 25px; padding: 0 10px; font-size: 9px; }
+  .mock--baseline .composer .btn-primary { min-width: 64px; }
+
+  /* Glass variants — shared v09 card -------------------------------------- */
+  .mock--glass .mock-body {
+    background:
+      radial-gradient(44% 48% at 26% 102%, rgba(115, 183, 255, .2), transparent 72%),
+      radial-gradient(42% 48% at 78% 102%, rgba(179, 156, 255, .15), transparent 72%),
+      radial-gradient(60% 40% at 52% 104%, rgba(89, 201, 139, .05), transparent 76%),
+      #080b0f;
+  }
+  .mock--glass .mock-scroll { background: transparent; }
+  .dock {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 16px;
+    z-index: 6;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+    min-width: 0;
+  }
+  .dock > * { pointer-events: auto; width: 100%; min-width: 0; }
+  .card-slot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .card-slot > .bash-card { pointer-events: auto; }
+  .bash-card {
+    position: relative;
+    z-index: 7;
+    width: min(760px, 100%);
+    height: 44px;
+    border: 1px solid rgba(232, 238, 246, .16);
+    border-radius: 16px;
+    background: rgba(10, 16, 22, .8);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .08),
+      inset 0 0 0 1px rgba(255, 255, 255, .025);
+    overflow: hidden;
+  }
+  .bash-card[data-ready="1"] {
+    transition:
+      height 160ms cubic-bezier(.2, .8, .2, 1),
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+  .bash-card[data-instant="1"] { transition: none !important; }
+  .bash-card:focus-within {
+    border-color: rgba(115, 183, 255, .5);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      0 0 0 1px rgba(115, 183, 255, .2),
+      inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  .mock--v03[data-bash="1"] .bash-card { border-color: rgba(229, 168, 75, .28); }
+  .mock--v03[data-bash="1"] .bash-card:focus-within {
+    border-color: rgba(229, 168, 75, .52);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      0 0 0 1px rgba(229, 168, 75, .16),
+      inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  .card-stage { position: relative; min-width: 0; height: 100%; }
+  .card-full,
+  .card-mini {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-width: 0;
+  }
+  .card-full {
+    top: auto;
+    bottom: 0;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 160ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0s;
+    pointer-events: auto;
+  }
+  .mock[data-expanded="0"] .card-full {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 160ms;
+    pointer-events: none;
+  }
+  .card-mini {
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: #eef5fd;
+    font: 12.5px/1.55 var(--sans);
+    text-align: left;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 160ms;
+  }
+  .mock[data-expanded="0"] .card-mini {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 160ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0s;
+  }
+  .card-mini:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+
+  .glass-queue {
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(232, 238, 246, .08);
+    background: rgba(8, 12, 17, .42);
+  }
+  .glass-queue .q-head { min-height: 20px; }
+  .glass-queue .q-collapse:hover:not(:disabled) { background: rgba(232, 238, 246, .06); }
+  .glass-queue .qrow { background: rgba(10, 15, 20, .55); border-color: rgba(232, 238, 246, .1); }
+  .glass-tray { padding: 9px 12px 0; }
+  .glass-main { padding: 9px 12px 8px; }
+  .bash-card textarea {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    max-height: 120px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #eef5fd;
+    font: 12.5px/1.55 var(--sans);
+    resize: none;
+    overflow-y: hidden;
+    outline: none;
+  }
+  .bash-card textarea::placeholder { color: #6b7d8f; }
+  .glass-foot {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(232, 238, 246, .09);
+    min-height: 36px;
+  }
+  .glass-foot .chip { height: 22px; background: rgba(17, 24, 32, .6); border-color: rgba(232, 238, 246, .1); }
+  .glass-foot .iconbtn { background: rgba(14, 21, 28, .6); border-color: rgba(232, 238, 246, .12); }
+  .glass-foot .chip-k { font-size: 7px; }
+
+  .send-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    min-width: 62px;
+    padding: 0 10px;
+    border: 1px solid #a9d4ff;
+    border-radius: 8px;
+    background: #a9d4ff;
+    color: #07121e;
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  .send-btn:hover:not(:disabled) { background: #c4e3ff; border-color: #c4e3ff; }
+  .send-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .send-btn:disabled { opacity: .4; cursor: default; }
+  .send-btn svg { flex: none; pointer-events: none; }
+  .send-term { display: none; }
+  .mock--v04[data-bash="1"] .send-btn {
+    border-color: var(--run);
+    background: var(--run);
+    color: #1b1206;
+    font-weight: 700;
+  }
+  .mock--v04[data-bash="1"] .send-btn:hover { border-color: #f2c177; background: #f2c177; }
+  .mock--v04[data-bash="1"] .send-arrow { display: none; }
+  .mock--v04[data-bash="1"] .send-term { display: inline-block; }
+
+  /* 02 — status dot + bash label ------------------------------------------ */
+  .status-line {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 22px;
+    color: #9fb0c1;
+    font: 8.5px/1.3 var(--mono);
+    letter-spacing: .03em;
+  }
+  .mock--v02 .status-line { display: flex; }
+  .mode-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #52617a;
+  }
+  .status-line .mode-dot { background: var(--done); opacity: .7; }
+  .mock--v02[data-bash="1"] .status-line .mode-dot {
+    background: var(--run);
+    opacity: 1;
+    box-shadow: 0 0 7px rgba(229, 168, 75, .55);
+  }
+  .status-text { flex: none; }
+  .status-sep { flex: none; color: #445363; }
+  .status-extra { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-line.is-bash [data-status-text] { color: var(--run); letter-spacing: .08em; text-transform: uppercase; }
+  .status-line.is-bash [data-status-extra] { color: #b3925f; }
+  .status-glyph { flex: none; color: #6d7f91; font-size: 8.5px; letter-spacing: .04em; }
+  .status-line.is-bash .status-glyph { color: var(--run); }
+  .mock--v02 .glass-main { padding-top: 7px; }
+
+  /* 03 — left rail + bash chip + run -------------------------------------- */
+  .bash-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: 3px;
+    background: linear-gradient(180deg, rgba(229, 168, 75, .25), var(--run) 18%, var(--run) 82%, rgba(229, 168, 75, .25));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  .mock--v03[data-bash="1"] .bash-card::before { opacity: 1; }
+  .mode-chip {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid rgba(229, 168, 75, .38);
+    border-radius: 4px;
+    background: rgba(229, 168, 75, .1);
+    color: var(--run);
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .mock--v03[data-bash="1"] .mode-chip { display: inline-flex; }
+  .mode-chip .chip-glyph { color: #f0c27d; letter-spacing: 0; }
+
+  /* 04 — prefix block + mode line + run ----------------------------------- */
+  .prompt-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .prompt-field { flex: 1; min-width: 0; }
+  .prefix-block {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    border: 1px solid #2a3947;
+    border-radius: 5px;
+    background: rgba(17, 24, 32, .6);
+    color: #7c8fa2;
+    font: 10px/1 var(--mono);
+    letter-spacing: -.02em;
+  }
+  .mock--v04 .prefix-block { display: inline-flex; }
+  .mock--v04[data-bash="1"] .prefix-block {
+    border-color: rgba(229, 168, 75, .5);
+    background: rgba(229, 168, 75, .12);
+    color: var(--run);
+    box-shadow: inset 0 0 0 1px rgba(229, 168, 75, .08);
+  }
+  .mode-line {
+    display: none;
+    align-items: baseline;
+    gap: 8px;
+    height: 15px;
+    margin-top: 2px;
+    min-width: 0;
+    color: #7f93a6;
+    font: 8px/1.2 var(--mono);
+    letter-spacing: .03em;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mock--v04 .mode-line { display: flex; }
+  .mode-line-text { flex: none; }
+  .mode-line.is-bash .mode-line-text { color: var(--run); letter-spacing: .05em; }
+  .mode-line-hint {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #526373;
+  }
+  .mode-line.is-bash .mode-line-hint { color: #8b744f; }
+  .mock--v04 .glass-main { padding-top: 10px; }
+
+  /* 05 — slim command strip ----------------------------------------------- */
+  .bash-banner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 12px;
+    border-bottom: 1px solid rgba(229, 168, 75, .2);
+    background: rgba(229, 168, 75, .075);
+    color: var(--run);
+    font: 8px/1 var(--mono);
+    letter-spacing: .05em;
+  }
+  .mock:not(.mock--v05) .bash-banner { display: none !important; }
+  .banner-glyph { flex: none; color: #f0c27d; letter-spacing: 0; }
+  .banner-label { flex: none; text-transform: uppercase; letter-spacing: .1em; }
+  .banner-sep { flex: none; color: #7a6342; }
+  .banner-preview {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #d6c2a0;
+    letter-spacing: 0;
+  }
+  .banner-exit {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid rgba(229, 168, 75, .32);
+    border-radius: 4px;
+    background: rgba(10, 16, 22, .35);
+    color: #e8b86a;
+    font: 7px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .banner-exit:hover { border-color: rgba(229, 168, 75, .58); background: rgba(229, 168, 75, .12); color: #ffd494; }
+  .banner-exit:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  /* 06 — full-card terminal wash ------------------------------------------ */
+  .mock--v06[data-bash="1"] .bash-card {
+    border-color: rgba(229, 168, 75, .3);
+    background-color: rgba(12, 18, 21, .78);
+    background-image: linear-gradient(
+      180deg,
+      rgba(229, 168, 75, .085),
+      rgba(229, 168, 75, .022) 42%,
+      rgba(10, 16, 22, 0) 68%
+    );
+  }
+  .mock--v06[data-bash="1"] .bash-card:focus-within {
+    border-color: rgba(229, 168, 75, .5);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, .55),
+      0 0 0 1px rgba(229, 168, 75, .14),
+      inset 0 1px 0 rgba(255, 255, 255, .09);
+  }
+  .bash-badge {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid rgba(229, 168, 75, .4);
+    border-radius: 999px;
+    background: rgba(229, 168, 75, .13);
+    color: #f0c27d;
+    font: 7.5px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .mock--v06[data-bash="1"] .bash-badge { display: inline-flex; }
+  .bash-badge .badge-glyph { color: #ffd494; letter-spacing: 0; }
+
+  /* Compact bar per variant ------------------------------------------------ */
+  .mini-dot, .mini-prefix, .mini-mode, .mini-glyph, .mini-badge { display: none; flex: none; }
+  .mini-preview {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9fb0c1;
+  }
+  .mini-preview.is-placeholder { color: #6b7d8f; }
+  .mini-queue {
+    flex: none;
+    color: var(--accent);
+    font: 7.5px/1.2 var(--mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .mini-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #627182;
+  }
+  .mock--v02 .mini-dot { display: inline-block; }
+  .mock--v02[data-bash="1"] .mini-dot { background: var(--run); box-shadow: 0 0 7px rgba(229, 168, 75, .55); }
+  .mock--v02 .mini-mode { display: inline; color: #9fb0c1; font: 8px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .mock--v02[data-bash="1"] .mini-mode { color: var(--run); }
+  .mock--v03 .mini-mode {
+    display: none;
+    align-items: center;
+    height: 18px;
+    padding: 0 5px;
+    border: 1px solid rgba(229, 168, 75, .34);
+    border-radius: 4px;
+    background: rgba(229, 168, 75, .08);
+    color: #dfb069;
+    font: 7px/1 var(--mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .mock--v03[data-bash="1"] .mini-mode { display: inline-flex; }
+  .mock--v04 .mini-prefix {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid #2a3947;
+    border-radius: 4px;
+    background: rgba(17, 24, 32, .6);
+    color: #7c8fa2;
+    font: 9px/1 var(--mono);
+    letter-spacing: -.02em;
+  }
+  .mock--v04[data-bash="1"] .mini-prefix {
+    border-color: rgba(229, 168, 75, .45);
+    background: rgba(229, 168, 75, .12);
+    color: var(--run);
+  }
+  .mock--v05 .mini-glyph { display: none; color: #f0c27d; font: 9px/1 var(--mono); letter-spacing: 0; }
+  .mock--v05 .mini-mode { display: none; color: var(--run); font: 7.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .mock--v05[data-bash="1"] .mini-glyph,
+  .mock--v05[data-bash="1"] .mini-mode { display: inline; }
+  .mock--v06 .mini-badge {
+    display: none;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid rgba(229, 168, 75, .4);
+    border-radius: 999px;
+    background: rgba(229, 168, 75, .13);
+    color: #f0c27d;
+    font: 7px/1 var(--mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .mock--v06[data-bash="1"] .mini-badge { display: inline-flex; }
+
+  /* Recommendation -------------------------------------------------------- */
+  .recommend {
+    margin-top: 52px;
+    padding: 24px 26px 26px;
+    border: 1px solid var(--chrome-rule);
+    background: linear-gradient(180deg, #faf7f1, var(--chrome-paper-raised));
+    box-shadow: 0 18px 42px rgba(61, 51, 33, .08);
+    scroll-margin-top: calc(var(--jump-offset, 72px) + 10px);
+  }
+  .rec-kicker {
+    font: 8.5px/1 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--chrome-amber);
+  }
+  .recommend h2 {
+    max-width: 26ch;
+    margin: 8px 0 0;
+    font-size: clamp(22px, 2.6vw, 32px);
+    line-height: 1.1;
+    letter-spacing: -.025em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .recommend h2 em { font-style: normal; color: var(--chrome-accent); }
+  .recommend > p {
+    max-width: 88ch;
+    margin: 12px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .recommend > p b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin: 20px 0 0;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-rule);
+  }
+  .rec-cell {
+    min-width: 0;
+    padding: 13px 14px 14px;
+    background: #f7f4ed;
+  }
+  .rec-cell .rec-flag {
+    display: inline-flex;
+    align-items: center;
+    height: 17px;
+    padding: 0 5px;
+    border: 1px solid var(--chrome-rule-strong);
+    border-radius: 2px;
+    color: var(--chrome-faint);
+    font: 7px/1 var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .rec-cell.is-pick .rec-flag { border-color: #d8c39d; background: #f3ead8; color: var(--chrome-amber); }
+  .rec-cell.is-keep .rec-flag { border-color: #b7c9b9; background: #eaf1e9; color: var(--chrome-done); }
+  .rec-cell.is-drop .rec-flag { border-color: #d9b9b6; background: #f5e8e6; color: var(--chrome-fail); }
+  .rec-cell h3 {
+    margin: 8px 0 0;
+    color: var(--chrome-ink);
+    font-size: 15px;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    font-weight: 550;
+  }
+  .rec-cell p {
+    margin: 6px 0 0;
+    color: var(--chrome-muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .rec-cell p b { color: var(--chrome-ink-soft); font-weight: 550; }
+
+  .lifecycle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 20px;
+    padding: 11px 12px;
+    border: 1px solid var(--chrome-rule);
+    background: #f7f4ed;
+    font: 8px/1.3 var(--mono);
+    letter-spacing: .04em;
+  }
+  .lifecycle-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--chrome-rule);
+    border-radius: 3px;
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-ink-soft);
+    white-space: nowrap;
+  }
+  .lifecycle-step.is-on {
+    border-color: #d8c39d;
+    background: #f3ead8;
+    color: var(--chrome-amber);
+  }
+  .lifecycle-arrow { color: var(--chrome-faint); }
+  .rec-when {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--chrome-rule);
+  }
+  .rec-when h3 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    font-weight: 550;
+    color: var(--chrome-ink);
+  }
+  .rec-when p {
+    max-width: 92ch;
+    margin: 8px 0 0;
+    color: var(--chrome-muted);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .rec-when p b { color: var(--chrome-ink-soft); font-weight: 550; }
+  .rec-when ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 24px;
+    max-width: 110ch;
+    margin: 11px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--chrome-muted);
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .rec-when li { position: relative; padding-left: 13px; }
+  .rec-when li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: .6em;
+    width: 5px;
+    height: 1px;
+    background: var(--chrome-amber);
+  }
+  .rec-when li b { color: var(--chrome-ink-soft); font-weight: 550; }
+
+  .page-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--chrome-rule);
+    color: var(--chrome-faint);
+    font: 8px/1.4 var(--mono);
+    letter-spacing: .04em;
+  }
+  .page-foot .foot-left { display: inline-flex; align-items: center; gap: 8px; }
+  .page-foot b { color: var(--chrome-muted); font-weight: 500; }
+  .page-foot .foot-right { display: inline-flex; align-items: center; gap: 14px; }
+  .page-foot a { color: var(--chrome-muted); text-decoration: none; border-bottom: 1px solid var(--chrome-rule); }
+  .page-foot a:hover { color: var(--chrome-ink); border-bottom-color: var(--chrome-rule-strong); }
+
+  /* Responsive ------------------------------------------------------------ */
+  @media (max-width: 1100px) {
+    .page { padding: 28px 22px 44px; }
+    .hero { grid-template-columns: 1fr; gap: 24px; }
+    .spec { max-width: 560px; }
+    .contract { grid-template-columns: 1fr; }
+    .rec-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .study-heading { align-items: flex-start; }
+    .study-source { max-width: 260px; }
+    .note-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .head-stat { min-width: 34px; }
+    .head-stats { gap: 10px; }
+    .head-cwd { max-width: 200px; }
+    .rec-when ul { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 20px 14px 36px; }
+    h1 { font-size: 34px; }
+    .hero { padding: 38px 0 28px; }
+    .masthead-top { gap: 12px; }
+    .top-nav { gap: 12px; }
+    .study { margin-top: 32px; }
+    .study-heading { flex-direction: column; gap: 8px; }
+    .study-source { max-width: none; text-align: left; font-size: 7.5px; }
+    .study-heading h2 { font-size: 19px; }
+    .jump a { flex-basis: 104px; padding: 9px 9px; }
+    .stage-canvas { padding: 8px; }
+    .stage-hint { display: none; }
+    .stage-divider { display: none; }
+    .stage-title { font-size: 8px; }
+    .mock { height: 640px; }
+    .mock-head { flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 9px 11px 8px; }
+    .head-main { width: 100%; }
+    .head-title { font-size: 15px; }
+    .head-sub { row-gap: 4px; }
+    .head-cwd { max-width: 190px; }
+    .head-stats {
+      width: 100%;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding-top: 7px;
+      border-top: 1px solid #141d26;
+    }
+    .head-stat { min-width: 34px; }
+    .head-crew, .head-stop { height: 22px; }
+    .effort-rail { grid-template-columns: repeat(6, 23px); }
+    .effort-step { font-size: 7px; }
+    .effort-readout { min-width: 36px; font-size: 7.5px; }
+    .mock-minimap { flex-basis: 42px; width: 42px; padding: 7px 4px 6px 1px; }
+    .mock-thread { padding-left: 14px; padding-right: 14px; }
+    .foot-legend { display: none; }
+    .mock-foot { font-size: 8px; gap: 6px; padding: 0 10px; }
+    .dock { left: 10px; right: 10px; bottom: 12px; }
+    .glass-main, .glass-queue, .glass-tray { padding-left: 9px; padding-right: 9px; }
+    .glass-foot .chip { height: 22px; }
+    .mode-line-hint { display: none; }
+    .contract-item { padding: 10px 11px; }
+    .recommend { padding: 18px 16px 20px; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 16px 10px 30px; }
+    h1 { font-size: 29px; }
+    .lede { font-size: 12px; }
+    .brand small { display: none; }
+    .top-nav { font-size: 8px; gap: 10px; }
+    .hero { padding: 30px 0 24px; }
+    .hero-meta { gap: 5px 12px; }
+    .study-links { gap: 6px 12px; }
+    .jump a { flex: 1 1 92px; padding: 8px 8px; font-size: 7.5px; gap: 5px; }
+    .stage-bar { gap: 6px; padding: 6px; }
+    .seg button { height: 21px; padding: 0 6px; font-size: 7.5px; }
+    .stage-state { font-size: 7.5px; }
+    .mock { height: 620px; }
+    .mock-head { padding: 8px 9px 7px; }
+    .head-provider { display: none; }
+    .head-kicker { gap: 6px; }
+    .head-title { font-size: 14px; }
+    .head-cwd { max-width: 140px; font-size: 7.5px; }
+    .head-sub { font-size: 8px; }
+    .head-stat { min-width: 30px; }
+    .stat-label { font-size: 7px; }
+    .stat-value { font-size: 9px; }
+    .head-stats { gap: 7px; }
+    .head-crew, .head-stop { height: 21px; padding: 0 7px; font-size: 8px; }
+    .effort-rail { grid-template-columns: repeat(6, 21px); height: 22px; }
+    .effort-step { font-size: 6.5px; }
+    .effort-readout { min-width: 30px; font-size: 7px; }
+    .model-button { font-size: 7.5px; height: 17px; }
+    .mock-minimap { flex-basis: 34px; width: 34px; padding: 6px 3px 6px 1px; }
+    .mock-thread { padding-left: 11px; padding-right: 11px; }
+    .tx p { font-size: 12px; }
+    .tx-tool { gap: 5px; font-size: 8.5px; }
+    .tx-tool-kind { display: none; }
+    .mock-foot { height: 28px; padding: 0 8px; font-size: 7.5px; }
+    .dock { left: 7px; right: 7px; bottom: 9px; }
+    .glass-main, .glass-queue, .glass-tray { padding-left: 9px; padding-right: 9px; }
+    .glass-status .glass-tag { display: none; }
+    .glass-foot { gap: 5px; }
+    .glass-foot .chip { display: inline-flex; height: 21px; padding: 0 6px; font-size: 7.5px; }
+    .glass-foot .chip-k { display: none; }
+    .glass-foot .iconbtn { width: 24px; min-width: 24px; height: 24px; padding: 0; }
+    .send-btn { min-width: 56px; height: 25px; padding: 0 8px; font-size: 8px; }
+    .mode-chip, .bash-badge { height: 21px; padding: 0 5px; font-size: 7px; }
+    .status-line { font-size: 8px; }
+    .status-sep, .status-extra { display: none; }
+    .mock--v02 .glass-main { padding-top: 6px; }
+    .mock--v04 .prefix-block { width: 22px; height: 22px; font-size: 9px; }
+    .mock--v04 .glass-main { padding-top: 9px; }
+    .mode-line { font-size: 7.5px; }
+    .mode-line-hint { display: none; }
+    .bash-banner { height: 26px; padding: 0 9px; gap: 5px; }
+    .banner-label { display: none; }
+    .banner-sep { display: none; }
+    .banner-preview { font-size: 7.5px; }
+    .banner-exit { height: 17px; padding: 0 5px; font-size: 6.5px; }
+    .note-grid { grid-template-columns: 1fr; }
+    .stage-feedback { padding: 0 8px; font-size: 7.5px; }
+    .recommend h2 { font-size: 24px; }
+    .page-foot { flex-direction: column; align-items: flex-start; gap: 5px; }
+    .page-foot .foot-right { gap: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    .bash-card,
+    .card-full,
+    .card-mini { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="masthead-top">
+      <a class="brand" href="index.html" aria-label="Skein brand studies">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none">
+          <path d="M12 3.2c3.2 0 5.8 2.2 5.8 5.1 0 2-1.4 3.5-3.5 3.5-1.7 0-2.9-1-2.9-2.4 0-1.2.9-2 2-2 1 0 1.7.6 1.7 1.4" stroke="#73b7ff" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M12 20.8c-3.2 0-5.8-2.2-5.8-5.1 0-2 1.4-3.5 3.5-3.5 1.7 0 2.9 1 2.9 2.4 0 1.2-.9 2-2 2-1 0-1.7-.6-1.7-1.4" stroke="#b39cff" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M6.2 8.3c1.1-1.9 3.2-3.2 5.8-3.2 3.9 0 6.8 2.7 6.8 6.9" stroke="#8c9bac" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+          <path d="M17.8 15.7c-1.1 1.9-3.2 3.2-5.8 3.2-3.9 0-6.8-2.7-6.8-6.9" stroke="#8c9bac" stroke-width=".8" stroke-linecap="round" opacity=".65"/>
+        </svg>
+        <span>SKEIN</span>
+        <small>brand studies</small>
+      </a>
+      <nav class="top-nav" aria-label="Study links">
+        <a href="composer-styles.html">Composer styles <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="button-styles.html">Button styles <span class="arrow" aria-hidden="true">↗</span></a>
+        <a href="index.html">Index <span class="arrow" aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+
+    <div class="hero">
+      <div class="hero-main">
+        <div class="kicker">
+          <span>PROTOTYPE · 2026-12-06</span>
+          <span class="k-sep" aria-hidden="true"></span>
+          <span class="k-tag">composer / bash mode</span>
+        </div>
+        <h1>One bang, <em>two modes.</em></h1>
+        <p class="lede">
+          A prompt that starts with <code>!</code> is not a chat message. It is a command line.
+          Today the composer shows no difference. This study puts the <b>docked production composer</b>
+          against five ways to say “this will run in the shell” without changing the session shell:
+          a status dot, a left rail, a prefix block, a command strip and a full-card tint.
+          Every card is live: type, delete the bang, and the mode follows.
+        </p>
+        <div class="hero-meta">
+          <span><b>6</b> ways</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>1</b> baseline + <b>5</b> signals</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>3</b> prompt states</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>0</b> network calls</span>
+        </div>
+        <nav class="study-links" aria-label="Related prototype pages">
+          <a href="composer-styles.html">
+            composer · ten ways
+            <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M3 9 9 3M5 3h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="button-styles.html">
+            buttons · eleven families
+            <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M3 9 9 3M5 3h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="index.html">
+            prototype index
+            <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M3 9 9 3M5 3h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </nav>
+      </div>
+
+      <aside class="spec" aria-label="Study parameters">
+        <div class="spec-head"><span>bash mode study</span><b>local only</b></div>
+        <div class="spec-body">
+          <dl class="spec-rows">
+            <div class="spec-row"><dt>Baseline</dt><dd><b>CURRENT PRODUCTION</b></dd></div>
+            <div class="spec-row"><dt>Variants</dt><dd>02–06 · dot / rail / prefix / strip / tint</dd></div>
+            <div class="spec-row"><dt>States</dt><dd>empty · ! prompt · long command</dd></div>
+            <div class="spec-row"><dt>Card</dt><dd>760 cap · 44px compact · glass</dd></div>
+            <div class="spec-row"><dt>Shell</dt><dd>stats · transcript · minimap · queue</dd></div>
+            <div class="spec-row"><dt>Network</dt><dd>none · no model calls</dd></div>
+          </dl>
+          <p class="spec-note">
+            The glass variants share one card at production scale. Stage controls set the three
+            prompt presets; the expanded/compact control changes the card, not the page.
+            Send, attach, queue cancel, model and effort all work locally. Nothing is uploaded,
+            executed or written.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <nav class="jump" aria-label="Variants">
+    <a href="#v01"><span>01</span> <b>baseline</b></a>
+    <a href="#v02"><span>02</span> <b>status ring</b></a>
+    <a href="#v03"><span>03</span> <b>left edge</b></a>
+    <a href="#v04"><span>04</span> <b>prefix block</b></a>
+    <a href="#v05"><span>05</span> <b>command strip</b></a>
+    <a href="#v06"><span>06</span> <b>card tint</b></a>
+    <a href="#rec"><span>→</span> <b>recommendation</b></a>
+  </nav>
+
+  <section class="contract" aria-label="Mode contract used by every demo">
+    <div class="contract-item">
+      <span class="contract-key">arm</span>
+      <p>The <b>first non-space character</b> is <code>!</code>. Whitespace before it still arms bash mode.</p>
+    </div>
+    <div class="contract-item">
+      <span class="contract-key">show</span>
+      <p>The signal appears <b>before the turn is sent</b>, on the composer itself, so the verb and the surface agree.</p>
+    </div>
+    <div class="contract-item">
+      <span class="contract-key">clear</span>
+      <p>Deleting the <code>!</code> clears the mode <b>on the next input event</b>. The draft is kept; nothing is confirmed.</p>
+    </div>
+  </section>
+
+  <!-- 01 ------------------------------------------------------------------ -->
+  <section class="study" id="v01" aria-labelledby="v01-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">01</span>
+          <span class="study-tag">baseline · no signal</span>
+        </div>
+        <h2 id="v01-title">The bang is just a character.</h2>
+        <p class="study-what">
+          What it tests: the shipping docked composer, unchanged. <code>!git status</code> sits in
+          the textarea as ordinary draft text; the status line, the send button and the queue all
+          behave as if the next turn were a chat message.
+        </p>
+      </div>
+      <div class="study-source">Production dock · mono textarea · 46px min-height<br>No mode parsing; send is always send.</div>
+    </div>
+
+    <div class="stage" data-stage="v01" data-kind="baseline">
+      <header class="stage-bar">
+        <span class="stage-title">01 · production dock</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">no mode signal · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--baseline" data-state="empty" aria-label="Production docked composer baseline">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+
+              <section class="queue-panel" data-queue hidden aria-label="Queued messages">
+                <div class="q-head">
+                  <span class="q-label">queue</span>
+                  <span class="q-summary">1 pending · runs after the current turn</span>
+                  <span class="spacer"></span>
+                  <span class="q-hint">held locally</span>
+                </div>
+                <div class="q-list" data-queue-list>
+                  <div class="qrow" data-qrow>
+                    <span class="qstate is-queued">queued</span>
+                    <span class="qtext" title="Check the shorter row before this runs.">Check the shorter row before this runs.</span>
+                    <button type="button" class="qcancel" data-cancel aria-label="Cancel queued message" title="Remove this queued prompt locally">×</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="composer" aria-label="Prompt composer">
+                <div class="composer-head">
+                  <span class="composer-label">prompt</span>
+                  <span class="composer-state" data-status>ready for a prompt</span>
+                  <span class="composer-spacer"></span>
+                  <button type="button" class="btn" data-stop-turn title="Stop the running turn — preview only">stop turn</button>
+                  <button type="button" class="btn btn-danger" data-stop-all title="Stop the turn and drop the queue — preview only">stop all</button>
+                </div>
+                <div class="composer-attachments" data-tray hidden>
+                  <ul class="attach-list" aria-label="Attachments">
+                    <li class="attach-chip">
+                      <span class="attach-mark" aria-hidden="true">MD</span>
+                      <span class="attach-body"><span class="attach-name">release-notes.md</span><span class="attach-meta">3.4 KB · MD</span></span>
+                      <button type="button" class="attach-remove" data-remove-attachment aria-label="Remove attachment release-notes.md">×</button>
+                    </li>
+                  </ul>
+                </div>
+                <textarea class="composer-input" data-prompt rows="2" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+                <div class="composer-foot">
+                  <span class="composer-hint">enter sends · shift+enter newline</span>
+                  <span class="composer-attachment-count" data-attachment-count hidden>1 file</span>
+                  <span class="composer-spacer"></span>
+                  <button type="button" class="btn" data-attach title="Attach a file — local preview" aria-label="Attach files">attach</button>
+                  <button type="button" class="btn btn-primary" data-send><span data-send-text>send</span></button>
+                </div>
+              </section>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">baseline · the ! is ordinary text</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>None. The only clue is the character itself, and it looks like punctuation.</p></div>
+      <div class="note"><b>Cost</b><p><b>0 × 0.</b> No row, no rail, no label; nothing changes in the card.</p></div>
+      <div class="note"><b>At 480</b><p>Identical dock at every width — which means no clue at 480 either.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>No mode semantics. A screen reader reads “exclamation mark git status”; nothing announces a shell.</p></div>
+    </div>
+  </section>
+
+  <!-- 02 ------------------------------------------------------------------ -->
+  <section class="study" id="v02" aria-labelledby="v02-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">02</span>
+          <span class="study-tag">status dot · bash label</span>
+        </div>
+        <h2 id="v02-title">A dot that knows the next turn runs.</h2>
+        <p class="study-what">
+          What it tests: the existing 22px status line becomes the mode line. The dot goes amber
+          and the label changes to <b>bash</b> / <b>runs in the shell</b>. The 44px compact bar
+          keeps the dot and the word, so the signal survives collapse.
+        </p>
+      </div>
+      <div class="study-source">One 22px status row · no new footer controls<br>Compact: dot + bash + prompt preview.</div>
+    </div>
+
+    <div class="stage" data-stage="v02" data-kind="glass">
+      <header class="stage-bar">
+        <span class="stage-title">02 · status dot</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <div class="seg seg--card" role="group" aria-label="Card state">
+          <button type="button" data-card="expanded" aria-pressed="true">expanded</button>
+          <button type="button" data-card="compact" aria-pressed="false">compact</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">22px status row · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--glass mock--v02" data-variant="v02" data-state="empty" data-bash="0" data-expanded="1" aria-label="Status-dot bash mode composer">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+              <div class="dock"><div class="card-slot"></div></div>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">dot + label appear in the status row · local</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>Amber dot, <b>bash</b>, <b>runs in the shell</b>; compact bar keeps the dot and word.</p></div>
+      <div class="note"><b>Cost</b><p>One <b>22px status row</b>; the label shares it with the status/tag. The card renders roughly 20px taller; no new footer controls.</p></div>
+      <div class="note"><b>At 480</b><p>Survives: the extra phrase drops, leaving dot + <b>bash</b>; the compact bar adds the prompt preview.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>The dot is decorative; the text label carries the mode. The textarea’s accessible name also changes.</p></div>
+    </div>
+  </section>
+
+  <!-- 03 ------------------------------------------------------------------ -->
+  <section class="study" id="v03" aria-labelledby="v03-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">03</span>
+          <span class="study-tag">left rail · run verb</span>
+        </div>
+        <h2 id="v03-title">An amber edge, and the button says run.</h2>
+        <p class="study-what">
+          What it tests: a 3px terminal rail down the glass card, a <b>bash</b> chip in the action
+          row, and the primary button changing from <b>send</b> to <b>run</b>. Three cues, no new
+          rows; the rail is clipped by the card’s 16px radius.
+        </p>
+      </div>
+      <div class="study-source">Rail sits inside the radius<br>Send → run only while bash is armed.</div>
+    </div>
+
+    <div class="stage" data-stage="v03" data-kind="glass">
+      <header class="stage-bar">
+        <span class="stage-title">03 · left rail</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <div class="seg seg--card" role="group" aria-label="Card state">
+          <button type="button" data-card="expanded" aria-pressed="true">expanded</button>
+          <button type="button" data-card="compact" aria-pressed="false">compact</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">3px rail · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--glass mock--v03" data-variant="v03" data-state="empty" data-bash="0" data-expanded="1" aria-label="Left-rail bash mode composer">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+              <div class="dock"><div class="card-slot"></div></div>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">rail + bash chip + run label · local</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>3px amber rail, <b>bash</b> chip, <b>run</b> on the primary button. The rail remains in compact.</p></div>
+      <div class="note"><b>Cost</b><p><b>3px</b> inside the card plus a <b>46px</b> chip. The primary button keeps its width. No extra height.</p></div>
+      <div class="note"><b>At 480</b><p>Survives: rail, chip and <b>run</b> all fit; the chip keeps its word when the rail is clipped.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>The rail is colour-only, so it is redundant by design: the chip and the <b>run</b> verb carry the same information.</p></div>
+    </div>
+  </section>
+
+  <!-- 04 ------------------------------------------------------------------ -->
+  <section class="study" id="v04" aria-labelledby="v04-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">04</span>
+          <span class="study-tag">prefix block · mode line</span>
+        </div>
+        <h2 id="v04-title">The bang gets a door of its own.</h2>
+        <p class="study-what">
+          What it tests: a fixed 24px terminal block at the start of the prompt row, an inline
+          <b>bash mode · runs in the shell</b> note under the text, and an amber <b>run</b>
+          affordance. The block and the note are the mode; the card never reflows while you type.
+        </p>
+      </div>
+      <div class="study-source">24px block + reserved 15px mode line<br>Compact bar keeps the block.</div>
+    </div>
+
+    <div class="stage" data-stage="v04" data-kind="glass">
+      <header class="stage-bar">
+        <span class="stage-title">04 · prefix block</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <div class="seg seg--card" role="group" aria-label="Card state">
+          <button type="button" data-card="expanded" aria-pressed="true">expanded</button>
+          <button type="button" data-card="compact" aria-pressed="false">compact</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">24px inline · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--glass mock--v04" data-variant="v04" data-state="empty" data-bash="0" data-expanded="1" aria-label="Prefix-block bash mode composer">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+              <div class="dock"><div class="card-slot"></div></div>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">block + mode line + run · local</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>24px <b>&gt;_</b> block, inline <b>bash mode · runs in the shell</b>, amber <b>run</b> button with a terminal glyph.</p></div>
+      <div class="note"><b>Cost</b><p><b>24px</b> of prompt width plus a reserved <b>15px</b> note line; the card renders about <b>18px</b> taller. Arming and disarming never shift the textarea.</p></div>
+      <div class="note"><b>At 480</b><p>Survives: the block shrinks to 22px and the note stays on one line; the hint drops first.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>Structural text, not a colour wash. The note and the textarea’s accessible name both say bash mode.</p></div>
+    </div>
+  </section>
+
+  <!-- 05 ------------------------------------------------------------------ -->
+  <section class="study" id="v05" aria-labelledby="v05-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">05</span>
+          <span class="study-tag">command strip · exit</span>
+        </div>
+        <h2 id="v05-title">A command shelf above the draft.</h2>
+        <p class="study-what">
+          What it tests: a 28px amber strip appears above the textarea with a live command
+          preview and an <b>exit</b> control. The strip is the mode; the prompt controls stay
+          still. Exit strips the bang and keeps the draft.
+        </p>
+      </div>
+      <div class="study-source">Strip appears only in bash mode<br>exit removes ! · keeps text.</div>
+    </div>
+
+    <div class="stage" data-stage="v05" data-kind="glass">
+      <header class="stage-bar">
+        <span class="stage-title">05 · command strip</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <div class="seg seg--card" role="group" aria-label="Card state">
+          <button type="button" data-card="expanded" aria-pressed="true">expanded</button>
+          <button type="button" data-card="compact" aria-pressed="false">compact</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">28px strip · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--glass mock--v05" data-variant="v05" data-state="empty" data-bash="0" data-expanded="1" aria-label="Command-strip bash mode composer">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+              <div class="dock"><div class="card-slot"></div></div>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">strip + preview + exit · local</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>A 28px amber strip, <b>&gt;_ bash mode</b>, live command preview and a visible <b>exit</b>.</p></div>
+      <div class="note"><b>Cost</b><p><b>28px + 1px</b> only while armed; the card grows. No space at all in chat mode. The exit is always reachable.</p></div>
+      <div class="note"><b>At 480</b><p>Survives: the label folds to the glyph and preview; the exit stays fixed at the right.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>Text and a real button, not colour alone. Exit has a name and returns focus to the draft.</p></div>
+    </div>
+  </section>
+
+  <!-- 06 ------------------------------------------------------------------ -->
+  <section class="study" id="v06" aria-labelledby="v06-title">
+    <div class="study-heading">
+      <div>
+        <div class="study-eyebrow">
+          <span class="study-num">06</span>
+          <span class="study-tag">full-card tint · badge</span>
+        </div>
+        <h2 id="v06-title">The card changes temperature.</h2>
+        <p class="study-what">
+          What it tests: a restrained amber wash over the whole glass card plus a <b>&gt;_ bash</b>
+          badge in the action row. No extra rows and no new geometry; the model and effort chips
+          keep their own surfaces so they stay readable.
+        </p>
+      </div>
+      <div class="study-source">Wash is 8.5% at the top, gone by 68%<br>Badge repeats the mode in text.</div>
+    </div>
+
+    <div class="stage" data-stage="v06" data-kind="glass">
+      <header class="stage-bar">
+        <span class="stage-title">06 · card tint</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="Prompt state">
+          <button type="button" data-state="empty" aria-pressed="true">empty</button>
+          <button type="button" data-state="bash" aria-pressed="false">! prompt</button>
+          <button type="button" data-state="long" aria-pressed="false">long command</button>
+        </div>
+        <div class="seg seg--card" role="group" aria-label="Card state">
+          <button type="button" data-card="expanded" aria-pressed="true">expanded</button>
+          <button type="button" data-card="compact" aria-pressed="false">compact</button>
+        </div>
+        <span class="stage-state">empty · no prompt</span>
+        <span class="stage-spacer"></span>
+        <span class="stage-hint">0 extra rows · local</span>
+      </header>
+      <div class="stage-canvas">
+        <div class="stage-app">
+          <div class="mock mock--glass mock--v06" data-variant="v06" data-state="empty" data-bash="0" data-expanded="1" aria-label="Full-card tint bash mode composer">
+            <header class="mock-head" data-head></header>
+            <div class="mock-body">
+              <div class="mock-transcript">
+                <div class="mock-scroll" tabindex="0" aria-label="Session transcript">
+                  <div class="mock-thread" data-thread></div>
+                </div>
+                <div class="mock-minimap" data-minimap aria-hidden="true"><div class="mm-track" data-mm-track></div></div>
+              </div>
+              <div class="dock"><div class="card-slot"></div></div>
+            </div>
+            <footer class="mock-foot" data-foot></footer>
+          </div>
+        </div>
+      </div>
+      <p class="stage-feedback" aria-live="polite">card wash + bash badge · local</p>
+    </div>
+
+    <div class="note-grid">
+      <div class="note"><b>Signal</b><p>A faint amber wash from the top edge plus a <b>&gt;_ bash</b> badge in the action row; both survive compact.</p></div>
+      <div class="note"><b>Cost</b><p><b>0 extra height</b>; the badge takes about <b>48px</b> in the footer and shifts the chips right.</p></div>
+      <div class="note"><b>At 480</b><p>Survives: the wash stays inside the card and the badge keeps its text; chips keep their own backgrounds.</p></div>
+      <div class="note note--a11y"><b>A11y</b><p>The wash is decorative only. The badge is the real signal, so the mode is never colour-only.</p></div>
+    </div>
+  </section>
+
+  <!-- Recommendation ------------------------------------------------------ -->
+  <section class="recommend" id="rec" aria-labelledby="rec-title">
+    <div class="rec-kicker">Recommendation</div>
+    <h2 id="rec-title">Ship 04. Put the mode where the user is <em>typing.</em></h2>
+    <p>
+      The prefix block wins because it is structural: the prompt row gets a terminal slot, the
+      mode line says what will happen in words, and the verb changes to <b>run</b>. It survives the 44px
+      compact bar as a small glyph and it survives 480 without hiding half the message. Its cost
+      is honest and fixed — 24px of prompt width and one reserved 15px line — so typing the bang
+      or deleting it never moves the textarea. <b>02</b> is the cheapest secondary hint and is
+      worth keeping in the status line if there is room; <b>03</b>, <b>05</b> and <b>06</b> are
+      useful supporting cues but should not be the only one.
+    </p>
+
+    <div class="rec-grid">
+      <article class="rec-cell is-pick">
+        <span class="rec-flag">Ship</span>
+        <h3>04 · prefix block</h3>
+        <p>At the point of typing, textual, compact-safe, 480-safe. The block and the mode line carry the meaning; the amber run button confirms it.</p>
+      </article>
+      <article class="rec-cell is-keep">
+        <span class="rec-flag">Keep</span>
+        <h3>02 · dot + label</h3>
+        <p>Adds one 22px status row; free if the composer already has one. Useful as a secondary cue, but do not let a 5px dot be the only signal.</p>
+      </article>
+      <article class="rec-cell is-drop">
+        <span class="rec-flag">Support only</span>
+        <h3>03 / 05 / 06</h3>
+        <p>The rail is colour-only, the strip costs a row and grows the card, and the tint cannot carry the mode without its badge. Good as reinforcement, weak alone.</p>
+      </article>
+    </div>
+
+    <div class="lifecycle" aria-label="Mode lifecycle">
+      <span class="lifecycle-step">empty</span>
+      <span class="lifecycle-arrow" aria-hidden="true">→</span>
+      <span class="lifecycle-step is-on">! + command</span>
+      <span class="lifecycle-arrow" aria-hidden="true">→</span>
+      <span class="lifecycle-step">delete !</span>
+      <span class="lifecycle-arrow" aria-hidden="true">→</span>
+      <span class="lifecycle-step">chat</span>
+      <span class="lifecycle-arrow" aria-hidden="true">·</span>
+      <span class="lifecycle-step">draft kept</span>
+    </div>
+
+    <div class="rec-when">
+      <h3>When the user types <code>!</code> then deletes it</h3>
+      <p>
+        Detection is synchronous: every input event re-evaluates the first non-space character.
+        Delete the bang and the mode clears <b>before the next frame</b> — no debounce, no
+        confirmation, no lost draft. A lone <code>!</code> arms the mode but leaves <b>run</b>
+        disabled until a command follows it.
+      </p>
+      <ul>
+        <li><b>Block:</b> returns to the neutral <code>&gt;</code>; the mode line returns to “chat mode · sent to Claude”.</li>
+        <li><b>Button:</b> <b>run</b> returns to <b>send</b>; the amber fill and terminal glyph drop out.</li>
+        <li><b>Strip / tint:</b> the strip disappears and the tint fades; the card re-measures to its chat height.</li>
+        <li><b>Text:</b> everything after the deleted bang stays exactly where it was. The draft is never rewritten or sent.</li>
+        <li><b>Queue:</b> already queued prompts are untouched. They were captured with their own mode; editing the draft does not rewrite them.</li>
+        <li><b>Accessibility:</b> the textarea’s accessible name returns from “Prompt — bash mode, runs in the shell” to “Prompt”.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="page-foot">
+    <span class="foot-left"><b>SKEIN</b> · brand studies · 2026-12-06</span>
+    <span class="foot-right">
+      <span>local prototype · no network · no model calls</span>
+      <a href="composer-styles.html">composer</a>
+      <a href="index.html">index</a>
+    </span>
+  </footer>
+</main>
+
+<!-- Shared session shell ------------------------------------------------- -->
+<template id="tpl-head">
+  <div class="head-main">
+    <div class="head-kicker">
+      <span class="status-pill"><i aria-hidden="true"></i>working</span>
+      <span class="head-provider">provider · claude</span>
+      <span class="head-id">f0e1d2c4</span>
+    </div>
+    <h3 class="head-title" title="Release check with hook audit">Release check with hook audit</h3>
+    <div class="head-sub">
+      <span class="head-cwd" title="C:\work\orchard">C:\work\orchard</span>
+      <span class="head-dot">·</span>
+      <span>orchard</span>
+      <span class="head-dot">·</span>
+      <button type="button" class="model-button" data-model title="Model — preview only">
+        <span data-model-label>claude-sonnet-4.6</span>
+        <svg class="chev" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="head-dot">·</span>
+      <span class="effort-group">
+        <span class="effort-label">effort</span>
+        <div class="effort-rail" role="radiogroup" aria-label="Effort (preview only)" data-effort style="--effort-fill:66.7%">
+          <button type="button" class="effort-step" role="radio" aria-checked="false" tabindex="-1" data-effort-step data-full="CLI default">cli</button>
+          <button type="button" class="effort-step" role="radio" aria-checked="false" tabindex="-1" data-effort-step data-full="Low">low</button>
+          <button type="button" class="effort-step" role="radio" aria-checked="false" tabindex="-1" data-effort-step data-full="Medium">med</button>
+          <button type="button" class="effort-step" role="radio" aria-checked="true" tabindex="0" data-effort-step data-full="High">high</button>
+          <button type="button" class="effort-step" role="radio" aria-checked="false" tabindex="-1" data-effort-step data-full="Xhigh">xhigh</button>
+          <button type="button" class="effort-step" role="radio" aria-checked="false" tabindex="-1" data-effort-step data-full="Max">max</button>
+        </div>
+        <span class="effort-readout" data-effort-readout>High</span>
+      </span>
+    </div>
+  </div>
+  <div class="head-stats">
+    <div class="head-stat"><span class="stat-label">cost</span><span class="stat-value">$0.14</span></div>
+    <div class="head-stat"><span class="stat-label">messages</span><span class="stat-value">24</span></div>
+    <div class="head-stat"><span class="stat-label">agents</span><span class="stat-value">2</span></div>
+    <div class="head-stat"><span class="stat-label">turns</span><span class="stat-value">3</span></div>
+    <div class="head-stat stat-ring">
+      <span class="stat-label">context</span>
+      <span class="stat-value">
+        <svg class="ring-svg" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.2" fill="none" stroke="#24313d" stroke-width="3"/>
+          <circle cx="10" cy="10" r="7.2" fill="none" stroke="#73b7ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="18.5 45.2" transform="rotate(-90 10 10)"/>
+        </svg>41%
+      </span>
+    </div>
+    <button type="button" class="btn head-crew" data-crew aria-pressed="false" title="Crew toggle — highlights the agents stat">crew</button>
+    <button type="button" class="btn btn-danger head-stop" data-head-stop title="Stop session — local preview">stop</button>
+  </div>
+</template>
+
+<template id="tpl-thread">
+  <article class="tx tx-user">
+    <div class="tx-role"><span>you</span><span class="tx-rule"></span><span class="tx-time">09:41</span></div>
+    <div class="tx-user-block"><p>Run the release check and tell me whether the guard blocked anything.</p></div>
+  </article>
+  <article class="tx tx-agent">
+    <div class="tx-role"><span>agent</span><span class="tx-rule"></span><span class="tx-time">09:41</span></div>
+    <p>I’ll build the app, then inspect the guard decision. The queued follow-ups will run one at a time after this turn.</p>
+    <div class="tx-tool">
+      <span class="tx-tool-kind">tool</span>
+      <span class="tx-tool-name">Bash</span>
+      <span class="tx-tool-summary">pnpm build · 12.4s</span>
+      <span class="tx-tool-status">done</span>
+    </div>
+    <p>The build is clean. Two hook rules fired on the draft path, so I’m checking the exit code before I call it.</p>
+  </article>
+  <article class="tx tx-user">
+    <div class="tx-role"><span>you</span><span class="tx-rule"></span><span class="tx-time">09:43</span></div>
+    <div class="tx-user-block"><p>Check the short rows too. The report must not leave out the last tree in row 8 or row 4.</p></div>
+  </article>
+  <article class="tx tx-agent">
+    <div class="tx-role"><span>agent</span><span class="tx-rule"></span><span class="tx-time">09:43</span></div>
+    <p>Guard passed: the blocked rule was a warning, not a denial. The release report is ready.</p>
+    <div class="tx-tool">
+      <span class="tx-tool-kind">tool</span>
+      <span class="tx-tool-name">Read</span>
+      <span class="tx-tool-summary">reports/release-check.md · 84 lines</span>
+      <span class="tx-tool-status">done</span>
+    </div>
+    <p>Checking the row totals now.<span class="caret" aria-hidden="true"></span></p>
+  </article>
+  <article class="tx tx-user">
+    <div class="tx-role"><span>you</span><span class="tx-rule"></span><span class="tx-time">09:44</span></div>
+    <div class="tx-user-block"><p>Keep the harvest notes open while I review the validator report.</p></div>
+  </article>
+  <article class="tx tx-agent">
+    <div class="tx-role"><span>agent</span><span class="tx-rule"></span><span class="tx-time">09:44</span></div>
+    <p>They stay open. Every pending row keeps its place while the next count runs; the table keeps its margin.</p>
+    <div class="tx-tool">
+      <span class="tx-tool-kind">tool</span>
+      <span class="tx-tool-name">Bash</span>
+      <span class="tx-tool-summary">pnpm test -- harvest · 8.1s</span>
+      <span class="tx-tool-status">done</span>
+    </div>
+    <p>The short rows keep their last tree; a long variety name is cut instead of widening the table.</p>
+  </article>
+  <article class="tx tx-user">
+    <div class="tx-role"><span>you</span><span class="tx-rule"></span><span class="tx-time">09:46</span></div>
+    <div class="tx-user-block"><p>Go back to the oldest harvest note and confirm the report does not skip the last line.</p></div>
+  </article>
+  <article class="tx tx-agent">
+    <div class="tx-role"><span>agent</span><span class="tx-rule"></span><span class="tx-time">09:46</span></div>
+    <p>The notes are now roughly two and a half pages. The report keeps one closing row after the table, so the final line is always counted.</p>
+    <div class="tx-tool">
+      <span class="tx-tool-kind">tool</span>
+      <span class="tx-tool-name">Read</span>
+      <span class="tx-tool-summary">notes/harvest.md · 1,900 lines</span>
+      <span class="tx-tool-status">done</span>
+    </div>
+    <p>I checked row 8 and row 4; the table grows downward, never sideways.</p>
+  </article>
+  <article class="tx tx-queued-echo" data-states="queued">
+    <div class="tx-role"><span>you</span><span class="queued-badge">queued</span><span class="tx-rule"></span></div>
+    <div class="tx-user-block"><p>Also verify the pear count in row 4 and report the tree spacing.</p></div>
+  </article>
+</template>
+
+<template id="tpl-foot">
+  <span class="foot-fixture">f0e1d2c4.jsonl</span>
+  <span class="foot-dot">·</span>
+  <span>128 / 140 events</span>
+  <span class="foot-dot">·</span>
+  <span>3 turns · $0.14 · working</span>
+  <span class="foot-spacer"></span>
+  <div class="foot-legend" aria-label="Event legend">
+    <span class="legend-item"><span class="sw sw-user"></span>user <b>6</b></span>
+    <span class="legend-item"><span class="sw sw-assistant"></span>assistant <b>8</b></span>
+    <span class="legend-item"><span class="sw sw-tool"></span>tool <b>10</b></span>
+    <span class="legend-item"><span class="sw sw-agent"></span>agent <b>2</b></span>
+  </div>
+</template>
+
+<template id="tpl-card">
+  <section class="glass-card bash-card" aria-label="Prompt composer">
+    <div class="card-stage">
+      <div class="card-full">
+        <div class="q-wrap glass-queue" data-queue hidden>
+          <div class="q-head">
+            <button type="button" class="q-collapse" data-queue-collapse aria-expanded="true" title="Collapse queued messages">
+              <svg class="q-chev" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="q-label">queue</span>
+              <span class="q-count" data-queue-count>1</span>
+            </button>
+            <span class="q-summary" data-queue-summary>1 pending · runs after the current turn</span>
+            <span class="spacer"></span>
+            <span class="q-hint">held locally</span>
+          </div>
+          <div class="q-list" data-queue-list>
+            <div class="qrow" data-qrow>
+              <span class="qstate is-queued">queued</span>
+              <span class="qtext" title="Check the pear rows before this runs.">Check the pear rows before this runs.</span>
+              <button type="button" class="qcancel" data-cancel aria-label="Cancel queued message" title="Remove this queued prompt locally">×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-tray" data-tray hidden>
+          <ul class="attach-list" aria-label="Attachments">
+            <li class="attach-chip">
+              <span class="attach-mark" aria-hidden="true">MD</span>
+              <span class="attach-body"><span class="attach-name">release-notes.md</span><span class="attach-meta">3.4 KB · MD</span></span>
+              <button type="button" class="attach-remove" data-remove-attachment aria-label="Remove attachment release-notes.md">×</button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="bash-banner" data-bash-banner hidden>
+          <span class="banner-glyph" aria-hidden="true">&gt;_</span>
+          <span class="banner-label">bash mode</span>
+          <span class="banner-sep" aria-hidden="true">·</span>
+          <span class="banner-preview" data-command-preview aria-hidden="true">git status --short</span>
+          <button type="button" class="banner-exit" data-exit-bash aria-label="Exit bash mode and keep the draft">× exit</button>
+        </div>
+
+        <div class="glass-main">
+          <div class="status-line">
+            <span class="mode-dot" data-mode-dot aria-hidden="true"></span>
+            <span class="status-text" data-status-text>ready for a prompt</span>
+            <span class="status-sep" aria-hidden="true">·</span>
+            <span class="status-extra" data-status-extra>sent to Claude</span>
+            <span class="spacer"></span>
+            <span class="status-glyph" data-status-glyph aria-hidden="true" hidden>&gt;_</span>
+          </div>
+
+          <div class="prompt-row">
+            <span class="prefix-block" data-prefix-block aria-hidden="true"><span data-prefix-glyph>&gt;</span></span>
+            <div class="prompt-field">
+              <textarea data-prompt rows="2" spellcheck="false" placeholder="Send a prompt to Claude…" aria-label="Prompt"></textarea>
+              <div class="mode-line">
+                <span class="mode-line-text" data-mode-note>chat mode · sent to Claude</span>
+                <span class="mode-line-hint" data-mode-hint>starts with ! to run in the shell</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-foot">
+            <button type="button" class="iconbtn" data-attach title="Attach files — local preview" aria-label="Attach files" aria-expanded="false">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.4 3.6 5.1 7.9a2.2 2.2 0 0 0 3.1 3.1l4.9-4.9a3.4 3.4 0 0 0-4.8-4.8L2.9 6.7a4.7 4.7 0 0 0 6.6 6.6l4.2-4.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </button>
+            <span class="mode-chip" data-mode-chip><span class="chip-glyph" aria-hidden="true">&gt;_</span>bash</span>
+            <span class="bash-badge" data-bash-badge><span class="badge-glyph" aria-hidden="true">&gt;_</span>bash</span>
+            <span class="chip"><span class="chip-k">model</span>sonnet</span>
+            <span class="chip"><span class="chip-k">effort</span>high</span>
+            <span class="spacer"></span>
+            <button type="button" class="send-btn" data-send>
+              <span data-send-text>send</span>
+              <svg class="send-arrow" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="send-term" aria-hidden="true">&gt;_</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <span class="sr-only" data-mode-live aria-live="polite"></span>
+
+      <button type="button" class="card-mini" data-expand-card aria-label="Expand composer">
+        <span class="mini-dot" data-mini-dot aria-hidden="true"></span>
+        <span class="mini-prefix" data-mini-prefix aria-hidden="true">&gt;</span>
+        <span class="mini-glyph" data-mini-glyph aria-hidden="true">&gt;_</span>
+        <span class="mini-mode" data-mini-mode>ready</span>
+        <span class="mini-badge" data-mini-badge aria-hidden="true">&gt;_ bash</span>
+        <span class="mini-preview" data-mini-preview>Send a prompt to Claude…</span>
+        <span class="mini-queue" data-mini-queue hidden>1 pending</span>
+      </button>
+    </div>
+  </section>
+</template>
+
+<script>
+(() => {
+  'use strict';
+
+  const PRESETS = {
+    empty: '',
+    bash: '!git status --short && git branch --show-current',
+    long: '!git log --oneline --graph -24 -- app/src app/server brand | head -40 && git status --short && node brand/check-index.mjs'
+  };
+  const MODELS = ['claude-sonnet-4.6', 'claude-opus-4.5', 'claude-haiku-4.5'];
+  const STATE_LABEL = {
+    empty: 'empty · no prompt',
+    bash: '! prompt · bash armed',
+    long: 'long command · bash armed'
+  };
+
+  function el(selector, root = document) { return root.querySelector(selector); }
+  function els(selector, root = document) { return Array.from(root.querySelectorAll(selector)); }
+  function stageFor(node) { return node.closest('.stage'); }
+  function mockFor(stage) { return stage ? el('.mock', stage) : null; }
+  function isGlass(mock) { return mock && mock.classList.contains('mock--glass'); }
+  function isBash(value) { return /^\s*!/.test(value); }
+  function commandBody(value) {
+    return value.replace(/^\s*!/, '').replace(/\s+/g, ' ').trim();
+  }
+  function feedback(stage, text) {
+    if (!stage) return;
+    const node = el('.stage-feedback', stage);
+    if (!node) return;
+    node.textContent = text;
+    node.classList.add('is-active');
+  }
+  function setStageState(stage, text) {
+    const node = el('.stage-state', stage);
+    if (node) node.textContent = text;
+  }
+  function visibleRows(mock) {
+    return els('[data-qrow]', mock).filter((row) => !row.hidden);
+  }
+
+  /* ---------------------------------------------------------------- hydrate */
+  const headTpl = document.getElementById('tpl-head');
+  const threadTpl = document.getElementById('tpl-thread');
+  const footTpl = document.getElementById('tpl-foot');
+  const cardTpl = document.getElementById('tpl-card');
+
+  els('.mock').forEach((mock) => {
+    const headSlot = el('[data-head]', mock);
+    const threadSlot = el('[data-thread]', mock);
+    const footSlot = el('[data-foot]', mock);
+    if (headTpl && headSlot) headSlot.append(headTpl.content.cloneNode(true));
+    if (threadTpl && threadSlot) threadSlot.append(threadTpl.content.cloneNode(true));
+    if (footTpl && footSlot) footSlot.append(footTpl.content.cloneNode(true));
+  });
+  els('.card-slot').forEach((slot) => {
+    if (cardTpl) slot.append(cardTpl.content.cloneNode(true));
+  });
+
+  /* ------------------------------------------------------------------ mode */
+  function syncMiniQueue(mock) {
+    const queue = el('[data-queue]', mock);
+    const count = queue && !queue.hidden ? visibleRows(mock).length : 0;
+    els('[data-mini-queue]', mock).forEach((node) => {
+      node.hidden = count === 0;
+      node.textContent = count === 1 ? '1 pending' : `${count} pending`;
+    });
+    els('[data-queue-count]', mock).forEach((node) => {
+      node.textContent = String(count);
+    });
+  }
+
+  function applyMode(mock, stage) {
+    if (!isGlass(mock)) return;
+    const input = el('[data-prompt]', mock);
+    if (!input) return;
+
+    const value = input.value;
+    const active = isBash(value);
+    const body = commandBody(value);
+    const preview = value.replace(/\s+/g, ' ').trim() || 'Send a prompt to Claude…';
+    const placeholder = !value.trim().length;
+    const previousMode = mock.dataset.prevBash;
+
+    if (previousMode != null && previousMode !== (active ? '1' : '0')) {
+      const live = el('[data-mode-live]', mock);
+      if (live) {
+        live.textContent = active
+          ? 'Bash mode. This prompt runs in the shell.'
+          : 'Chat mode. This prompt is sent to Claude.';
+      }
+    }
+    mock.dataset.prevBash = active ? '1' : '0';
+    mock.dataset.bash = active ? '1' : '0';
+    input.setAttribute('aria-label', active ? 'Prompt — bash mode, runs in the shell' : 'Prompt');
+
+    const card = el('.bash-card', mock);
+    if (card) card.setAttribute('aria-label', active ? 'Bash prompt composer' : 'Prompt composer');
+
+    els('[data-mini-preview]', mock).forEach((node) => {
+      node.textContent = preview;
+      node.classList.toggle('is-placeholder', placeholder);
+    });
+
+    const mini = el('[data-expand-card]', mock);
+    if (mini) mini.setAttribute('aria-label', active ? 'Expand composer · bash mode' : 'Expand composer');
+
+    const statusLine = el('.status-line', mock);
+    if (statusLine) {
+      statusLine.classList.toggle('is-bash', active);
+      const label = el('[data-status-text]', mock);
+      const extra = el('[data-status-extra]', mock);
+      const glyph = el('[data-status-glyph]', mock);
+      if (label) label.textContent = active ? 'bash' : 'ready for a prompt';
+      if (extra) extra.textContent = active ? 'runs in the shell' : 'sent to Claude';
+      if (glyph) glyph.hidden = !active;
+    }
+
+    const banner = el('[data-bash-banner]', mock);
+    if (banner) {
+      const show = active && mock.classList.contains('mock--v05');
+      banner.hidden = !show;
+      const previewNode = el('[data-command-preview]', mock);
+      if (previewNode) previewNode.textContent = body || 'type a command…';
+    }
+
+    const note = el('[data-mode-note]', mock);
+    const hint = el('[data-mode-hint]', mock);
+    const modeLine = el('.mode-line', mock);
+    if (modeLine) modeLine.classList.toggle('is-bash', active);
+    if (note) note.textContent = active ? 'bash mode · runs in the shell' : 'chat mode · sent to Claude';
+    if (hint) hint.textContent = active ? 'delete ! to return to chat' : 'starts with ! to run in the shell';
+
+    const glyph = el('[data-prefix-glyph]', mock);
+    if (glyph) glyph.textContent = active ? '>_' : '>';
+    const miniPrefix = el('[data-mini-prefix]', mock);
+    if (miniPrefix) miniPrefix.textContent = active ? '>_' : '>';
+
+    const miniMode = el('[data-mini-mode]', mock);
+    if (miniMode) miniMode.textContent = active ? 'bash' : 'ready';
+
+    const sendText = el('[data-send-text]', mock);
+    if (sendText) {
+      const runVerb = mock.classList.contains('mock--v03') || mock.classList.contains('mock--v04');
+      sendText.textContent = active && runVerb ? 'run' : 'send';
+    }
+    const sendButton = el('[data-send]', mock);
+    if (sendButton) {
+      const incomplete = active && !body;
+      sendButton.disabled = incomplete;
+      sendButton.title = incomplete ? 'Add a command after !' : '';
+    }
+
+    syncMiniQueue(mock);
+  }
+
+  /* -------------------------------------------------------------- geometry */
+  function autosize(mock) {
+    if (!isGlass(mock)) return;
+    const input = el('[data-prompt]', mock);
+    if (!input) return;
+    input.style.height = 'auto';
+    const max = 120;
+    const height = Math.min(Math.max(input.scrollHeight, 54), max);
+    input.style.height = `${height}px`;
+    input.style.overflowY = input.scrollHeight > max + 0.5 ? 'auto' : 'hidden';
+  }
+
+  function measureCard(mock, options = {}) {
+    if (!isGlass(mock)) return;
+    const card = el('.bash-card', mock);
+    const full = el('.card-full', mock);
+    const thread = el('.mock-thread', mock);
+    if (!card || !full) return;
+
+    const expanded = mock.dataset.expanded === '1';
+    const instant = options.instant === true;
+    if (instant) card.dataset.instant = '1';
+
+    const height = expanded
+      ? Math.max(44, Math.ceil(full.getBoundingClientRect().height + 2))
+      : 44;
+    card.style.height = `${height}px`;
+
+    if (thread) {
+      const pad = height + 30;
+      thread.style.paddingBottom = `${pad}px`;
+      mock.style.setProperty('--dock-space', `${pad}px`);
+    }
+
+    if (instant) {
+      void card.offsetHeight;
+      delete card.dataset.instant;
+    }
+    updateMinimapWindow(mock);
+  }
+
+  function remeasure(mock, options = {}) {
+    if (!isGlass(mock)) return;
+    autosize(mock);
+    requestAnimationFrame(() => measureCard(mock, options));
+  }
+
+  function setExpanded(stage, expanded, options = {}) {
+    const mock = mockFor(stage);
+    if (!isGlass(mock)) return;
+    const full = el('.card-full', mock);
+    const mini = el('[data-expand-card]', mock);
+    const input = el('[data-prompt]', mock);
+
+    mock.dataset.expanded = expanded ? '1' : '0';
+    if (full) {
+      full.inert = !expanded;
+      full.setAttribute('aria-hidden', String(!expanded));
+    }
+    if (mini) {
+      mini.inert = expanded;
+      mini.setAttribute('aria-hidden', String(expanded));
+    }
+    els('[data-card]', stage).forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.card === (expanded ? 'expanded' : 'compact')));
+    });
+
+    measureCard(mock, { instant: options.instant === true });
+    if (expanded && input && options.focus !== false) {
+      requestAnimationFrame(() => input.focus({ preventScroll: true }));
+    }
+    if (!options.silent) {
+      feedback(stage, expanded ? 'card expanded · local only' : 'card compact at 44px · mode stays visible');
+    }
+  }
+
+  /* ------------------------------------------------------------------ state */
+  function syncStateButtons(stage, state) {
+    els('button[data-state]', stage).forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.state === state));
+    });
+  }
+
+  function syncFromValue(stage, mock) {
+    const input = el('[data-prompt]', mock);
+    if (!input) return;
+    const value = input.value;
+    let match = null;
+    Object.keys(PRESETS).forEach((key) => {
+      if (PRESETS[key] === value) match = key;
+    });
+    syncStateButtons(stage, match || 'custom');
+    const active = isBash(value);
+    if (!isGlass(mock)) {
+      if (match === 'long') setStageState(stage, `long command · ${value.length} chars · no mode signal`);
+      else if (match === 'bash') setStageState(stage, '! prompt · no mode signal');
+      else if (match === 'empty') setStageState(stage, STATE_LABEL.empty);
+      else setStageState(stage, `${value.length} chars · no mode signal`);
+    } else if (match === 'long') setStageState(stage, `long command · ${value.length} chars`);
+    else if (match === 'bash') setStageState(stage, '! prompt · bash armed');
+    else if (match === 'empty') setStageState(stage, STATE_LABEL.empty);
+    else setStageState(stage, `${value.length} chars · ${active ? 'bash armed' : 'chat'}`);
+  }
+
+  function setQueueForState(mock, state) {
+    const queue = el('[data-queue]', mock);
+    if (!queue) return;
+    const show = state === 'long';
+    queue.hidden = !show;
+    if (!show) return;
+
+    const collapse = el('[data-queue-collapse]', mock);
+    const list = el('[data-queue-list]', mock);
+    const row = el('[data-qrow]', mock);
+    if (row) row.hidden = false;
+    if (list) list.hidden = false;
+    if (collapse) collapse.setAttribute('aria-expanded', 'true');
+    syncMiniQueue(mock);
+  }
+
+  function setPreset(stage, state, options = {}) {
+    const mock = mockFor(stage);
+    if (!mock) return;
+    const input = el('[data-prompt]', mock);
+    if (!input) return;
+
+    input.value = PRESETS[state] || '';
+    mock.dataset.state = state;
+
+    if (isGlass(mock)) {
+      setQueueForState(mock, state);
+      autosize(mock);
+      applyMode(mock, stage);
+      measureCard(mock, { instant: options.instant === true });
+    } else {
+      setQueueForState(mock, state);
+    }
+
+    syncStateButtons(stage, state);
+    if (isGlass(mock)) {
+      setStageState(stage, STATE_LABEL[state] || 'empty · no prompt');
+    } else if (state === 'bash') {
+      setStageState(stage, '! prompt · no mode signal');
+    } else if (state === 'long') {
+      setStageState(stage, 'long command · no mode signal');
+    } else {
+      setStageState(stage, 'empty · no prompt');
+    }
+    scrollLatest(mock);
+    if (!options.silent) {
+      const copy = isGlass(mock)
+        ? {
+            empty: 'empty prompt · mode off · local preview',
+            bash: 'bash mode armed · run stays on this page',
+            long: 'long command · 1 queued · local preview'
+          }[state]
+        : {
+            empty: 'baseline · empty prompt',
+            bash: 'baseline · ! stays ordinary text',
+            long: 'baseline · long command, still no mode signal'
+          }[state];
+      feedback(stage, copy);
+    }
+  }
+
+  /* ---------------------------------------------------------------- minimap */
+  function buildMinimap(mock) {
+    const track = el('[data-mm-track]', mock);
+    const thread = el('.mock-thread', mock);
+    if (!track || !thread) return;
+    track.innerHTML = '';
+
+    const total = Math.max(thread.scrollHeight, 1);
+    const contentTop = thread.getBoundingClientRect().top;
+    const addBand = (kind, top, height) => {
+      const block = document.createElement('span');
+      block.className = `mm-block is-${kind}`;
+      block.style.top = `${Math.max(0, Math.min(99.4, top))}%`;
+      block.style.height = `${Math.max(0.35, Math.min(100, height))}%`;
+      track.append(block);
+    };
+
+    els('.tx', thread).forEach((article) => {
+      const rect = article.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const top = ((rect.top - contentTop) / total) * 100;
+      const height = (rect.height / total) * 100;
+      addBand(article.querySelector('.tx-user-block') ? 'user' : 'assistant', top, height);
+      els('.tx-tool', article).forEach((tool) => {
+        const toolRect = tool.getBoundingClientRect();
+        if (toolRect.height <= 0) return;
+        const toolTop = ((toolRect.top - contentTop) / total) * 100;
+        const toolHeight = (toolRect.height / total) * 100;
+        addBand('tool', toolTop, toolHeight);
+      });
+    });
+
+    const win = document.createElement('span');
+    win.className = 'mm-window';
+    win.style.top = '2%';
+    win.style.height = '96%';
+    track.append(win);
+    updateMinimapWindow(mock);
+  }
+
+  function updateMinimapWindow(mock) {
+    const scroller = el('.mock-scroll', mock);
+    const win = el('.mm-window', mock);
+    if (!scroller || !win) return;
+    const ratio = scroller.scrollHeight > 0 ? scroller.clientHeight / scroller.scrollHeight : 1;
+    const height = Math.max(6, Math.min(100, ratio * 100));
+    const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+    const top = (scroller.scrollTop / maxScroll) * (100 - height);
+    win.style.top = `${top}%`;
+    win.style.height = `${height}%`;
+  }
+
+  function scrollLatest(mock) {
+    const scroller = el('.mock-scroll', mock);
+    if (!scroller) return;
+    requestAnimationFrame(() => {
+      scroller.scrollTop = scroller.scrollHeight;
+      updateMinimapWindow(mock);
+    });
+  }
+
+  /* ------------------------------------------------------------------ sends */
+  function triggerSend(stage) {
+    const mock = mockFor(stage);
+    if (!mock) return;
+    const input = el('[data-prompt]', mock);
+    if (!input || !input.value.trim()) {
+      feedback(stage, 'add a prompt first · local mock');
+      input && input.focus({ preventScroll: true });
+      return;
+    }
+    const active = isBash(input.value) && isGlass(mock);
+    feedback(stage, active ? 'run stays on this page · no shell was touched' : 'send stays on this page · no model was called');
+  }
+
+  /* --------------------------------------------------------------- init UI */
+  function initMock(mock, stage) {
+    if (isGlass(mock)) {
+      const input = el('[data-prompt]', mock);
+      if (input) autosize(mock);
+      mock.dataset.prevBash = '0';
+      setExpanded(stage, true, { instant: true, silent: true, focus: false });
+      setPreset(stage, 'empty', { instant: true, silent: true });
+      const card = el('.bash-card', mock);
+      if (card) card.dataset.ready = '1';
+    } else {
+      setPreset(stage, 'empty', { instant: true, silent: true });
+    }
+
+    const scroller = el('.mock-scroll', mock);
+    if (scroller) {
+      scroller.addEventListener('scroll', () => updateMinimapWindow(mock), { passive: true });
+    }
+  }
+
+  els('.stage').forEach((stage) => {
+    const mock = mockFor(stage);
+    if (!mock) return;
+    els('button[data-state]', stage).forEach((button) => {
+      button.addEventListener('click', () => setPreset(stage, button.dataset.state));
+    });
+    els('button[data-card]', stage).forEach((button) => {
+      button.addEventListener('click', () => setExpanded(stage, button.dataset.card === 'expanded'));
+    });
+    initMock(mock, stage);
+    buildMinimap(mock);
+    scrollLatest(mock);
+  });
+
+  /* ------------------------------------------------------------- delegated */
+  document.addEventListener('input', (event) => {
+    const input = event.target.closest('[data-prompt]');
+    if (!input) return;
+    const stage = stageFor(input);
+    const mock = mockFor(stage);
+    if (!stage || !mock) return;
+
+    if (isGlass(mock)) {
+      applyMode(mock, stage);
+      remeasure(mock);
+    }
+    syncFromValue(stage, mock);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const input = event.target.closest('[data-prompt]');
+    if (!input) return;
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      triggerSend(stageFor(input));
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const stage = event.target.closest('.stage');
+    if (!stage) return;
+    const mock = mockFor(stage);
+    if (!mock) return;
+
+    const expand = event.target.closest('[data-expand-card]');
+    if (expand) {
+      setExpanded(stage, true, { silent: true });
+      feedback(stage, 'composer expanded · prompt focused');
+      return;
+    }
+
+    const exitBash = event.target.closest('[data-exit-bash]');
+    if (exitBash) {
+      const input = el('[data-prompt]', mock);
+      if (input) {
+        input.value = input.value.replace(/^\s*!/, '');
+        applyMode(mock, stage);
+        remeasure(mock);
+        syncFromValue(stage, mock);
+        input.focus({ preventScroll: true });
+      }
+      feedback(stage, 'bash mode exited · draft kept');
+      return;
+    }
+
+    const send = event.target.closest('[data-send]');
+    if (send) {
+      triggerSend(stage);
+      return;
+    }
+
+    const attach = event.target.closest('[data-attach]');
+    if (attach) {
+      const tray = el('[data-tray]', mock);
+      if (!tray) return;
+      tray.hidden = !tray.hidden;
+      attach.setAttribute('aria-expanded', String(!tray.hidden));
+      if (isGlass(mock)) remeasure(mock);
+      feedback(stage, tray.hidden ? 'attachment removed · local only' : 'attachment added locally · nothing uploaded');
+      return;
+    }
+
+    const remove = event.target.closest('[data-remove-attachment]');
+    if (remove) {
+      const tray = el('[data-tray]', mock);
+      if (tray) tray.hidden = true;
+      const attachButton = el('[data-attach]', mock);
+      if (attachButton) attachButton.setAttribute('aria-expanded', 'false');
+      if (isGlass(mock)) remeasure(mock);
+      feedback(stage, 'attachment removed · local only');
+      return;
+    }
+
+    const cancel = event.target.closest('[data-cancel]');
+    if (cancel) {
+      const row = cancel.closest('[data-qrow]');
+      if (row) row.hidden = true;
+      const queue = el('[data-queue]', mock);
+      if (queue && visibleRows(mock).length === 0) queue.hidden = true;
+      syncMiniQueue(mock);
+      if (isGlass(mock)) remeasure(mock);
+      feedback(stage, 'queued prompt removed locally · nothing was sent');
+      return;
+    }
+
+    const collapse = event.target.closest('[data-queue-collapse]');
+    if (collapse) {
+      const list = el('[data-queue-list]', mock);
+      if (!list) return;
+      list.hidden = !list.hidden;
+      collapse.setAttribute('aria-expanded', String(!list.hidden));
+      if (isGlass(mock)) remeasure(mock);
+      feedback(stage, list.hidden ? 'queue collapsed · rows stay local' : 'queue expanded · local preview');
+      return;
+    }
+
+    const model = event.target.closest('[data-model]');
+    if (model) {
+      const label = el('[data-model-label]', mock);
+      if (!label) return;
+      const current = MODELS.indexOf(label.textContent.trim());
+      const next = MODELS[(current + 1 + MODELS.length) % MODELS.length];
+      label.textContent = next;
+      feedback(stage, `model preview · ${next}`);
+      return;
+    }
+
+    const crew = event.target.closest('[data-crew]');
+    if (crew) {
+      const on = crew.getAttribute('aria-pressed') !== 'true';
+      crew.setAttribute('aria-pressed', String(on));
+      mock.dataset.crewOn = on ? '1' : '0';
+      feedback(stage, on ? 'crew on · agents stat highlighted · local only' : 'crew off · local only');
+      return;
+    }
+
+    const stop = event.target.closest('[data-head-stop], [data-stop-turn], [data-stop-all]');
+    if (stop) {
+      feedback(stage, 'stop is a local preview · nothing is running');
+      return;
+    }
+
+    const effort = event.target.closest('[data-effort-step]');
+    if (effort) {
+      const rail = effort.closest('[data-effort]');
+      const steps = els('[data-effort-step]', rail);
+      const index = steps.indexOf(effort);
+      steps.forEach((step, i) => {
+        step.setAttribute('aria-checked', String(i === index));
+        step.tabIndex = i === index ? 0 : -1;
+      });
+      rail.style.setProperty('--effort-fill', `${((index + 1) / steps.length) * 100}%`);
+      const readout = rail.parentElement.querySelector('[data-effort-readout]');
+      if (readout) readout.textContent = effort.dataset.full || effort.textContent.trim();
+      feedback(stage, `effort preview · ${effort.dataset.full || effort.textContent.trim()}`);
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const step = event.target.closest('[data-effort-step]');
+    if (!step) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const rail = step.closest('[data-effort]');
+    const steps = els('[data-effort-step]', rail);
+    const current = steps.indexOf(step);
+    const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
+    const next = (current + (forward ? 1 : -1) + steps.length) % steps.length;
+    steps[next].focus();
+    steps[next].click();
+  });
+
+  /* ------------------------------------------------------------- page chrome */
+  (() => {
+    const jump = el('.jump');
+    if (!jump) return;
+    const setOffset = () => {
+      document.documentElement.style.setProperty('--jump-offset', `${jump.getBoundingClientRect().height}px`);
+    };
+    setOffset();
+    if ('ResizeObserver' in window) new ResizeObserver(setOffset).observe(jump);
+    window.addEventListener('resize', setOffset);
+  })();
+
+  let resizeFrame = null;
+  window.addEventListener('resize', () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null;
+      els('.mock').forEach((mock) => {
+        if (isGlass(mock)) {
+          autosize(mock);
+          measureCard(mock, { instant: true });
+        }
+        buildMinimap(mock);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

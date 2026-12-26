@@ -1,0 +1,3137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein — turn-only minimap</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Study-scaffold aliases: page-level values only. The product palette is
+       re-declared inside the scoped frame selectors below. */
+    --bg: var(--chrome-paper);
+    --bg-raised: var(--chrome-paper-raised);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-deep);
+    --line: var(--chrome-rule);
+    --line-strong: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --queue: var(--chrome-faint);
+    --async: var(--chrome-async);
+    --user: var(--chrome-accent);
+    --user-fill: var(--chrome-accent-soft);
+    --ai: var(--chrome-amber);
+    --ai-fill: #f3ead8;
+    --shell: var(--chrome-amber);
+    --file: var(--chrome-accent);
+    --search: #2b6b6b;
+    --agent: var(--chrome-async);
+
+    --mono:"Berkeley Mono","Iosevka",ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  /* ==========================================================================
+     APP TOKENS — dark; scoped to the in-app frame. Nothing on the page reads
+     these values; only descendants of .app resolve the product palette.
+     ========================================================================== */
+  .app {
+    --bg:#080b0f; --bg-raised:#0b0f14; --panel:#0f141a; --panel-2:#121922;
+    --line:#202933; --line-strong:#2d3a48; --text:#e8eef6; --text-2:#c4d1df;
+    --muted:#8c9bac; --faint:#627182; --accent:#73b7ff;
+    --run:#73b7ff; --done:#74c08a; --fail:#e06c75; --queue:#627182; --async:#d9a441;
+    --user:#73b7ff; --user-fill:rgba(115,183,255,.28);
+    --ai:#e5a84b; --ai-fill:rgba(229,168,75,.26);
+    --shell:rgba(229,168,75,.86); --file:rgba(111,168,255,.86);
+    --search:rgba(79,195,200,.86); --agent:rgba(179,156,255,.86);
+    color-scheme: dark;
+    color: var(--text);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #274763; }
+  code, .tok { font-family: var(--mono); }
+  button { font: inherit; }
+
+  .page { max-width: 1440px; margin: 0 auto; padding: 28px 28px 44px; }
+
+  /* Study head ------------------------------------------------------------ */
+  .study-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 34px;
+    align-items: start;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    display: flex; align-items: center; gap: 8px;
+    font: 500 10px/1 var(--mono);
+    letter-spacing: .15em; text-transform: uppercase; color: var(--faint);
+  }
+  .kicker::before {
+    content: ""; width: 6px; height: 6px; border-radius: 1px;
+    background: var(--accent); box-shadow: 0 0 8px rgba(115,183,255,.45);
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: 31px; line-height: 1.07; letter-spacing: -.028em;
+    font-weight: 620; color: #f0f6fe;
+  }
+  .one-line {
+    margin: 10px 0 0; max-width: 760px;
+    font: 11.5px/1.55 var(--mono); letter-spacing: .005em;
+    color: #a9b8c8;
+  }
+
+  .spec {
+    border: 1px solid var(--line); border-radius: 2px;
+    background: var(--bg-raised); padding: 9px 11px 10px;
+  }
+  .spec-head {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding-bottom: 7px; border-bottom: 1px solid var(--line);
+    font: 9px/1.2 var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .spec-head span:last-child { color: #4e5d6d; letter-spacing: .06em; }
+
+  .spec-controls {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 0; border-bottom: 1px solid #161d25;
+  }
+  .control-group {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; min-width: 0;
+  }
+  .control-label {
+    font: 8px/1 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); white-space: nowrap;
+  }
+  .control-label .control-sub {
+    display: block; margin-top: 3px;
+    font-size: 7px; letter-spacing: .06em; color: #4e5d6d;
+    text-transform: lowercase;
+  }
+  .seg {
+    display: flex; flex: none; gap: 1px; padding: 1px;
+    border: 1px solid #25313d; border-radius: 2px; background: #0a0f14;
+  }
+  .seg button {
+    appearance: none; border: 0; border-radius: 1px;
+    padding: 4px 7px; background: transparent;
+    color: #7f91a4; font: 8.5px/1.2 var(--mono); letter-spacing: .01em;
+    white-space: nowrap; cursor: pointer;
+    transition: background .12s ease, color .12s ease, box-shadow .12s ease;
+  }
+  .seg button:hover { color: #c4d1df; background: #111922; }
+  .seg button[aria-pressed="true"] {
+    background: #19232e; color: #eef5fc;
+    box-shadow: inset 0 0 0 1px #2e3c4b, 0 1px 2px rgba(0,0,0,.35);
+  }
+  .seg button:focus-visible {
+    outline: 1px solid rgba(115,183,255,.7);
+    outline-offset: 1px;
+  }
+
+  .slider-control {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 8px; flex: 1 1 auto; min-width: 0;
+  }
+  .rail-range {
+    -webkit-appearance: none; appearance: none;
+    flex: 1 1 auto; width: 100%; min-width: 64px; max-width: 168px;
+    height: 14px; margin: 0; padding: 0;
+    background: transparent; cursor: pointer;
+  }
+  .rail-range::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 2px;
+    background: linear-gradient(90deg,
+      #5c9bd8 0 var(--fill, 100%),
+      #1a2430 var(--fill, 100%) 100%);
+    box-shadow: inset 0 0 0 1px rgba(234,244,255,.035);
+  }
+  .rail-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 11px; height: 11px; margin-top: -4px;
+    border: 1px solid #8fc2f4; border-radius: 2px;
+    background: #16212c;
+    box-shadow: 0 1px 3px rgba(0,0,0,.55);
+  }
+  .rail-range::-moz-range-track {
+    height: 3px; border-radius: 2px;
+    background: #1a2430;
+    box-shadow: inset 0 0 0 1px rgba(234,244,255,.035);
+  }
+  .rail-range::-moz-range-progress {
+    height: 3px; border-radius: 2px; background: #5c9bd8;
+  }
+  .rail-range::-moz-range-thumb {
+    width: 11px; height: 11px;
+    border: 1px solid #8fc2f4; border-radius: 2px;
+    background: #16212c;
+    box-shadow: 0 1px 3px rgba(0,0,0,.55);
+  }
+  .rail-range:focus { outline: none; }
+  .rail-range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px rgba(115,183,255,.38),
+      0 1px 3px rgba(0,0,0,.55);
+  }
+  .rail-range:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 2px rgba(115,183,255,.38),
+      0 1px 3px rgba(0,0,0,.55);
+  }
+  .slider-readout {
+    flex: none; min-width: 94px; text-align: right;
+    color: #a9b8c8; font: 8.5px/1.2 var(--mono);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+
+  .spec dl {
+    margin: 0; display: grid; grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .spec-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; padding: 3px 0; border-bottom: 1px solid #161d25;
+    min-height: 20px;
+  }
+  .spec-row:last-of-type { border-bottom: 0; }
+  .spec-row dt {
+    margin: 0; color: var(--faint); font: 8.5px/1.4 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .spec-row dd {
+    margin: 0; color: var(--text-2); font: 9.5px/1.4 var(--mono);
+    text-align: right; white-space: nowrap;
+  }
+  /* Stage head ------------------------------------------------------------ */
+  .stage { margin-top: 16px; }
+  .stage-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; min-height: 26px; margin-bottom: 8px;
+  }
+  .stage-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .stage-title {
+    font: 9px/1 var(--mono); letter-spacing: .13em;
+    text-transform: uppercase; color: var(--text-2); white-space: nowrap;
+  }
+  .stage-divider { width: 1px; height: 10px; background: #25313d; flex: none; }
+  .stage-state {
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+    font: 8px/1 var(--mono); letter-spacing: .06em; color: var(--faint);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stage-state::before {
+    content: ""; width: 4px; height: 4px; border-radius: 50%;
+    background: #4e5d6d; flex: none;
+  }
+  .stage-state.is-open { color: #9fc3dd; }
+  .stage-state.is-open::before {
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(115,183,255,.55);
+  }
+  .stage-right {
+    font: 8px/1.4 var(--mono); letter-spacing: .04em;
+    color: #4e5d6d; white-space: nowrap; text-align: right;
+  }
+
+  /* App frame ------------------------------------------------------------- */
+  .app {
+    position: relative;
+    height: clamp(525px, calc(100vh - 375px), 620px);
+    min-width: 0;
+    display: flex; flex-direction: column;
+    border: 1px solid #1d2732; border-radius: 3px;
+    background: #0a0e13;
+    box-shadow: 0 18px 44px rgba(0,0,0,.30);
+    overflow: hidden;
+  }
+  .app-head {
+    flex: none; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 0 14px;
+    border-bottom: 1px solid #18212b;
+    background: linear-gradient(180deg, #0d131a, #0b1016);
+  }
+  .app-head-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .app-status {
+    display: flex; align-items: center; gap: 5px; flex: none;
+    font: 8px/1 var(--mono); letter-spacing: .08em;
+    text-transform: uppercase; color: #7fce9a; white-space: nowrap;
+  }
+  .app-status i {
+    width: 4px; height: 4px; border-radius: 50%; background: var(--done);
+    box-shadow: 0 0 6px rgba(116,192,138,.55);
+  }
+  .app-id {
+    flex: none; font: 8px/1 var(--mono); color: #4e5d6d;
+    letter-spacing: .04em; white-space: nowrap;
+  }
+  .app-title {
+    font-size: 12px; font-weight: 550; color: #dbe6f2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .app-head-meta {
+    display: flex; align-items: center; gap: 7px; flex: none;
+    font: 8px/1 var(--mono); color: #627182; white-space: nowrap;
+  }
+  .app-head-meta .app-cost { color: #a9b8c8; }
+  .app-sep { color: #3b4b5c; }
+
+  .session {
+    position: relative;
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    display: flex; align-items: stretch;
+  }
+
+  /* Transcript ------------------------------------------------------------ */
+  .transcript-scroll {
+    flex: 1 1 auto; min-width: 0; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 16px 20px 46px;
+    scrollbar-width: thin; scrollbar-color: #2a3745 transparent;
+    outline: none;
+  }
+  .transcript-scroll::-webkit-scrollbar { width: 6px; }
+  .transcript-scroll::-webkit-scrollbar-track { background: transparent; }
+  .transcript-scroll::-webkit-scrollbar-thumb {
+    background: #2a3745; border-radius: 3px;
+  }
+  .transcript-scroll:focus-visible {
+    outline: 1px solid rgba(115,183,255,.45);
+    outline-offset: -1px;
+  }
+  .transcript {
+    width: 100%; max-width: 1200px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  .t-turn { min-width: 0; }
+  .t-msg {
+    position: relative; min-width: 0;
+    padding: 11px 13px 12px;
+    border-radius: 4px;
+  }
+  .t-msg.is-user {
+    margin-left: auto; width: 76%;
+    background: rgba(115,183,255,.075);
+    box-shadow: inset 0 0 0 1px rgba(115,183,255,.12);
+  }
+  .t-msg.is-assistant {
+    margin-right: auto; width: 94%;
+    background: rgba(229,168,75,.055);
+    box-shadow: inset 0 0 0 1px rgba(229,168,75,.10);
+  }
+  .t-head {
+    display: flex; align-items: center; gap: 6px;
+    font: 7.5px/1.2 var(--mono); letter-spacing: .06em;
+    color: #5d6f82; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .t-head .t-role { color: #8fa5b8; letter-spacing: .1em; }
+  .t-msg.is-user .t-role { color: #73b7ff; }
+  .t-msg.is-assistant .t-role { color: #e5a84b; }
+  .t-head .t-time {
+    margin-left: auto; color: #455666; font-size: 7px;
+    letter-spacing: .04em;
+  }
+  .t-text {
+    margin: 7px 0 0; max-width: 72ch;
+    color: #b1bfcd; font-size: 12.5px; line-height: 1.62;
+  }
+  .t-text + .t-text { margin-top: 8px; }
+  .t-text code {
+    padding: 1px 4px; border-radius: 2px;
+    background: #0c131a; color: #c9d7e5;
+    font: 10.5px var(--mono);
+  }
+
+  .t-tools { display: flex; flex-direction: column; gap: 3px; margin-top: 9px; }
+  .t-tool {
+    display: grid;
+    grid-template-columns: 2px 44px 34px minmax(0, 1fr);
+    align-items: center; gap: 8px;
+    height: 20px; padding: 0 7px;
+    border-radius: 2px;
+    background: rgba(6,10,14,.42);
+    box-shadow: inset 0 0 0 1px rgba(198,214,232,.035);
+    font: 8px/1 var(--mono); color: #627182;
+  }
+  .t-edge {
+    display: block; width: 2px; height: 12px; border-radius: 1px;
+    background: var(--edge, var(--done));
+  }
+  .t-type { color: var(--tone, #8b9bb0); letter-spacing: .02em; }
+  .t-status { color: var(--edge, var(--done)); }
+  .t-cmd {
+    min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; color: #7f91a4;
+  }
+  .t-end {
+    padding: 2px 0 8px; text-align: center;
+    font: 7px/1.4 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: #3b4b5c;
+  }
+
+  /* Minimap rail ---------------------------------------------------------- */
+  .minimap {
+    position: relative; z-index: 5;
+    flex: 0 0 64px; width: 64px; min-width: 0; min-height: 0;
+    align-self: flex-start;
+    height: 353px;
+    display: flex; flex-direction: column;
+    padding: 8px 4px;
+    background: #090e13;
+    box-shadow: inset 1px 0 0 #141c24;
+  }
+  .mapzone {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    display: flex; min-width: 0;
+  }
+  .track {
+    position: relative; z-index: 1;
+    flex: 1 1 auto; width: 100%; height: 100%;
+    border: 1px solid #24313d; border-radius: 2px;
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.022), transparent 22%),
+      #0a0f14;
+    box-shadow: inset 0 0 18px rgba(0,0,0,.34);
+    overflow: hidden;
+    cursor: pointer; touch-action: none;
+    user-select: none; outline: none;
+  }
+  .track.is-dragging { cursor: grabbing; }
+  .surface {
+    position: absolute; top: 5px; right: 0; bottom: 5px; left: 0;
+    overflow: hidden; pointer-events: none;
+  }
+  .mm-page {
+    position: absolute; top: 0; left: 0; right: 0;
+    will-change: transform;
+  }
+
+  .mm-turn {
+    position: absolute; border-radius: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    transition: filter .1s ease, background-color .1s ease;
+  }
+  .mm-turn.is-agent {
+    left: 2px; width: 30px;
+    background-color: rgba(229,168,75,.20);
+    box-shadow:
+      inset -1px 0 0 rgba(229,168,75,.78),
+      inset 0 0 0 1px rgba(229,168,75,.08);
+  }
+  .mm-turn.is-user {
+    right: 2px; width: 18px;
+    background-color: rgba(115,183,255,.24);
+    box-shadow:
+      inset 1px 0 0 rgba(115,183,255,.82),
+      inset 0 0 0 1px rgba(115,183,255,.09);
+  }
+  .mm-turn.is-hot { filter: brightness(1.42) saturate(1.08); }
+
+  .mm-tick {
+    position: absolute; left: 3px; right: 3px; height: 1px;
+    opacity: .92; pointer-events: none;
+  }
+  .mm-tick[data-kind="agent"] { height: 2px; opacity: .95; }
+
+  /* Slice of the scaled map currently inside the fixed rail. */
+  .map-window {
+    position: absolute; right: 0; width: 2px;
+    border-radius: 1px;
+    background: rgba(115,183,255,.52);
+    box-shadow: 0 0 0 1px rgba(8,11,15,.38);
+    pointer-events: none; z-index: 4;
+  }
+
+  .viewport-bracket {
+    position: absolute; left: 0; right: 0; min-height: 20px;
+    z-index: 3; pointer-events: none;
+    border: 1px solid rgba(115,183,255,.20);
+    border-top-color: rgba(151,204,255,.66);
+    border-bottom-color: rgba(151,204,255,.66);
+    border-radius: 1px;
+    background:
+      linear-gradient(180deg, rgba(115,183,255,.075), rgba(115,183,255,.022));
+    box-shadow:
+      inset 0 1px 0 rgba(234,244,255,.05),
+      0 0 10px rgba(115,183,255,.05);
+  }
+  .viewport-bracket::before,
+  .viewport-bracket::after {
+    content: ""; position: absolute; top: -1px; bottom: -1px;
+    width: 3px; border-top: 1px solid rgba(151,204,255,.66);
+    border-bottom: 1px solid rgba(151,204,255,.66);
+  }
+  .viewport-bracket::before { left: -1px; border-left: 1px solid rgba(151,204,255,.42); }
+  .viewport-bracket::after { right: -1px; border-right: 1px solid rgba(151,204,255,.42); }
+
+  /* Hover turn card: absolute, left of the rail, never in flow -------------- */
+  .turn-pop {
+    position: absolute; z-index: 12;
+    right: 70px; top: 0; width: 300px;
+    padding: 9px 11px 8px;
+    border: 1px solid #2a3744;
+    border-left: 2px solid var(--role, #73b7ff);
+    border-radius: 3px;
+    background:
+      linear-gradient(180deg, rgba(234,244,255,.026), transparent 38%),
+      linear-gradient(180deg, #101720, #0b1117);
+    box-shadow:
+      0 18px 34px rgba(0,0,0,.50),
+      0 2px 7px rgba(0,0,0,.32),
+      inset 0 1px 0 rgba(234,244,255,.035);
+    opacity: 0; visibility: hidden;
+    pointer-events: none;
+    transition: opacity .09s ease;
+  }
+  .turn-pop.is-user { --role: #73b7ff; }
+  .turn-pop.is-agent { --role: #e5a84b; }
+  .turn-pop.is-open { opacity: 1; visibility: visible; }
+
+  .pop-head {
+    display: flex; align-items: center; gap: 6px;
+    font: 8px/1 var(--mono); letter-spacing: .08em;
+    text-transform: uppercase; color: #7f91a4;
+    white-space: nowrap;
+  }
+  .pop-dot {
+    flex: none; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--role);
+    box-shadow: 0 0 6px rgba(115,183,255,.35);
+  }
+  .turn-pop.is-agent .pop-dot { box-shadow: 0 0 6px rgba(229,168,75,.35); }
+  .pop-role { color: var(--role); font-weight: 600; letter-spacing: .1em; }
+  .pop-turn { color: #5d6f82; }
+  .pop-time {
+    margin-left: auto; color: #93a4b6; font-size: 7.5px;
+    letter-spacing: .04em;
+  }
+
+  .pop-single {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    margin: 8px 0 0; color: #c4d1df; font-size: 10.5px; line-height: 1.5;
+    white-space: normal; overflow: hidden;
+  }
+  .pop-cuts { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; min-width: 0; }
+  .pop-cut { min-width: 0; }
+  .pop-k {
+    display: block; margin-bottom: 2px;
+    font: 7px/1 var(--mono); letter-spacing: .13em;
+    text-transform: uppercase; color: var(--role); opacity: .68;
+  }
+  .pop-line {
+    margin: 0; min-width: 0; color: #c4d1df;
+    font-size: 10.5px; line-height: 1.5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pop-foot {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; margin-top: 9px; padding-top: 7px;
+    border-top: 1px solid #1a242e;
+    font: 7.5px/1.3 var(--mono); color: #5d6f82;
+    white-space: nowrap;
+  }
+  .pop-act {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    color: #9aabbb;
+  }
+  .turn-pop.is-agent .pop-act { color: #b6c4d2; }
+  .pop-foot .pop-mode { color: #627182; }
+
+  .pop-leader {
+    position: absolute; left: 100%; top: 50%;
+    width: 12px; height: 1px;
+    background: var(--role); opacity: .62;
+    box-shadow: 0 0 5px rgba(115,183,255,.28);
+    pointer-events: none;
+  }
+
+  /* Composer + session footer --------------------------------------------- */
+  .composer {
+    flex: none;
+    padding: 9px 12px 8px;
+    border-top: 1px solid #18212b;
+    background: linear-gradient(180deg, #0a0f15, #090d12);
+  }
+  .composer-box {
+    border: 1px solid #1d2833; border-radius: 3px;
+    background: #0a0f14; padding: 7px 9px 6px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .composer-box:focus-within {
+    border-color: rgba(115,183,255,.42);
+    box-shadow: 0 0 0 1px rgba(115,183,255,.08);
+  }
+  .composer-input {
+    display: block; width: 100%; height: 38px; resize: none;
+    margin: 0; padding: 0; border: 0; outline: none;
+    background: transparent; color: #d6e2ef;
+    font: 12px/1.5 var(--sans);
+  }
+  .composer-input::placeholder { color: #5d6f82; }
+  .composer-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 5px;
+  }
+  .composer-tools { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .composer-chip {
+    display: inline-flex; align-items: center; height: 20px;
+    padding: 0 7px; border-radius: 2px;
+    border: 1px solid #1e2935; background: #0c1218;
+    color: #7f91a4; font: 7.5px/1 var(--mono);
+    letter-spacing: .03em; white-space: nowrap;
+  }
+  .composer-chip.is-static { color: #627182; }
+  button.composer-chip:disabled { opacity: .52; cursor: not-allowed; }
+  .composer-actions { display: flex; align-items: center; gap: 9px; flex: none; }
+  .composer-hint {
+    font: 7px/1.2 var(--mono); color: #455666;
+    letter-spacing: .02em; white-space: nowrap;
+  }
+  .composer-send {
+    height: 22px; padding: 0 11px; border-radius: 2px;
+    border: 1px solid #24313d; background: #131b24;
+    color: #627182; font: 8px/1 var(--mono);
+    letter-spacing: .08em; text-transform: uppercase;
+    cursor: not-allowed;
+  }
+  .composer-send:disabled { opacity: .58; }
+
+  .session-foot {
+    flex: none; height: 28px;
+    display: flex; align-items: center; gap: 7px;
+    padding: 0 12px;
+    border-top: 1px solid #141c24;
+    background: #090d12;
+    font: 7.5px/1 var(--mono); color: #4e5d6d;
+    white-space: nowrap;
+  }
+  .session-foot b { color: #8fa5b8; font-weight: 500; }
+  .session-foot .foot-sep { color: #2f3d4b; }
+  .session-foot .foot-right { margin-left: auto; color: #455666; }
+
+  /* Stage foot ------------------------------------------------------------ */
+  .stage-foot {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 15px; margin-top: 9px;
+    padding-top: 9px; border-top: 1px solid #161d25;
+  }
+  .metrics { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .metric {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    font: 8px/1.35 var(--mono); color: #5d6f82; white-space: nowrap;
+  }
+  .metric b { color: #a9b8c8; font-weight: 500; }
+  .rule-note {
+    margin: 0 0 0 auto; max-width: 660px;
+    text-align: right; font-size: 10px; line-height: 1.55;
+    color: #627182;
+  }
+  .rule-note b { color: #9aabbb; font-weight: 500; }
+
+  /* Notes ----------------------------------------------------------------- */
+  .notes {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px; margin-top: 16px;
+  }
+  .note {
+    min-width: 0; padding: 13px 15px;
+    border: 1px solid var(--line); border-radius: 3px;
+    background: var(--bg-raised);
+  }
+  .note-index {
+    font: 8px/1 var(--mono); letter-spacing: .13em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+  .note h2 {
+    margin: 7px 0 0; font-size: 12px; line-height: 1.35;
+    font-weight: 560; color: #dbe6f2;
+  }
+  .note p {
+    margin: 6px 0 0; font-size: 10.5px; line-height: 1.6;
+    color: #8496a8;
+  }
+  .note b { color: #c5d4e3; font-weight: 550; }
+  .page-foot {
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line);
+    font: 9px/1.4 var(--mono); letter-spacing: .06em;
+    text-transform: uppercase; color: #4e5d6d;
+  }
+
+  /* Responsive ------------------------------------------------------------ */
+  @media (max-width: 1000px) {
+    .page { padding: 24px 18px 38px; }
+    .study-head { grid-template-columns: 1fr; gap: 14px; padding-bottom: 14px; }
+    h1 { font-size: 26px; }
+    .one-line { font-size: 11px; max-width: 720px; }
+    .spec { padding: 8px 10px 9px; }
+    .spec-controls {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px; padding: 7px 0;
+    }
+    .control-group { justify-content: flex-start; gap: 8px; }
+    .seg { width: auto; }
+    .spec dl { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 14px; }
+    .spec-row { min-height: 19px; }
+    .app { height: clamp(525px, calc(100vh - 375px), 545px); }
+    .transcript-scroll { padding: 14px 16px 40px; }
+    .t-msg.is-user { width: 82%; }
+    .t-msg.is-assistant { width: 97%; }
+    .t-text { font-size: 12px; }
+    .notes { grid-template-columns: 1fr; }
+    .rule-note { margin-left: 0; text-align: left; }
+    .app-head-meta .app-model { display: none; }
+  }
+  @media (max-width: 700px) {
+    h1 { font-size: 24px; }
+    .spec-controls { grid-template-columns: 1fr; }
+    .control-group { flex-direction: column; align-items: stretch; gap: 4px; }
+    .control-label .control-sub { display: inline; margin: 0 0 0 5px; }
+    .seg { width: 100%; }
+    .seg button { flex: 1 1 0; text-align: center; }
+    .slider-control { width: 100%; justify-content: flex-start; }
+    .rail-range { max-width: none; }
+    .spec dl { grid-template-columns: 1fr 1fr; }
+    .stage-right { display: none; }
+    .t-msg.is-user { width: 92%; }
+    .t-msg.is-assistant { width: 100%; }
+    .t-tool { grid-template-columns: 2px 38px 30px minmax(0, 1fr); gap: 6px; }
+    .composer-hint { display: none; }
+    .session-foot .foot-extra { display: none; }
+    .turn-pop { width: 268px; }
+  }
+  @media (max-width: 560px) {
+    .composer-tools .composer-chip.is-static { display: none; }
+    .app-title { font-size: 11px; }
+    .app-head-meta { display: none; }
+    .session-foot .foot-right { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .turn-pop, .mm-turn, .seg button, .composer-box { transition: none; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — paper around the dark frame.
+     Only chrome colours, the stage surface and the reveal scaffold live here;
+     the in-app frame keeps its own scoped dark palette above.
+     ========================================================================== */
+  body {
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  .page { position: relative; z-index: 1; }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .app ::selection { background: #274763; color: #e8eef6; }
+
+  /* The stage is a paper canvas drawn behind the stage head, the dark frame
+     and the stage foot. The negative inset keeps the frame's geometry fixed. */
+  .stage { position: relative; isolation: isolate; }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: -10px -10px -8px;
+    z-index: -1;
+    border: 1px solid var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .12);
+    pointer-events: none;
+  }
+
+  .kicker { color: var(--chrome-faint); }
+  .kicker::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 8px rgba(42, 98, 143, .22);
+  }
+  h1 { color: var(--chrome-ink); }
+  .one-line { color: var(--chrome-muted); }
+
+  .spec { border-color: var(--chrome-rule); background: var(--chrome-paper-raised); }
+  .spec-head { color: var(--chrome-faint); }
+  .spec-head span:last-child { color: var(--chrome-faint); }
+  .spec-controls { border-bottom-color: var(--chrome-rule-soft); }
+  .control-label { color: var(--chrome-faint); }
+  .control-label .control-sub { color: var(--chrome-faint); }
+  .spec-row { border-bottom-color: var(--chrome-rule-soft); }
+
+  .seg { border-color: var(--chrome-rule); background: var(--chrome-paper); }
+  .seg button { color: var(--chrome-muted); }
+  .seg button:hover { color: var(--chrome-ink); background: var(--chrome-paper-raised); }
+  .seg button[aria-pressed="true"] {
+    background: var(--chrome-paper-deep);
+    color: var(--chrome-ink);
+    box-shadow: inset 0 0 0 1px var(--chrome-rule-strong), 0 1px 2px rgba(61, 51, 33, .10);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--chrome-accent); outline-offset: 1px; }
+
+  .rail-range::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg,
+      var(--chrome-accent) 0 var(--fill, 100%),
+      var(--chrome-paper-deep) var(--fill, 100%) 100%);
+    box-shadow: inset 0 0 0 1px rgba(27, 26, 23, .06);
+  }
+  .rail-range::-webkit-slider-thumb {
+    border-color: var(--chrome-accent);
+    background: var(--chrome-paper);
+    box-shadow: 0 1px 3px rgba(61, 51, 33, .25);
+  }
+  .rail-range::-moz-range-track {
+    background: var(--chrome-paper-deep);
+    box-shadow: inset 0 0 0 1px rgba(27, 26, 23, .06);
+  }
+  .rail-range::-moz-range-progress { background: var(--chrome-accent); }
+  .rail-range::-moz-range-thumb {
+    border-color: var(--chrome-accent);
+    background: var(--chrome-paper);
+    box-shadow: 0 1px 3px rgba(61, 51, 33, .25);
+  }
+  .rail-range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px rgba(42, 98, 143, .28),
+      0 1px 3px rgba(61, 51, 33, .25);
+  }
+  .rail-range:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 2px rgba(42, 98, 143, .28),
+      0 1px 3px rgba(61, 51, 33, .25);
+  }
+  .slider-readout { color: var(--chrome-ink-soft); }
+
+  .stage-title { color: var(--chrome-ink-soft); }
+  .stage-divider { background: var(--chrome-rule-strong); }
+  .stage-state { color: var(--chrome-faint); }
+  .stage-state::before { background: var(--chrome-rule-strong); }
+  .stage-state.is-open { color: var(--chrome-accent); }
+  .stage-state.is-open::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 6px rgba(42, 98, 143, .28);
+  }
+  .stage-right { color: var(--chrome-faint); }
+  .stage-foot { border-top-color: var(--chrome-rule-soft); }
+  .metric { color: var(--chrome-faint); }
+  .metric b { color: var(--chrome-ink-soft); }
+  .rule-note { color: var(--chrome-muted); }
+  .rule-note b { color: var(--chrome-ink-soft); }
+
+  .note { border-color: var(--chrome-rule); background: var(--chrome-paper-raised); }
+  .note-index { color: var(--chrome-faint); }
+  .note h2 { color: var(--chrome-ink); }
+  .note p { color: var(--chrome-muted); }
+  .note b { color: var(--chrome-ink-soft); }
+  .page-foot { border-top-color: var(--chrome-rule); color: var(--chrome-faint); }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="study-head">
+    <div>
+      <div class="kicker">Skein / transcript minimap · variation</div>
+      <h1>Turns, in a moving window.</h1>
+      <p class="one-line">one bar per turn · user right, agent left · fixed 64 × 353px rail · the slider sets map px per transcript px · long histories scroll the map · 1–150 turns.</p>
+    </div>
+
+    <aside class="spec" aria-label="Scrolling turn minimap parameters">
+      <div class="spec-head"><span>scrolling turn map</span><span>Live</span></div>
+
+      <div class="spec-controls">
+        <div class="control-group">
+          <span class="control-label" id="historyControlLabel">History<span class="control-sub">generated turns</span></span>
+          <div class="slider-control">
+            <input
+              type="range"
+              class="rail-range"
+              id="historyRange"
+              min="1"
+              max="150"
+              step="1"
+              value="30"
+              aria-labelledby="historyControlLabel"
+              aria-valuetext="30 turns"
+            >
+            <output class="slider-readout" id="historyReadout" for="historyRange">30 turns</output>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label" id="scaleControlLabel">Vertical scale<span class="control-sub">map px / transcript px</span></span>
+          <div class="slider-control">
+            <input
+              type="range"
+              class="rail-range"
+              id="scaleRange"
+              min="0.02"
+              max="0.40"
+              step="0.005"
+              value="0.12"
+              aria-labelledby="scaleControlLabel"
+              aria-valuetext="0.120 times, scale 1 to 8.3"
+            >
+            <output class="slider-readout" id="scaleReadout" for="scaleRange">0.120× · 1 : 8.3</output>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label" id="mapControlLabel">Map</span>
+          <div class="seg" role="group" aria-labelledby="mapControlLabel">
+            <button type="button" data-map="turns" aria-pressed="true">Turns only</button>
+            <button type="button" data-map="density" aria-pressed="false">Turns + density</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label" id="previewControlLabel">Preview</span>
+          <div class="seg" role="group" aria-labelledby="previewControlLabel">
+            <button type="button" data-preview="chars" aria-pressed="true">Character budget</button>
+            <button type="button" data-preview="bookends" aria-pressed="false">Bookends</button>
+          </div>
+        </div>
+      </div>
+
+      <dl>
+        <div class="spec-row"><dt>Rail</dt><dd id="railSpec">64 × 353px</dd></div>
+        <div class="spec-row"><dt>Surface</dt><dd id="surfaceSpec">54 × 325px</dd></div>
+        <div class="spec-row"><dt>Turns</dt><dd id="turnsSpec">30</dd></div>
+        <div class="spec-row"><dt>Mode</dt><dd id="modeSpec">window</dd></div>
+        <div class="spec-row"><dt>Scale</dt><dd id="scaleSpec">0.120× · t 0.120×</dd></div>
+        <div class="spec-row"><dt>Map window</dt><dd id="windowSpec">—</dd></div>
+        <div class="spec-row"><dt>Viewport</dt><dd id="viewportReadout">—</dd></div>
+        <div class="spec-row"><dt>Bars</dt><dd id="barsSpec">18 / 30w · 2–17h</dd></div>
+        <div class="spec-row"><dt>Floor</dt><dd id="floorSpec">2px · 0 / 30</dd></div>
+      </dl>
+    </aside>
+  </header>
+
+  <section class="stage" aria-label="Turn-only minimap mock">
+    <div class="stage-head">
+      <div class="stage-left">
+        <span class="stage-title">turn map</span>
+        <span class="stage-divider" aria-hidden="true"></span>
+        <span class="stage-state" id="stageState">30 turns · window · turns only · character budget</span>
+      </div>
+      <div class="stage-right">mouse only · no tab stop · click a bar → turn top · drag to scrub</div>
+    </div>
+
+    <div class="app" id="app">
+      <header class="app-head">
+        <div class="app-head-main">
+          <span class="app-status"><i aria-hidden="true"></i>done</span>
+          <span class="app-id" id="appId">5eed1234</span>
+          <h2 class="app-title" id="appTitle">Generated session · 30 turns</h2>
+        </div>
+        <div class="app-head-meta">
+          <span class="app-model">claude-sonnet-4.6</span>
+          <span class="app-sep app-model">·</span>
+          <span id="appTurnCount">30 turns</span>
+          <span class="app-sep">·</span>
+          <span class="app-cost">$0.00</span>
+        </div>
+      </header>
+
+      <div class="session">
+        <div class="transcript-scroll" id="transcript" tabindex="0" aria-label="Session transcript">
+          <div class="transcript" id="transcriptInner"></div>
+        </div>
+
+        <aside class="minimap" id="minimap" aria-label="Turn-only transcript minimap">
+          <div class="mapzone" id="mapzone">
+            <div class="track" id="track" role="presentation" aria-hidden="true">
+              <div class="surface" id="surface">
+                <div class="mm-page" id="mmPage" aria-hidden="true"></div>
+                <div class="map-window" id="mapWindow" aria-hidden="true"></div>
+                <div class="viewport-bracket" id="bracket" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="turn-pop" id="turnPop" aria-hidden="true">
+          <span class="pop-leader" id="popLeader"></span>
+        </div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer-box">
+          <textarea
+            class="composer-input"
+            id="composerInput"
+            rows="1"
+            aria-label="Message draft (mock, not sent)"
+            placeholder="Message Skein…  (mock — drafts stay on this page)"
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-tools">
+              <button type="button" class="composer-chip" disabled title="Attachments are disabled in this mock">Attach</button>
+              <span class="composer-chip is-static">sonnet-4.6</span>
+              <span class="composer-chip is-static">effort high</span>
+            </div>
+            <div class="composer-actions">
+              <span class="composer-hint">send is disabled in this mock</span>
+              <button type="submit" class="composer-send" disabled aria-label="Send disabled in this mock">Send</button>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <footer class="session-foot">
+        <span id="footTurns"><b>30</b> turns</span>
+        <span class="foot-sep">·</span>
+        <span id="footRoles"><b>15</b> user / <b>15</b> agent</span>
+        <span class="foot-sep foot-extra">·</span>
+        <span class="foot-extra" id="footActive">— active</span>
+        <span class="foot-right">draft · not sent · mock</span>
+      </footer>
+    </div>
+
+    <div class="stage-foot">
+      <div class="metrics" aria-label="Live map metrics">
+        <span class="metric"><b id="mTurns">30</b> turns</span>
+        <span class="metric"><b id="mRoles">15 / 15</b> user / agent</span>
+        <span class="metric"><b id="mScale">—</b> scale</span>
+        <span class="metric"><b id="mBracket">—</b>px bracket</span>
+        <span class="metric"><b id="mRail">64</b>px rail</span>
+        <span class="metric"><b id="mContent">—</b>px content</span>
+        <span class="metric"><b id="mWindow">—</b>px window</span>
+        <span class="metric"><b id="mReflow">0.00</b>px hover shift</span>
+      </div>
+      <p class="rule-note"><b>One scale:</b> target map px per transcript px; fit fills the 325px surface, window scrolls a taller page. <b>Bracket:</b> viewport, 20px floor. <b>Window:</b> 2px at the edge. <b>Hover:</b> absolute card, nothing in the page moves.</p>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Behaviour notes">
+    <article class="note">
+      <span class="note-index">scale · window</span>
+      <h2>The rail is fixed; the map moves.</h2>
+      <p>
+        The rail is always <b>64 × 353px</b>; the surface is 325px. The slider sets <b>map px per
+        transcript px</b>. If the scaled session is taller than the surface, the <b>map page</b>
+        translates under the rail and the <b>2px right-edge window</b> shows the visible slice.
+        If it fits, the map fills the rail. The <b>2px floor</b> keeps a one-line turn visible.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">hover · click</span>
+      <h2>The card floats; the rail never widens.</h2>
+      <p>
+        One <b>300px</b> card, anchored to the bar and clamped inside the stage. It sits left of the
+        64px rail with a 1px connector, over the transcript. Click a rendered bar to put that
+        turn’s <b>start</b> at the top; click empty rail to jump by position. Dragging scrubs and
+        never snaps. The rail is mouse-only: no tab stop, no focus ring.
+      </p>
+    </article>
+    <article class="note">
+      <span class="note-index">generated · switches</span>
+      <h2>A seeded session, 1–150 turns.</h2>
+      <p>
+        The history is generated from a fixed seed. The same N is identical and 30 is the prefix of
+        150. <b>Turns + density</b> adds 1px ticks at the measured tool rows; <b>Character budget</b>
+        is 80 user / 40 + 40 agent; <b>Bookends</b> swaps in the first and last paragraph. Default
+        stays <b>Turns only + Character budget</b>.
+      </p>
+    </article>
+  </section>
+
+  <div class="page-foot">
+    <span>Standalone mock · fixed 64 × 353 rail · 1–150 turns · 0.02–0.40 scale · 2px floor</span>
+    <span>Mouse-only rail · generated seed · no network · no commit</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROLE_COLOR = { user: '#73b7ff', agent: '#e5a84b' };
+  const TOOL_COLOR = {
+    shell: '#f0be6a',
+    file: '#8fc7ff',
+    search: '#79dfe3',
+    agent: '#c9b6ff',
+  };
+  const TOOL_TONE = {
+    shell: 'var(--shell)',
+    file: 'var(--file)',
+    search: 'var(--search)',
+    agent: 'var(--agent)',
+  };
+  const TOOL_EDGE = {
+    done: 'var(--done)',
+    fail: 'var(--fail)',
+    run: 'var(--run)',
+  };
+  const MIN_BAR = 2;
+  const MIN_BRACKET = 20;
+  const DRAG_THRESHOLD = 3;
+  const MAX_TURNS = 150;
+  const SEED = 0x5eed1234;
+  const START_MINUTES = 9 * 60 + 12;
+
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const round = (n) => Math.round(n * 10) / 10;
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+  const transcript = document.getElementById('transcript');
+  const transcriptInner = document.getElementById('transcriptInner');
+  const stageState = document.getElementById('stageState');
+  const minimap = document.getElementById('minimap');
+  const session = document.querySelector('.session');
+  const mapzone = document.getElementById('mapzone');
+  const track = document.getElementById('track');
+  const surface = document.getElementById('surface');
+  const mmPage = document.getElementById('mmPage');
+  const mapWindow = document.getElementById('mapWindow');
+  const bracket = document.getElementById('bracket');
+  const pop = document.getElementById('turnPop');
+  const composer = document.getElementById('composer');
+
+  const appTitle = document.getElementById('appTitle');
+  const appId = document.getElementById('appId');
+  const appTurnCount = document.getElementById('appTurnCount');
+  const footTurns = document.getElementById('footTurns');
+  const footRoles = document.getElementById('footRoles');
+  const footActive = document.getElementById('footActive');
+
+  const historyRange = document.getElementById('historyRange');
+  const historyReadout = document.getElementById('historyReadout');
+  const scaleRange = document.getElementById('scaleRange');
+  const scaleReadout = document.getElementById('scaleReadout');
+  const railSpec = document.getElementById('railSpec');
+  const surfaceSpec = document.getElementById('surfaceSpec');
+  const turnsSpec = document.getElementById('turnsSpec');
+  const modeSpec = document.getElementById('modeSpec');
+  const scaleSpec = document.getElementById('scaleSpec');
+  const windowSpec = document.getElementById('windowSpec');
+  const viewportReadout = document.getElementById('viewportReadout');
+  const barsSpec = document.getElementById('barsSpec');
+  const floorSpec = document.getElementById('floorSpec');
+
+  const mTurns = document.getElementById('mTurns');
+  const mRoles = document.getElementById('mRoles');
+  const mScale = document.getElementById('mScale');
+  const mBracket = document.getElementById('mBracket');
+  const mRail = document.getElementById('mRail');
+  const mContent = document.getElementById('mContent');
+  const mWindow = document.getElementById('mWindow');
+  const mReflow = document.getElementById('mReflow');
+
+  const state = { map: 'turns', preview: 'chars', turns: 30, scaleTarget: 0.12, mode: 'window' };
+  const geometry = {
+    surfaceHeight: 0,
+    contentHeight: 0,
+    scale: 0,
+    mapHeight: 0,
+    windowHeight: 0,
+    maxWindowTop: 0,
+    maxScroll: 0,
+    overlayHeight: 0,
+    maxOverlayTop: 0,
+    windowTop: 0,
+    windowed: false,
+  };
+  let items = [];
+  let generated = [];
+  let mapScale = 0;
+  let active = null;
+  let hideTimer = 0;
+  let drag = null;
+  let scrollFrame = 0;
+  let studyFrame = 0;
+  let refreshFrame = 0;
+  let lastAnchorY = 0;
+  let lastPointer = null;
+  let studyKind = null;
+  let reflowBefore = null;
+
+  /* Deterministic generator ------------------------------------------------- */
+
+  const PROMPT_CLAUSES = [
+    'Keep the change inside the existing plan and work sheet.',
+    'Preserve the current row numbers and do not add a new block.',
+    'Check rows 4 and 12 before you call it done.',
+    'Do not order new parts or add another supplier.',
+    'Report the before and after reading, not only the fix.',
+    'The dry rows must get the same share as the wet rows.',
+    'Do not change the tree numbers or the harvest log.',
+    'Use the existing row labels; no new colours.',
+    'The first and last rows must follow the same rule.',
+    'The young trees must not be moved when the plan changes.',
+    'A failed graft should stay on the list with its date.',
+    'The south slope should not get a second watering.',
+    'The late variety should keep its picking date.',
+    'The spray record should stay in the same folder.',
+    'An unpicked row should read as open, not as zero.',
+    'The names on the sheet should match the row signs.',
+    'Do not reset the crate count when the shed is swept.',
+    'The waiting jobs must keep their order after a rain day.',
+    'The notes should survive a change of shift.',
+    'The lower gate must stay reachable for the tractor.',
+    'The cold store must keep the pears by the door.',
+    'The sheet should say the count is open instead of 0 of 0.',
+    'The new ladder should not block the path to the pump.',
+    'The frost note should name the row, not just say cold.',
+    'The windfall should be a separate line, not part of the total.',
+    'The tank should keep its level during the repair.',
+    'The new row should keep the same 4 m spacing.',
+    'Two years ago a second line was laid in the upper block, and since then nobody knows which of the two is leaking when the soil gets wet.',
+    'The pump was serviced in May and the old well is closed, so both can be left out of this.',
+    'Both slopes are on the same tank, so whatever helps the upper one has to be fair to the lower one.',
+    'The tractor needs the middle path every morning, so nothing can be stored or planted there.',
+    'The gauge sticks in warm weather, so a reading from the early morning is worth more.',
+  ];
+
+  const TASKS = [
+    {
+      file: 'src/water/drip-plan.ts',
+      css: 'notes/drip-lines.md',
+      suite: 'drip-plan',
+      term: 'pressure',
+      area: 'drip lines',
+      agentTask: 'read the valve log',
+      short: 'Row 9 is dry at the far end. What does the pressure say?',
+      long: 'In row 9 the leaves at the far end are already curling, and the first trees stand in wet soil. Both valves were open last night. The gauge at the end of the line may tell us more than the one by the pump.',
+      p1: [
+        'I compared {n} readings along the line. The far end got less than half the pressure of the first tree, so the emitters there hardly opened.',
+        'The plan opened two rows on one pump. The flow dropped by {px} litres a minute, which left the last trees dry.',
+      ],
+      p2: [
+        'The plan now waters one row at a time and keeps one pressure for every emitter. The far end gets two litres in the same hour.',
+        'The two valves now follow each other, and the gauge at the far end reads the same as the one by the pump. No pipe was changed.',
+      ],
+      p3: 'At the first and the last tree the share is now equal; the night run is a little longer.',
+    },
+    {
+      file: 'src/water/valve-names.ts',
+      css: 'notes/drip-lines.md',
+      suite: 'valve-names',
+      term: 'valve',
+      area: 'valve list',
+      agentTask: 'match valve signs',
+      short: 'Valve 6 waters the wrong row since the replanting.',
+      long: 'Valve 6 watered the empty strip by the fence this morning. The posts got new numbers after the replanting and the list did not. The pipes are fine, only the names are wrong.',
+      p1: [
+        'The list was read from the old planting plan, not from the signs. Once the rows were renumbered, the plan and the posts no longer agreed.',
+        'The sign was correct, but the list skipped the empty row. The two counts disagreed by one row after the replanting.',
+      ],
+      p2: [
+        'I take the number from the post first and use the plan only for rows without a sign. The pipes stay where they are, so nothing has to be dug up.',
+        'The list starts at the pump on both slopes and the names stay with the posts. An empty row still falls back to the nearest valve.',
+      ],
+      p3: 'The first and last rows are right; no valve was moved.',
+    },
+    {
+      file: 'src/harvest/group-crates.ts',
+      css: 'notes/harvest-log.md',
+      suite: 'crate-groups',
+      term: 'crates',
+      area: 'harvest log',
+      agentTask: 'group crate entries',
+      short: 'Row 3 takes up six lines in the harvest log. One is enough.',
+      long: 'Row 3 alone fills a page of the harvest log, one line for each crate. The shop only needs the row, the number of crates and the day the picking began.',
+      p1: [
+        'In the last {n} entries, a good row produced one line per crate for four rows. The log was written per crate instead of once per row.',
+        'The page was {px} lines longer than it had to be because every crate added a line. Grouping by row cuts it to {n} lines.',
+      ],
+      p2: [
+        'Each group keeps the row number, the first picking date and a count. The weight is the sum of the crates; the date is not changed by a later crate.',
+        'The page has room for eight groups, and the last line names the rows that did not fit. The older pages stay as they were.',
+      ],
+      p3: 'The count next to the row is full crates, not the half crates.',
+    },
+    {
+      file: 'src/harvest/trim-log.ts',
+      css: 'notes/harvest-log.md',
+      suite: 'log-trim',
+      term: 'season',
+      area: 'old seasons',
+      agentTask: 'keep the oldest line',
+      short: 'The first week of this season is missing from the harvest log.',
+      long: 'The first week of September is missing from the log. It went to the archive with the old seasons when the book was full. This season is still open and has to stay in one piece.',
+      p1: [
+        'The trim removed 500 lines before it looked at the dates. In the {n}-line log, the first week was cut every time.',
+        'The date was read after the lines were moved, so the mark pointed at the new top instead of the start of the season.',
+      ],
+      p2: [
+        'I look up the first day of the season before moving anything and keep it. The totals stay the same; only the older seasons go to the archive.',
+        'A log of 5,000 lines now loses only closed seasons. The loose notes of those seasons go with them, so the folder actually gets smaller.',
+      ],
+      p3: 'The season stays whole as long as it is still open.',
+    },
+    {
+      file: 'src/store/crate-size.ts',
+      css: 'notes/cold-store.md',
+      suite: 'crate-size',
+      term: 'crate',
+      area: 'cold store',
+      agentTask: 'measure both crates',
+      short: 'The shop found two crate sizes, 18 kg and 20 kg. We need one.',
+      long: 'The shop weighed our crates and found two sizes: 18 kg from the lower shed and 20 kg from the cold store. They pay by the crate, so from now on it is 18 kg everywhere.',
+      p1: [
+        'The crate followed the shelf of its shed: 18 kg in the lower shed and 20 kg in the cold store. The difference was exactly one layer of {n} apples.',
+        'The lid added its own {px} millimetres on top, so the stack grew when a crate was closed.',
+      ],
+      p2: [
+        'The crate is now the 18 kg one everywhere and the label is on the short side. The lid sits inside the rim, so the stack stays five crates high.',
+        'The paper keeps a finger of air at the rim and the handle stays outside the crate. No crate has to be turned to read the label.',
+      ],
+      p3: 'Both sheds use the same crate and the same weight.',
+    },
+    {
+      file: 'src/plan/work-order.ts',
+      css: 'notes/work-plan.md',
+      suite: 'work-order',
+      term: 'pruning',
+      area: 'work plan',
+      agentTask: 'sort winter jobs',
+      short: 'Mulch comes before pruning in the plan. That is the wrong way round.',
+      long: 'The crew wants to start pruning in February, but by then the paths are covered with mulch and the cart sinks in. The mulch can wait until the last block is pruned.',
+      p1: [
+        'The plan sorted the jobs by name while the blocks had their own dates. The overlap was one week in the lower block.',
+        'The mulching was entered inside the soil work, so its date could never move behind the pruning.',
+      ],
+      p2: [
+        'The pruning now comes first in every block, with a week of space before the mulching. The cart can use the paths; the soil work never moved.',
+        'The plan ends with the last frost and the open jobs move into the next week. No block is closed for the whole month.',
+      ],
+      p3: 'The order in each block is unchanged: prune, clear, mulch.',
+    },
+    {
+      file: 'src/water/tank-level.ts',
+      css: 'notes/water-tank.md',
+      suite: 'tank-level',
+      term: 'tank',
+      area: 'water tank',
+      agentTask: 'read empty gauge',
+      short: 'The tank sheet says 0%, but nobody has read the gauge yet.',
+      long: 'Somebody read the tank sheet and called me because the tank was at zero. It was only February and nobody had looked at the gauge yet. Days without a reading should look different from an empty tank.',
+      p1: [
+        'The first line was 0 of 0, which the sheet wrote as 0%. It should be a dash until somebody has read the gauge.',
+        'The level was copied from the winter sheet, before the gauge was put back in the tank.',
+      ],
+      p2: [
+        'The level is blank until both the gauge and the tank size are known. A missing day gets a dash with no percentage; the note still says not read.',
+        'The sheet did not get wider; only the first lines changed. The rain gauge keeps its own column.',
+      ],
+      p3: 'The first real reading replaces the dash on the same line.',
+    },
+    {
+      file: 'src/pick/ripeness.ts',
+      css: 'notes/picking-dates.md',
+      suite: 'ripeness',
+      term: 'ripeness',
+      area: 'picking dates',
+      agentTask: 'repeat starch test',
+      short: 'The picking date moved four times today. One date in the evening will do.',
+      long: 'The picking date changed four times on Tuesday while the samples were being cut. The crew needs one date in the evening, after the whole tray is done.',
+      p1: [
+        'The date was set again for every apple. At {n} samples per tray, the plan went back and forth between two weeks.',
+        'The label showed the rounded week while the sheet used the exact day, so the two disagreed until evening.',
+      ],
+      p2: [
+        'The samples add up during the day; the date is set when the tray is complete. The sheet still shows the nearest full week.',
+        'A single late sample still moves the date by one day and the tray keeps its number.',
+      ],
+      p3: 'The final date is the same as before, just set later.',
+    },
+    {
+      file: 'src/plan/variety-list.ts',
+      css: 'notes/varieties.md',
+      suite: 'variety-list',
+      term: 'variety',
+      area: 'variety list',
+      agentTask: 'keep list complete',
+      short: 'The variety list stops at the old trees. Eleven more are missing.',
+      long: 'Half of the lower block is missing from the variety list. It stops at the two old trees that never got a number. Behind them there are eleven more, all the way to the fence.',
+      p1: [
+        'The old trees had no number, and a tree without a number looked like the end of the block.',
+        'The list had no end mark, so a gap of {n} metres was read as the fence and the rest of the row was lost.',
+      ],
+      p2: [
+        'The old trees now have their own numbers and a gap no longer ends the list. The list stays open until the fence is reached.',
+        'The fence and the path still end the list; the count goes back to the first row.',
+      ],
+      p3: 'The marked tree stays on the first page of the list.',
+    },
+    {
+      file: 'src/plan/waiting-jobs.ts',
+      css: 'notes/work-plan.md',
+      suite: 'waiting-jobs',
+      term: 'jobs',
+      area: 'waiting jobs',
+      agentTask: 'keep jobs after rain',
+      short: 'The board was empty after the rain day. Six jobs are gone.',
+      long: 'It rained on Monday, so the day was called off, and on Tuesday the board was empty. Six jobs were still waiting. Rain should only move the work, not wipe it out.',
+      p1: [
+        'The rain day used the same line as a finished day, so the jobs were crossed out before anybody could read them.',
+        'The number of jobs was written by hand, so a rain day set it to zero but left the first job on the page.',
+      ],
+      p2: [
+        'A rain day now stops the current job and leaves the others untouched. The jobs keep their numbers and order; only a finished or crossed out job goes.',
+        'The bottom of the page shows the number of jobs and the next one; the number is counted from the list, not written by hand.',
+      ],
+      p3: 'A finished day still starts the first waiting job.',
+    },
+    {
+      file: 'src/notes/row-notes.ts',
+      css: 'notes/row-notes.md',
+      suite: 'row-notes',
+      term: 'notes',
+      area: 'row notes',
+      agentTask: 'store notes per row',
+      short: 'My notes on row 3 were gone after an hour in row 4.',
+      long: 'My notes on the grafts in row 3 were gone after an hour in row 4. The day sheet had been used again. Each row should have its own page in the folder.',
+      p1: [
+        'The notes were on the day sheet, which is thrown away in the evening. The next day started from an empty page.',
+        'The folder had a single page for notes; the second row was written over the first.',
+      ],
+      p2: [
+        'The notes are kept by row number in the folder. Coming back shows the text and the marked trees; an empty page is taken out.',
+        'The notes of one row are not shown for another row, and the day sheet stays blank until something is written on it.',
+      ],
+      p3: 'A new season keeps the notes as well.',
+    },
+    {
+      file: 'src/harvest/windfall.ts',
+      css: 'notes/harvest-log.md',
+      suite: 'windfall',
+      term: 'windfall',
+      area: 'harvest totals',
+      agentTask: 'fix windfall total',
+      short: 'The harvest total is higher than the scale. Is the windfall in there twice?',
+      long: 'The scale says one thing and the harvest total another. It looks as if the fruit from the ground was added a second time. The shop pays for the weight on the scale.',
+      p1: [
+        'Over {n} picking days the total was {pct}% higher than the scale. The windfall was already part of the picked weight.',
+        'The sum added the picked fruit, the juice fruit and the windfall into one number, then added the windfall again on the second line.',
+      ],
+      p2: [
+        'The windfall is now taken out of the picked weight and shown on a small second line. The total matches the scale.',
+        'The price per crate did not change; only the split of the weight. A day without fruit still shows a dash rather than zero.',
+      ],
+      p3: 'The page keeps its length when the second line is added.',
+    },
+    {
+      file: 'src/plan/row-spacing.ts',
+      css: 'notes/planting-plan.md',
+      suite: 'row-spacing',
+      term: 'spacing',
+      area: 'planting plan',
+      agentTask: 'limit row spacing',
+      short: 'The new path leaves no room for the last row by the fence.',
+      long: 'On the new drawing the path takes the whole strip by the fence, and the last row has no room left. The trees need 3 m and the cart needs 4 m, and the gate has to open.',
+      p1: [
+        'The plan stored the width without a limit, so a wide path could take everything. In the lower block the last row had 0 m and the gate was blocked.',
+        'The drawing used the measured width, not the limited one, so the plan and the field differed by {px} centimetres.',
+      ],
+      p2: [
+        'The width is limited by the two minimums on both sides and checked again after a change. The gate stays 3 m wide and reachable.',
+        'The plan stores the limited width, so a new drawing does not bring the narrow row back.',
+      ],
+      p3: 'The row spacing changes only while the path is being planned.',
+    },
+    {
+      file: 'src/store/shelf-plan.ts',
+      css: 'notes/cold-store.md',
+      suite: 'shelf-plan',
+      term: 'shelf',
+      area: 'store shelves',
+      agentTask: 'keep door shelf free',
+      short: 'The pears are stuck behind twenty crates of apples again.',
+      long: 'It took Rosa an hour to get to the pears today because twenty crates of apples stood in front of them. Pears go out first, so they belong on the shelf by the door.',
+      p1: [
+        'The pears were the last variety on the list, so they got the last shelf. In a full store they were {n} crates away from the door.',
+        'The plan had no fixed shelf, so the last variety was moved to the back wall without a note.',
+      ],
+      p2: [
+        'The pears now have a fixed shelf by the door with one free place. The oldest crates are at the front; the shelf stays five crates high.',
+        'No apple crate is put in front of the pears; the free place is only for the crate that is being sorted.',
+      ],
+      p3: 'The height of the shelves and the door do not change.',
+    },
+    {
+      file: 'src/pests/trap-count.ts',
+      css: 'notes/pest-traps.md',
+      suite: 'trap-count',
+      term: 'traps',
+      area: 'pest traps',
+      agentTask: 'mark open counts',
+      short: 'The trap sheet said 0 of 0 all morning, and at noon it was 14.',
+      long: 'The trap sheet said 0 of 0 at nine and 14 at noon. For three hours it looked as if there were no moths at all. Tom had simply not finished his round yet.',
+      p1: [
+        'The count was set to zero and written down before the first trap. In a round of {n} traps the false zero stayed until noon.',
+        'The round started in the morning but the sheet showed the empty result at once, so the number looked wrong all day.',
+      ],
+      p2: [
+        'The sheet now says open until the first trap is read, then the count. A broken round leaves the last full count where it was.',
+        'The line has the same length in all three cases; the total is written once at the end, not after every trap.',
+      ],
+      p3: 'A second round uses the same line.',
+    },
+    {
+      file: 'src/labels/row-signs.ts',
+      css: 'notes/row-signs.md',
+      suite: 'row-signs',
+      term: 'signs',
+      area: 'row signs',
+      agentTask: 'unify sign size',
+      short: 'The sign maker needs one size for both blocks.',
+      long: 'The sign maker asks which size we want, because the two blocks have different ones. The 11 cm sign from the lower block fits on every post, so he can use that one.',
+      p1: [
+        'The upper block had 12 cm signs and the lower one 11 cm. The wide sign also needed a second screw that pushed the next label down.',
+        'The letters were drawn to fit each sign, so they changed with its size and looked different in both blocks.',
+      ],
+      p2: [
+        'Both blocks use the 11 cm sign. The second screw is part of the sign now, so the next label does not move.',
+        'Long variety names go on two lines; the sign itself never gets wider than the post.',
+      ],
+      p3: 'The letters stay 4 cm high.',
+    },
+    {
+      file: 'src/grafts/graft-status.ts',
+      css: 'notes/graft-list.md',
+      suite: 'graft-status',
+      term: 'failed',
+      area: 'graft list',
+      agentTask: 'carry graft status',
+      short: 'Three grafts did not take, but the summary counts them as done.',
+      long: 'Three grafts in row 4 did not take and have a red ribbon, but the summary says that all of them are done. The nursery needs the right number for the new order.',
+      p1: [
+        'The summary counted grafts, not results. The failed one was part of the total with no difference.',
+        'The trees carry a red ribbon for a failed graft, but the summary only read the number and left out the colour.',
+      ],
+      p2: [
+        'The summary now reads the ribbons and shows the failed count separately. The date stays in its column; the result has its own.',
+        'A failed graft does not change the number of the tree or the row.',
+      ],
+      p3: 'The counts match the ribbons on the trees exactly.',
+    },
+    {
+      file: 'src/plan/hours.ts',
+      css: 'notes/work-hours.md',
+      suite: 'work-hours',
+      term: 'hours',
+      area: 'work hours',
+      agentTask: 'sum pruning hours',
+      short: 'We pruned for four weeks and the sheet says 8 hours.',
+      long: 'We pruned for four weeks and the sheet says 8 hours. That number was already there when the page was printed. The day sheets have the real hours for each block.',
+      p1: [
+        'The sheet was using a fixed 8 hours. The real days added up to far more over {n} entries.',
+        'The number was copied from the sample page and never replaced by the days that were worked.',
+      ],
+      p2: [
+        'The sheet adds the hours of each day and writes days above 40 hours. A block without work reads 0 hours.',
+        'The number of days and the split per block come from the same list, so they cannot differ from the day sheets.',
+      ],
+      p3: 'The sheet still fits on one page.',
+    },
+    {
+      file: 'src/water/pump-timer.ts',
+      css: 'notes/water-pump.md',
+      suite: 'pump-timer',
+      term: 'timer',
+      area: 'water pump',
+      agentTask: 'restore night timer',
+      short: 'The pump timer stays off after somebody uses the hand switch.',
+      long: 'Tom stopped the pump by hand on Friday, and the young trees had no water until Monday. The timer does not come back by itself after that switch has been used.',
+      p1: [
+        'The switch only stopped the pump; it never set the timer again. The night run was lost without a note.',
+        'The timer was cleared before the pump had stopped, so there was no start time left to go back to.',
+      ],
+      p2: [
+        'The start time is noted before the stop and set again in every case: hand switch, full tank and power cut. The extra timer in the shed is no longer needed.',
+        'The lamp is the normal green one by the door; no new lamp was added.',
+      ],
+      p3: 'After the restart the pump goes to the next row in the plan.',
+    },
+    {
+      file: 'src/labels/print-labels.ts',
+      css: 'notes/crate-labels.md',
+      suite: 'crate-labels',
+      term: 'labels',
+      area: 'crate labels',
+      agentTask: 'drop blank label',
+      short: 'There is a blank label after each crate, and the roll is empty.',
+      long: 'The roll of labels was empty on Thursday, a day too early. There is a blank one after each crate. The gaps between two varieties are useful and can stay.',
+      p1: [
+        'The list was sent as it was. An empty line at the end made an empty label and the printer moved on.',
+        'The printer counted the lines instead of the crates, so an empty last line was still counted.',
+      ],
+      p2: [
+        'The list now drops one empty line at the end, keeps the gaps inside, and stops at the edge. The roll moves only when another label is needed.',
+        'The 38 mm label and the size of the roll are unchanged.',
+      ],
+      p3: 'A gap between two varieties is still printed; only the last one goes.',
+    },
+  ];
+
+  /* Guaranteed long-prompt endings for the rare short build. */
+  const LONG_FALLBACKS = [
+    'Two years ago a second line was laid in the upper block, and since then nobody knows which of the two is leaking when the soil gets wet, so this time the work has to be done with the pipes that are already there.',
+    'Both slopes are on the same tank, so whatever helps the upper one has to be fair to the lower one, and the young trees by the fence come first whenever the gauge drops to the last quarter.',
+    'The tractor needs the middle path every morning, so nothing can be stored or planted there, and the crates for the day have to stand on the grass beside the shed until the evening.',
+    'The gauge sticks in warm weather, so a reading from the early morning is worth more, and Tom writes both numbers into the blue book by the pump for the people who come after him.',
+    'The pump was serviced in May and the old well is closed, so both can be left out of this, and the numbers on the trunks are the ones that the shop uses for its orders as well.',
+  ];
+
+  /* Longer, task-specific detail sentences used to extend the paragraph leads. */
+  const TASK_DETAILS = [
+    [
+      'The gauge at the far end is read once per run and written next to the one at the pump.',
+      'At dawn the tank is full; by noon it has dropped to the lower mark.',
+      'The emitters are the same two litre type along the whole row.',
+      'The valve order is fixed, which keeps the share equal after a change of rows.',
+      'The pipe is still the old one; only the hours in the plan have moved.',
+      'On a hot day the run is split in two, with a pause for the tank to fill.',
+    ],
+    [
+      'The post numbers already include the empty row, so the list does not need a second count.',
+      'The spare valve uses the same number as its neighbour, which keeps the small rows on the right line.',
+      'The list still fits on one page; the shed door does not get a second sheet.',
+      'The first and last posts have the row name on both sides.',
+      'The names are read from the signs again each spring, not copied from the old list.',
+      'The check takes one walk along the main pipe and no digging.',
+    ],
+    [
+      'The log is kept by picking day, so a new day starts a new group.',
+      'The group count is the number of crates in the row, not the number of pickers.',
+      'The first picking date is kept so the store can sell the oldest fruit first.',
+      'The page has room for eight groups; the last line names the rest.',
+      'The row number is written once and used for the log and the crate label.',
+      'A row without fruit keeps its line, so the page does not get shorter.',
+    ],
+    [
+      'The first day is noted before the move and checked again after the lines are gone.',
+      'The totals of the open season are untouched; only closed seasons are moved.',
+      'The move takes one season at a time, which keeps it out of the picking weeks.',
+      'The loose notes of a closed season are moved too, so the folder gets smaller.',
+      'A late variety keeps the season open as long as fruit is on the trees.',
+      'The total of the season changes by 0 in the 5,000-line log.',
+    ],
+    [
+      'The crate is the same 18 kg box in the lower shed and the cold store.',
+      'The lid sits inside the rim, so it does not add to the stack.',
+      'The paper leaves a finger of air and the handle stays outside.',
+      'The stack stays five crates high when all of them are full.',
+      'The label uses the same row number as the harvest log.',
+      'The empty crates are kept outside, so the shelf does not lose room.',
+    ],
+    [
+      'The pruning is planned per block, outside the soil work.',
+      'Rain moves the job to the next dry day and leaves the block order untouched.',
+      'The plan ends at the last frost and the open jobs move with it.',
+      'The mulching starts a week after the pruning; the date is set when the block is done.',
+      'The order in a block is prune, clear the paths, then mulch.',
+      'No block is closed for the month; the paths stay free for the cart.',
+    ],
+    [
+      'The level is blank until the gauge and the size are both known.',
+      'A missing day gets a dash with no percentage.',
+      'The column keeps its place when the first reading comes in, so the page does not change.',
+      'The first filling replaces the dash; no line is added.',
+      'The pump note reads the same gauge as the sheet.',
+      'A tank that was drained on purpose gets a note, not a 0%.',
+    ],
+    [
+      'The samples add up while the tray is being tested.',
+      'The date is set in the evening and written into the plan.',
+      'The sheet shows the nearest week, not the exact day.',
+      'A late sample still moves the date by one day at most.',
+      'The tray stays in the shade, so a break does not change the result.',
+      'The final date matches the old one, only later in the day.',
+    ],
+    [
+      'The old trees have their own numbers; a gap in the row is ignored.',
+      'The fence and the path still end the list and start a new block.',
+      'The marked tree is on the first page when the list is printed.',
+      'The list keeps a free line between two varieties.',
+      'The old block has its own page, so the new trees do not move.',
+      'The number stays with the tree after it is pruned.',
+    ],
+    [
+      'The rain day stops the current job but leaves the waiting list untouched.',
+      'The jobs keep their numbers and order; only finishing or crossing out changes them.',
+      'The number at the bottom is counted from the list, not written by hand.',
+      'A finished day still starts the first waiting job.',
+      'The next job is written on the board, not on a loose note.',
+      'The list survives a change of shift and a rainy week.',
+    ],
+    [
+      'The notes are kept by row number in the folder.',
+      'Coming back shows the text and the marked trees, not just the row.',
+      'An empty page is taken out, so the folder does not grow.',
+      'A note from another row is never copied onto this sheet.',
+      'The sheet stays blank until the first note of the day.',
+      'A new season keeps the notes; a change of shift does not touch the folder.',
+    ],
+    [
+      'The windfall is taken out of the picked weight, not added to it.',
+      'The total matches the scale on all days that were checked.',
+      'The windfall line is small and comes second; the total stays on top.',
+      'The price per crate is unchanged; only the split of the weight moved.',
+      'A day without fruit shows a dash rather than zero.',
+      'The page keeps its length when the windfall line is added.',
+    ],
+    [
+      'The width is limited by the minimums on both sides.',
+      'A new measurement is checked again, so a narrow row cannot stay in the plan.',
+      'The gate stays 3 m wide and reachable for the cart.',
+      'The plan stores the limited width, not the first measurement.',
+      'The row spacing changes only while the path is being planned.',
+      'The row needs 3 m and the cart needs 4 m.',
+    ],
+    [
+      'The pears are outside the apple plan with one free place beside them.',
+      'The oldest crates are moved to the front when a new load comes in.',
+      'The shelf stays five crates high with six varieties in the store.',
+      'No apple crate is put in front of the pears.',
+      'The order of the varieties is kept when the store fills up.',
+      'The shelf by the door is still the coolest one in summer.',
+    ],
+    [
+      'The sheet says open until the first trap is read.',
+      'A broken round leaves the last full count where it was.',
+      'The line has the same length for open, empty and full counts.',
+      'The total is written once at the end, not after every trap.',
+      'A second round uses the same line of the sheet.',
+      'The count is written only after the first trap, so 0 of 0 is never shown.',
+    ],
+    [
+      'Both blocks use the 11 cm sign.',
+      'The second screw is part of the sign.',
+      'Long names go on two lines; the sign does not get wider.',
+      'The letters stay 4 cm high.',
+      'A new sign does not move the label below it.',
+      'The tree labels keep the same letters as the row signs.',
+    ],
+    [
+      'The summary reads the ribbons, not just the number of grafts.',
+      'The failed count is shown next to the total.',
+      'The ribbon keeps its colour; the date stays in the other column.',
+      'A failed graft does not change the tree number.',
+      'The counts match the ribbons on the trees exactly.',
+      'The summary and the row sheet use the same list.',
+    ],
+    [
+      'The hours are the sum of the days that were worked.',
+      'Above 40 hours the sheet writes days and hours.',
+      'A block without work reads 0 hours.',
+      'The days and the split per block come from the same list.',
+      'The sheet still fits on one page when the numbers grow.',
+      'The hours of the sample page are gone.',
+    ],
+    [
+      'The start time is noted before the stop and set again in every case.',
+      'Hand switch, full tank and power cut all follow the same steps.',
+      'The extra timer in the shed is no longer used.',
+      'The lamp by the door is the normal green one.',
+      'After the restart the pump goes to the next row in the plan.',
+      'The tank level is not touched by the restart.',
+    ],
+    [
+      'The list drops one empty line at the end and keeps the gaps inside.',
+      'The roll stops at the edge after the last label.',
+      'The roll moves only when another label is needed.',
+      'The 38 mm label and the size of the roll are unchanged.',
+      'A gap between two varieties is still printed.',
+      'A list of 200 crates is sent in parts, so the printer does not stop.',
+    ],
+  ];
+
+  const SHARED_DETAILS = [
+    'I took the first reading before changing the plan, so the before and after numbers come from the same day.',
+    'The upper and the lower block agree on the numbers; neither needs an extra line.',
+    'The empty, half full and full crates all follow the same rule.',
+    'The change stays inside the existing plan and sheet; no new parts or suppliers were added.',
+    'The sheet is read once in the morning and needs no work during the day.',
+    'The rows are still walked one at a time.',
+    'The price is one reading in the morning, not one at every tree.',
+    'The rain plan leaves out the second walk and keeps the final numbers.',
+    'The new note stays inside the existing column.',
+    'The minimum of two crates is unchanged; the count only grows when the row bears more.',
+    'The test with a dry row shows the warning without changing the plan.',
+    'The first and last rows follow the same rule.',
+    'The open row reads as open, not as zero.',
+    'The words match the signs on the posts.',
+    'The sheet does not lose its place when a page is added.',
+    'The check includes the row that used to be wrong.',
+  ];
+
+  const EXTRA_LEADS = [
+    'The check covered the same three rows on both slopes.',
+    'One point is worth knowing before this goes into the plan.',
+    'I also checked the dry rows and the rain plan.',
+    'The remaining risk is the first morning after a frost.',
+    'The rest of the work is routine.',
+  ];
+
+  const SCRIPT_KINDS = [
+    ['shell', 0.34],
+    ['file', 0.32],
+    ['search', 0.22],
+    ['agent', 0.12],
+  ];
+  const SCRIPT_COUNTS = [
+    [1, 0.05],
+    [2, 0.20],
+    [3, 0.35],
+    [4, 0.25],
+    [5, 0.11],
+    [6, 0.04],
+  ];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function next() {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function int(rng, min, max) {
+    return min + Math.floor(rng() * (max - min + 1));
+  }
+
+  function pick(rng, list) {
+    return list[Math.floor(rng() * list.length)];
+  }
+
+  function weighted(rng, entries) {
+    const roll = rng();
+    let total = 0;
+    for (const [value, weight] of entries) {
+      total += weight;
+      if (roll < total) return value;
+    }
+    return entries[entries.length - 1][0];
+  }
+
+  function fill(text, task, values) {
+    return text
+      .replace(/\{file\}/g, task.file)
+      .replace(/\{css\}/g, task.css)
+      .replace(/\{suite\}/g, task.suite)
+      .replace(/\{term\}/g, task.term)
+      .replace(/\{area\}/g, task.area)
+      .replace(/\{n\}/g, String(values.n))
+      .replace(/\{ms\}/g, String(values.ms))
+      .replace(/\{px\}/g, String(values.px))
+      .replace(/\{pct\}/g, String(values.pct));
+  }
+
+  function formatMinute(total) {
+    const minute = ((total % 1440) + 1440) % 1440;
+    return String(Math.floor(minute / 60)).padStart(2, '0') + ':' +
+      String(minute % 60).padStart(2, '0');
+  }
+
+  function formatDuration(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return m > 0 ? m + 'm ' + String(s).padStart(2, '0') + 's' : s + 's';
+  }
+
+  function parseDuration(text) {
+    const match = /(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?/.exec(String(text || '').trim());
+    if (!match) return 0;
+    return (+match[1] || 0) * 3600 + (+match[2] || 0) * 60 + (+match[3] || 0);
+  }
+
+  function formatActive(seconds) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.round(seconds % 60);
+    if (h > 0) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+    return m + 'm ' + String(s).padStart(2, '0') + 's';
+  }
+
+  function buildTools(task, rng) {
+    const count = weighted(rng, SCRIPT_COUNTS);
+    const used = new Set();
+    const tools = [];
+    const slug = task.suite.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+
+    for (let i = 0; i < count; i += 1) {
+      let tool = null;
+      for (let attempt = 0; attempt < 10 && !tool; attempt += 1) {
+        const kind = weighted(rng, SCRIPT_KINDS);
+        let command = '';
+        if (kind === 'shell') {
+          command = pick(rng, [
+            'pnpm test -- ' + task.suite,
+            'node scripts/bench-' + slug + '.mjs',
+            'git diff --stat -- src',
+            'rg -n "' + task.term + '" src',
+            'pnpm typecheck',
+          ]);
+        } else if (kind === 'file') {
+          command = pick(rng, [task.file, task.css]);
+        } else if (kind === 'search') {
+          command = pick(rng, [
+            task.term + ' · ' + int(rng, 3, 40) + ' matches',
+            task.area + ' · ' + int(rng, 2, 9) + ' files',
+            'status · ' + int(rng, 1, 6) + ' failed',
+          ]);
+        } else {
+          command = pick(rng, [
+            'subagent · ' + task.agentTask,
+            'subagent · verify ' + task.area,
+          ]);
+        }
+        const key = kind + '|' + command;
+        if (!used.has(key)) {
+          used.add(key);
+          tool = [kind, 'done', command];
+        }
+      }
+      tools.push(tool || ['file', 'done', task.file]);
+    }
+
+    let failed = false;
+    if (rng() < 0.04) {
+      tools[tools.length - 1][1] = 'fail';
+      failed = true;
+    }
+    return { tools, failed };
+  }
+
+  function shuffle(list, rng) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function stripTags(text) {
+    return String(text || '').replace(/<[^>]*>/g, '');
+  }
+
+  function visibleLength(text) {
+    return stripTags(text).replace(/&[a-z]+;/gi, ' ').length;
+  }
+
+  function sentenceCount(text) {
+    const plain = stripTags(text).replace(/\s+/g, ' ').trim();
+    if (!plain) return 0;
+    const matches = plain.match(/[.!?](?=\s|$)/g);
+    return matches ? matches.length : 1;
+  }
+
+  function totalLength(paragraphs) {
+    return paragraphs.reduce((sum, item) => sum + visibleLength(item), 0) +
+      Math.max(0, paragraphs.length - 1);
+  }
+
+  function buildUser(task, rng, longUser) {
+    const maxSentences = longUser ? 4 : 3;
+    const target = longUser ? 300 + int(rng, 0, 220) : 90 + int(rng, 0, 110);
+    const maxChars = longUser ? 700 : 280;
+    let text = longUser ? task.long : task.short;
+    const clauses = shuffle(PROMPT_CLAUSES, rng);
+
+    for (const clause of clauses) {
+      if (sentenceCount(text) >= maxSentences) break;
+      const next = text + ' ' + clause;
+      const nextLength = visibleLength(next);
+      if (nextLength > maxChars) continue;
+      if (sentenceCount(text) + 1 === maxSentences && nextLength < target) continue;
+      text = next;
+      if (visibleLength(text) >= target) break;
+    }
+
+    if (visibleLength(text) < target) {
+      for (const clause of clauses) {
+        if (text.indexOf(clause) !== -1) continue;
+        if (sentenceCount(text) >= maxSentences) break;
+        const next = text + ' ' + clause;
+        if (visibleLength(next) <= maxChars) {
+          text = next;
+          if (visibleLength(text) >= target) break;
+        }
+      }
+    }
+
+    if (longUser && visibleLength(text) < 300) {
+      const fallback = pick(rng, LONG_FALLBACKS);
+      const candidate = text + ' ' + fallback;
+      if (sentenceCount(candidate) <= 4 && visibleLength(candidate) <= 700) {
+        text = candidate;
+      } else {
+        const baseCandidate = task.long + ' ' + fallback;
+        if (sentenceCount(baseCandidate) <= 4 && visibleLength(baseCandidate) <= 700) {
+          text = baseCandidate;
+        }
+      }
+    }
+    if (!longUser && visibleLength(text) < 90) {
+      for (const clause of PROMPT_CLAUSES) {
+        if (text.indexOf(clause) !== -1) continue;
+        const candidate = text + ' ' + clause;
+        if (sentenceCount(candidate) <= 3 && visibleLength(candidate) <= 280) {
+          text = candidate;
+          break;
+        }
+      }
+    }
+
+    return { text, mode: longUser ? 'long' : 'normal' };
+  }
+
+  function buildAnswer(task, taskIndex, rng, values, longAnswer) {
+    const target = longAnswer ? 1500 + int(rng, 0, 600) : 450 + int(rng, 0, 300);
+    const maxChars = longAnswer ? 3000 : 1400;
+    const paraCount = longAnswer ? 5 : 2 + int(rng, 0, 1);
+    const extras = shuffle(EXTRA_LEADS, rng);
+    const leads = [
+      pick(rng, task.p1),
+      pick(rng, task.p2),
+      task.p3,
+      extras[0],
+      extras[1],
+    ].map((text) => fill(text, task, values));
+    const details = shuffle(
+      TASK_DETAILS[taskIndex].concat(SHARED_DETAILS),
+      rng,
+    ).map((text) => fill(text, task, values));
+
+    let cursor = 0;
+    const nextDetail = () => {
+      while (cursor < details.length) {
+        const detail = details[cursor];
+        cursor += 1;
+        return detail;
+      }
+      return null;
+    };
+
+    const paragraphs = [];
+    for (let i = 0; i < paraCount; i += 1) {
+      let paragraph = leads[i];
+      let sentences = sentenceCount(paragraph);
+      const need = Math.max(0, 2 - sentences);
+      for (let j = 0; j < need; j += 1) {
+        const detail = nextDetail();
+        if (!detail) break;
+        paragraph += ' ' + detail;
+        sentences += 1;
+      }
+      paragraphs.push(paragraph);
+    }
+
+    let total = totalLength(paragraphs);
+    let guard = 0;
+    while (total < target && guard < 40) {
+      guard += 1;
+      let index = -1;
+      let fewest = 99;
+      paragraphs.forEach((paragraph, i) => {
+        const count = sentenceCount(paragraph);
+        if (count < 5 && count < fewest) {
+          fewest = count;
+          index = i;
+        }
+      });
+      if (index === -1) break;
+
+      let detail = nextDetail();
+      if (!detail) break;
+      if (total + 1 + visibleLength(detail) > maxChars) {
+        let fit = null;
+        while (cursor < details.length) {
+          const candidate = details[cursor];
+          cursor += 1;
+          if (total + 1 + visibleLength(candidate) <= maxChars) {
+            fit = candidate;
+            break;
+          }
+        }
+        if (!fit) break;
+        detail = fit;
+      }
+      paragraphs[index] += ' ' + detail;
+      total += 1 + visibleLength(detail);
+    }
+
+    return { paragraphs, total };
+  }
+
+  function buildAgent(task, taskIndex, rng, values, longAnswer) {
+    const answer = buildAnswer(task, taskIndex, rng, values, longAnswer);
+    const toolAnchor = int(
+      rng,
+      0,
+      Math.min(answer.paragraphs.length - 1, longAnswer ? 2 : 1),
+    );
+    return {
+      text: answer.paragraphs,
+      toolAnchor,
+      answerMode: longAnswer ? 'long' : 'normal',
+    };
+  }
+
+  function generateSession(count) {
+    const rng = mulberry32(SEED);
+    const turns = [];
+    let minute = START_MINUTES;
+    let lastTask = -1;
+    const pairs = Math.ceil(count / 2);
+
+    for (let p = 0; p < pairs; p += 1) {
+      let taskIndex = int(rng, 0, TASKS.length - 1);
+      if (taskIndex === lastTask) taskIndex = (taskIndex + 1) % TASKS.length;
+      lastTask = taskIndex;
+      const task = TASKS[taskIndex];
+
+      const longUser = p % 5 === 2;
+      const prompt = buildUser(task, rng, longUser);
+      const user = {
+        role: 'user',
+        time: formatMinute(minute),
+        text: [prompt.text],
+        promptMode: prompt.mode,
+      };
+      minute += 1;
+      const agentTime = formatMinute(minute);
+      const built = buildTools(task, rng);
+      const longAnswer = prompt.mode === 'long'
+        ? true
+        : (built.tools.length >= 5 && rng() < 0.5);
+      const durationSec = longAnswer
+        ? 150 + int(rng, 0, 150)
+        : 40 + int(rng, 0, 130);
+      const values = {
+        n: int(rng, 3, 45),
+        ms: int(rng, 6, 246),
+        px: int(rng, 2, 48),
+        pct: int(rng, 4, 96),
+      };
+      const answer = buildAgent(task, taskIndex, rng, values, longAnswer);
+      const agent = {
+        role: 'agent',
+        time: agentTime,
+        duration: formatDuration(durationSec),
+        text: answer.text,
+        tools: built.tools,
+        toolAnchor: answer.toolAnchor,
+        answerMode: answer.answerMode,
+      };
+
+      turns.push(user, agent);
+      minute += 1 + int(rng, 0, 2);
+    }
+
+    return turns.slice(0, count);
+  }
+
+  /* Transcript renderer ----------------------------------------------------- */
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderToolRow(tool) {
+    const kind = tool[0];
+    const status = tool[1] || 'done';
+    const command = tool[2] || '';
+    return '<div class="t-tool" data-kind="' + kind + '" style="--tone:' +
+      (TOOL_TONE[kind] || TOOL_TONE.shell) + ';--edge:' +
+      (TOOL_EDGE[status] || TOOL_EDGE.done) + '">' +
+      '<i class="t-edge"></i><span class="t-type">' + kind + '</span>' +
+      '<span class="t-status">' + status + '</span>' +
+      '<span class="t-cmd">' + escapeHtml(command) + '</span></div>';
+  }
+
+  function renderTurn(turn, index) {
+    const isAgent = turn.role === 'agent';
+    const tools = turn.tools || [];
+    const texts = turn.text || [];
+    const head =
+      '<div class="t-head">' +
+        '<span class="t-role">' + (isAgent ? 'agent' : 'you') + '</span>' +
+        '<span>·</span><span>turn ' + (index + 1) + '</span>' +
+        (isAgent && tools.length
+          ? '<span>·</span><span>' + plural(tools.length, 'tool', 'tools') + '</span>'
+          : '') +
+        '<span class="t-time">' + escapeHtml(turn.time) + '</span>' +
+      '</div>';
+
+    const anchor = isAgent
+      ? clamp(turn.toolAnchor || 0, 0, Math.max(0, texts.length - 1))
+      : 0;
+    let body = '';
+    texts.forEach((text, i) => {
+      body += '<p class="t-text">' + text + '</p>';
+      if (isAgent && i === anchor && tools.length) {
+        body += '<div class="t-tools">' + tools.map(renderToolRow).join('') + '</div>';
+      }
+    });
+    if (isAgent && tools.length && texts.length === 0) {
+      body += '<div class="t-tools">' + tools.map(renderToolRow).join('') + '</div>';
+    }
+
+    const modeAttr = isAgent
+      ? ' data-answer-mode="' + turn.answerMode + '"'
+      : ' data-prompt-mode="' + turn.promptMode + '"';
+
+    return '<article class="t-turn" data-turn="' + (index + 1) +
+      '" data-role="' + turn.role + '" data-time="' + escapeHtml(turn.time) + '"' +
+      modeAttr +
+      (turn.duration ? ' data-duration="' + escapeHtml(turn.duration) + '"' : '') + '>' +
+      '<div class="t-msg is-' + (isAgent ? 'assistant' : 'user') + '">' +
+      head + body + '</div></article>';
+  }
+
+  function renderTranscript() {
+    transcriptInner.innerHTML =
+      generated.map(renderTurn).join('') +
+      '<div class="t-end">end of transcript · ' +
+      plural(generated.length, 'turn', 'turns') + '</div>';
+  }
+
+  function itemRow() {
+    return [...transcriptInner.querySelectorAll('.t-turn')].map((turn, i) => ({
+      turn,
+      index: i + 1,
+      role: turn.dataset.role,
+      time: turn.dataset.time,
+      duration: turn.dataset.duration || '',
+      bar: null,
+      mapTop: 0,
+      mapHeight: 0,
+      contentTop: 0,
+      contentHeight: 0,
+      tools: [],
+    }));
+  }
+
+  function rebuildItems() {
+    mmPage.innerHTML = '';
+    items = itemRow();
+    items.forEach((item) => {
+      const bar = document.createElement('div');
+      bar.className = 'mm-turn is-' + item.role;
+      bar.dataset.turn = String(item.index);
+      bar.dataset.role = item.role;
+      mmPage.append(bar);
+      item.bar = bar;
+    });
+  }
+
+  function clean(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function turnText(item) {
+    return [...item.turn.querySelectorAll('.t-text')]
+      .map((p) => clean(p.textContent))
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  function cutHead(text, max) {
+    const cleanText = clean(text);
+    if (cleanText.length <= max) return cleanText;
+    let slice = cleanText.slice(0, max);
+    const space = slice.lastIndexOf(' ');
+    if (space >= Math.floor(max * 0.6)) slice = slice.slice(0, space);
+    slice = slice.replace(/\s+$/, '');
+    return slice + '…';
+  }
+
+  function cutTail(text, max) {
+    const cleanText = clean(text);
+    if (cleanText.length <= max) return cleanText;
+    let slice = cleanText.slice(-max);
+    const space = slice.indexOf(' ');
+    if (space !== -1 && space <= Math.floor(max * 0.4)) slice = slice.slice(space + 1);
+    slice = slice.replace(/^\s+/, '');
+    return '…' + slice;
+  }
+
+  function bookendLines(item) {
+    const paras = [...item.turn.querySelectorAll('.t-text')]
+      .map((p) => clean(p.textContent))
+      .filter(Boolean);
+    return {
+      opening: paras.length ? paras[0] : '',
+      closing: paras.length ? paras[paras.length - 1] : '',
+    };
+  }
+
+  function toolCounts(item) {
+    const tools = [...item.turn.querySelectorAll('.t-tool')];
+    return {
+      tools: tools.length,
+      agents: tools.filter((row) => row.dataset.kind === 'agent').length,
+    };
+  }
+
+  /* Measurement and map geometry ------------------------------------------- */
+
+  function readTurns() {
+    const scrollRect = transcript.getBoundingClientRect();
+    const scrollTop = transcript.scrollTop;
+
+    items.forEach((item) => {
+      const rect = item.turn.getBoundingClientRect();
+      item.contentTop = rect.top - scrollRect.top + scrollTop;
+      item.contentHeight = rect.height;
+      item.tools = [...item.turn.querySelectorAll('.t-tool')].map((row) => {
+        const rr = row.getBoundingClientRect();
+        return {
+          kind: row.dataset.kind || 'shell',
+          rel: (rr.top - rect.top) + rr.height / 2,
+        };
+      });
+    });
+  }
+
+  function renderTicks(item) {
+    item.bar.querySelectorAll('.mm-tick').forEach((node) => node.remove());
+    if (state.map !== 'density' || item.role !== 'agent') return;
+
+    const seen = new Set();
+    const maxY = Math.max(MIN_BAR, item.mapHeight - 3);
+    item.tools.forEach((tool) => {
+      let y = Math.round(tool.rel * mapScale);
+      y = clamp(y, 2, maxY);
+      while (seen.has(y) && y < maxY) y += 1;
+      seen.add(y);
+      const tick = document.createElement('i');
+      tick.className = 'mm-tick';
+      tick.dataset.kind = tool.kind;
+      tick.style.top = (y - 0.5) + 'px';
+      tick.style.background = TOOL_COLOR[tool.kind] || TOOL_COLOR.shell;
+      item.bar.append(tick);
+    });
+  }
+
+  function renderMap() {
+    geometry.surfaceHeight = surface.clientHeight;
+    geometry.contentHeight = transcript.scrollHeight;
+    if (geometry.surfaceHeight <= 0 || geometry.contentHeight <= 0) return;
+
+    readTurns();
+
+    const target = state.scaleTarget;
+    const scaled = geometry.contentHeight * target;
+    const windowed = scaled > geometry.surfaceHeight;
+    const scale = windowed
+      ? target
+      : geometry.surfaceHeight / geometry.contentHeight;
+    const mapHeight = geometry.contentHeight * scale;
+    const windowHeight = Math.min(geometry.surfaceHeight, mapHeight);
+    const maxWindowTop = Math.max(0, mapHeight - windowHeight);
+    const maxOverlay = Math.max(1, windowHeight - 2);
+    const overlayHeight = windowHeight > 0
+      ? Math.round(clamp(
+        transcript.clientHeight * scale,
+        Math.min(MIN_BRACKET, maxOverlay),
+        maxOverlay,
+      ))
+      : 0;
+
+    mapScale = scale;
+    geometry.scale = scale;
+    geometry.mapHeight = mapHeight;
+    geometry.windowHeight = windowHeight;
+    geometry.maxWindowTop = maxWindowTop;
+    geometry.maxScroll = Math.max(0, transcript.scrollHeight - transcript.clientHeight);
+    geometry.overlayHeight = overlayHeight;
+    geometry.maxOverlayTop = Math.max(0, windowHeight - overlayHeight);
+    geometry.windowed = windowed;
+    state.mode = windowed ? 'window' : 'fit';
+
+    mmPage.style.height = mapHeight + 'px';
+    mapWindow.style.display = windowed ? 'block' : 'none';
+
+    items.forEach((item) => {
+      item.mapTop = item.contentTop * scale;
+      item.mapHeight = Math.max(MIN_BAR, item.contentHeight * scale);
+      item.bar.style.top = round(item.mapTop) + 'px';
+      item.bar.style.height = round(item.mapHeight) + 'px';
+      item.bar.dataset.contentTop = round(item.contentTop);
+      item.bar.dataset.contentHeight = round(item.contentHeight);
+      item.bar.dataset.mapTop = round(item.mapTop);
+      item.bar.dataset.mapHeight = round(item.mapHeight);
+      renderTicks(item);
+    });
+
+    const heights = items.map((item) => item.mapHeight);
+    const minH = heights.length ? Math.min(...heights) : 0;
+    const maxH = heights.length ? Math.max(...heights) : 0;
+    const floored = items.filter((item) => item.contentHeight * scale < MIN_BAR).length;
+    const railRect = minimap.getBoundingClientRect();
+    const surfaceRect = surface.getBoundingClientRect();
+    const railW = Math.round(railRect.width);
+    const railH = Math.round(railRect.height);
+    const surfaceW = Math.round(surfaceRect.width);
+    const surfaceH = Math.round(surfaceRect.height);
+    const windowPct = mapHeight > 0 ? Math.round((windowHeight / mapHeight) * 100) : 100;
+    const windowedLabel = windowed ? 'window' : 'fit';
+
+    railSpec.textContent = railW + ' × ' + railH + 'px';
+    surfaceSpec.textContent = surfaceW + ' × ' + surfaceH + 'px';
+    turnsSpec.textContent = String(items.length);
+    modeSpec.textContent = windowedLabel;
+    scaleSpec.textContent = scale.toFixed(3) + '× · t ' + target.toFixed(3) + '×';
+    windowSpec.textContent = Math.round(windowHeight) + ' / ' +
+      Math.round(mapHeight) + 'px · ' + windowPct + '%';
+    barsSpec.textContent = '18 / 30w · ' + round(minH) + '–' + round(maxH) + 'h';
+    floorSpec.textContent = MIN_BAR + 'px · ' + floored + ' / ' + items.length;
+    mScale.textContent = scale > 0
+      ? scale.toFixed(3) + '× · 1 : ' + (1 / scale).toFixed(1)
+      : '—';
+    mBracket.textContent = String(overlayHeight);
+    mRail.textContent = String(railW);
+    mContent.textContent = String(Math.round(geometry.contentHeight));
+    mWindow.textContent = String(Math.round(windowHeight));
+
+    minimap.dataset.scale = scale.toFixed(4);
+    minimap.dataset.target = target.toFixed(3);
+    minimap.dataset.mode = windowedLabel;
+    minimap.dataset.contentHeight = String(Math.round(geometry.contentHeight));
+    minimap.dataset.surfaceHeight = String(surfaceH);
+    minimap.dataset.mapHeight = String(Math.round(mapHeight));
+    minimap.dataset.windowHeight = String(Math.round(windowHeight));
+    minimap.dataset.turnCount = String(items.length);
+    minimap.dataset.userTurns = String(items.filter((item) => item.role === 'user').length);
+    minimap.dataset.agentTurns = String(items.filter((item) => item.role === 'agent').length);
+    minimap.dataset.barFloor = String(MIN_BAR);
+    minimap.dataset.barsAtFloor = String(floored);
+    minimap.dataset.barMinHeight = String(round(minH));
+    minimap.dataset.barMaxHeight = String(round(maxH));
+    minimap.dataset.railWidth = String(railW);
+
+    syncViewport();
+  }
+
+  function syncViewport() {
+    const g = geometry;
+    if (g.surfaceHeight <= 0 || g.mapHeight <= 0) return;
+
+    const scrollTop = clamp(transcript.scrollTop, 0, g.maxScroll);
+    const progress = g.maxScroll > 0 ? clamp(scrollTop / g.maxScroll, 0, 1) : 0;
+    const windowTop = g.maxWindowTop * progress;
+    const overlayTop = Math.round(clamp(
+      scrollTop * g.scale - windowTop,
+      0,
+      g.maxOverlayTop,
+    ));
+    const overlayPct = g.windowHeight > 0
+      ? Math.round((g.overlayHeight / g.windowHeight) * 100)
+      : 0;
+
+    g.windowTop = windowTop;
+    mmPage.style.transform = 'translateY(' + (-windowTop) + 'px)';
+    bracket.style.top = overlayTop + 'px';
+    bracket.style.height = g.overlayHeight + 'px';
+    viewportReadout.textContent = g.overlayHeight + 'px · ' + overlayPct + '%';
+
+    if (g.windowed) {
+      mapWindow.style.top = (windowTop / g.mapHeight) * 100 + '%';
+      mapWindow.style.height = (g.windowHeight / g.mapHeight) * 100 + '%';
+    }
+
+    minimap.dataset.windowTop = String(round(windowTop));
+    minimap.dataset.maxWindowTop = String(round(g.maxWindowTop));
+    minimap.dataset.overlayHeight = String(g.overlayHeight);
+    minimap.dataset.overlayTop = String(overlayTop);
+    minimap.dataset.overlayPct = String(overlayPct);
+    minimap.dataset.scrollRatio = progress.toFixed(3);
+    minimap.dataset.pageTransform = String(round(-windowTop));
+    minimap.dataset.trackHeight = String(Math.round(g.surfaceHeight));
+    minimap.dataset.mapWidth = String(Math.round(surface.getBoundingClientRect().width));
+    minimap.dataset.railHeight = String(Math.round(minimap.getBoundingClientRect().height));
+  }
+
+  function maxScroll() {
+    return Math.max(0, transcript.scrollHeight - transcript.clientHeight);
+  }
+
+  function requestSync() {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      syncViewport();
+    });
+  }
+
+  transcript.addEventListener('scroll', requestSync, { passive: true });
+
+  function scrollToValue(value) {
+    transcript.scrollTop = clamp(value, 0, maxScroll());
+    syncViewport();
+  }
+
+  /* Session metadata -------------------------------------------------------- */
+
+  function updateSessionMeta() {
+    const users = items.filter((item) => item.role === 'user').length;
+    const agents = items.length - users;
+    const activeSeconds = items.reduce((sum, item) => sum + parseDuration(item.duration), 0);
+
+    appTitle.textContent = 'Generated session · ' + plural(items.length, 'turn', 'turns');
+    appId.textContent = '5eed1234';
+    appTurnCount.textContent = plural(items.length, 'turn', 'turns');
+    footTurns.innerHTML = '<b>' + items.length + '</b> turns';
+    footRoles.innerHTML = '<b>' + users + '</b> user / <b>' + agents + '</b> agent';
+    footActive.textContent = formatActive(activeSeconds) + ' active';
+    turnsSpec.textContent = String(items.length);
+    mTurns.textContent = String(items.length);
+    mRoles.textContent = users + ' / ' + agents;
+
+    const end = transcriptInner.querySelector('.t-end');
+    if (end) end.textContent = 'end of transcript · ' + plural(items.length, 'turn', 'turns');
+
+    minimap.dataset.turnCount = String(items.length);
+    minimap.dataset.userTurns = String(users);
+    minimap.dataset.agentTurns = String(agents);
+  }
+
+  function baseStateText() {
+    return plural(items.length, 'turn', 'turns') + ' · ' + state.mode +
+      ' · ' + (state.map === 'density' ? 'turns + density' : 'turns only') +
+      ' · ' + (state.preview === 'chars' ? 'character budget' : 'bookends');
+  }
+
+  function setStageState(text, open) {
+    stageState.textContent = text;
+    stageState.classList.toggle('is-open', Boolean(open));
+  }
+
+  /* Popup ------------------------------------------------------------------- */
+
+  function snapshot() {
+    const transcriptRect = transcript.getBoundingClientRect();
+    const composerRect = composer.getBoundingClientRect();
+    return {
+      page: document.documentElement.scrollHeight,
+      app: Math.round(document.getElementById('app').getBoundingClientRect().height * 100) / 100,
+      rail: Math.round(minimap.getBoundingClientRect().width * 100) / 100,
+      transcript: transcript.scrollHeight,
+      transcriptW: Math.round(transcriptRect.width * 100) / 100,
+      composerTop: Math.round(composerRect.top * 100) / 100,
+      composerH: Math.round(composerRect.height * 100) / 100,
+    };
+  }
+
+  function beginReflowCheck() {
+    reflowBefore = snapshot();
+    requestAnimationFrame(() => {
+      if (!reflowBefore) return;
+      const after = snapshot();
+      const delta = Math.max(
+        Math.abs(after.page - reflowBefore.page),
+        Math.abs(after.app - reflowBefore.app),
+        Math.abs(after.rail - reflowBefore.rail),
+        Math.abs(after.transcript - reflowBefore.transcript),
+        Math.abs(after.transcriptW - reflowBefore.transcriptW),
+        Math.abs(after.composerTop - reflowBefore.composerTop),
+        Math.abs(after.composerH - reflowBefore.composerH),
+      );
+      mReflow.textContent = delta.toFixed(2);
+      minimap.dataset.hoverReflow = delta.toFixed(2);
+      reflowBefore = null;
+    });
+  }
+
+  function buildPop(item) {
+    const role = item.role === 'user' ? 'user' : 'agent';
+    const isAgent = role === 'agent';
+    const counts = toolCounts(item);
+    const mode = state.preview;
+    const text = turnText(item);
+
+    let body = '';
+    if (!isAgent) {
+      const preview = cutHead(text, 80);
+      body =
+        '<p class="pop-single" data-preview="user-80" data-chars="80" ' +
+        'data-full="' + escapeHtml(preview) + '">' + escapeHtml(preview) + '</p>';
+      pop.dataset.chars = '80';
+    } else if (mode === 'chars') {
+      const opening = cutHead(text, 40);
+      const closing = cutTail(text, 40);
+      body =
+        '<div class="pop-cuts">' +
+          '<div class="pop-cut"><span class="pop-k">first 40</span>' +
+            '<p class="pop-line" data-preview="opening" data-chars="40" data-full="' +
+              escapeHtml(opening) + '">' + escapeHtml(opening) + '</p></div>' +
+          '<div class="pop-cut"><span class="pop-k">last 40</span>' +
+            '<p class="pop-line" data-preview="closing" data-chars="40" data-full="' +
+              escapeHtml(closing) + '">' + escapeHtml(closing) + '</p></div>' +
+        '</div>';
+      pop.dataset.chars = '40+40';
+    } else {
+      const lines = bookendLines(item);
+      body =
+        '<div class="pop-cuts">' +
+          '<div class="pop-cut"><span class="pop-k">opening</span>' +
+            '<p class="pop-line" data-preview="opening-line" data-full="' +
+              escapeHtml(lines.opening) + '">' + escapeHtml(lines.opening) + '</p></div>' +
+          '<div class="pop-cut"><span class="pop-k">closing</span>' +
+            '<p class="pop-line" data-preview="closing-line" data-full="' +
+              escapeHtml(lines.closing) + '">' + escapeHtml(lines.closing) + '</p></div>' +
+        '</div>';
+      pop.dataset.chars = 'lines';
+    }
+
+    let foot = '';
+    if (isAgent) {
+      const modeLabel = mode === 'chars' ? 'characters' : 'bookends';
+      const activity = state.map === 'density'
+        ? plural(counts.tools, 'tool', 'tools') + ' · ' +
+          plural(counts.agents, 'agent', 'agents') + ' · ' + item.duration
+        : plural(counts.tools, 'tool', 'tools') + ' · ' + item.duration;
+      foot =
+        '<div class="pop-foot">' +
+          '<span class="pop-act">' + escapeHtml(activity) + '</span>' +
+          '<span class="pop-mode">' + modeLabel + '</span>' +
+        '</div>';
+    } else {
+      foot =
+        '<div class="pop-foot">' +
+          '<span class="pop-act">user prompt</span>' +
+          '<span class="pop-mode">first 80 chars</span>' +
+        '</div>';
+    }
+
+    pop.className = 'turn-pop is-' + role;
+    pop.dataset.turn = String(item.index);
+    pop.dataset.role = role;
+    pop.dataset.preview = mode;
+    pop.dataset.map = state.map;
+    pop.innerHTML =
+      '<div class="pop-head">' +
+        '<span class="pop-dot"></span>' +
+        '<span class="pop-role">' + role + '</span>' +
+        '<span class="pop-turn">turn ' + item.index + ' / ' + items.length + '</span>' +
+        '<span class="pop-time">' + escapeHtml(item.time) + '</span>' +
+      '</div>' + body + foot +
+      '<span class="pop-leader" id="popLeader"></span>';
+  }
+
+  function barAnchorY(item) {
+    const barRect = item.bar.getBoundingClientRect();
+    return barRect.top + barRect.height / 2;
+  }
+
+  function positionPop(item, clientY) {
+    const mapRect = mapzone.getBoundingClientRect();
+    const sessionRect = session.getBoundingClientRect();
+    const anchorY = clientY === undefined ? barAnchorY(item) : clientY;
+    lastAnchorY = anchorY;
+
+    pop.style.visibility = 'hidden';
+    const popH = pop.offsetHeight;
+    const minTop = mapRect.top + 4;
+    const maxTop = Math.max(minTop, mapRect.bottom - popH - 4);
+    const topViewport = clamp(anchorY - popH / 2, minTop, maxTop);
+    pop.style.top = round(topViewport - sessionRect.top) + 'px';
+
+    const popRect = pop.getBoundingClientRect();
+    const barRect = item.bar.getBoundingClientRect();
+    const targetX = barRect.left + 1;
+    const leadWidth = Math.max(6, targetX - popRect.right + 1);
+    const leadTop = clamp(anchorY - popRect.top, 2, Math.max(2, popH - 2));
+
+    const leader = document.getElementById('popLeader');
+    if (leader) {
+      leader.style.width = round(leadWidth) + 'px';
+      leader.style.top = round(leadTop) + 'px';
+      leader.style.background = ROLE_COLOR[item.role];
+      leader.style.boxShadow = '0 0 5px ' + (item.role === 'user'
+        ? 'rgba(115,183,255,.28)'
+        : 'rgba(229,168,75,.28)');
+    }
+
+    pop.style.visibility = '';
+  }
+
+  function applyHot(item) {
+    items.forEach((row) => row.bar.classList.toggle('is-hot', row === item));
+  }
+
+  function showFor(item, clientY) {
+    if (!item) return;
+    window.clearTimeout(hideTimer);
+    hideTimer = 0;
+
+    const wasActive = active;
+    active = item;
+    buildPop(item);
+    positionPop(item, clientY);
+    pop.classList.add('is-open');
+    pop.style.visibility = '';
+    applyHot(item);
+
+    setStageState('hover · ' + (item.role === 'user' ? 'user' : 'agent') + ' ' + item.index + ' · ' + item.time, true);
+    if (!wasActive) beginReflowCheck();
+  }
+
+  function hidePop() {
+    window.clearTimeout(hideTimer);
+    hideTimer = 0;
+    active = null;
+    pop.classList.remove('is-open');
+    pop.style.visibility = '';
+    applyHot(null);
+    if (!drag) setStageState(baseStateText(), false);
+  }
+
+  function scheduleHide() {
+    if (hideTimer) return;
+    hideTimer = window.setTimeout(() => {
+      hideTimer = 0;
+      if (!drag) hidePop();
+    }, 70);
+  }
+
+  function itemAt(clientY) {
+    const rect = surface.getBoundingClientRect();
+    const y = clientY - rect.top + geometry.windowTop;
+    return items.find((item) => y >= item.mapTop && y <= item.mapTop + item.mapHeight) || null;
+  }
+
+  function barAt(clientX, clientY) {
+    const bounds = surface.getBoundingClientRect();
+    if (clientX < bounds.left || clientX > bounds.right
+      || clientY < bounds.top || clientY > bounds.bottom) {
+      return null;
+    }
+    let hit = null;
+    items.forEach((item) => {
+      const rect = item.bar.getBoundingClientRect();
+      if (clientX >= rect.left && clientX <= rect.right
+        && clientY >= rect.top && clientY <= rect.bottom) {
+        hit = item;
+      }
+    });
+    return hit;
+  }
+
+  function updateHover(clientX, clientY) {
+    lastPointer = { x: clientX, y: clientY };
+    if (drag) {
+      hidePop();
+      return;
+    }
+    const item = barAt(clientX, clientY) || itemAt(clientY);
+    if (item) showFor(item);
+    else scheduleHide();
+  }
+
+  function scrollTurnToTop(item) {
+    if (!item) return;
+    const scrollRect = transcript.getBoundingClientRect();
+    const top = item.turn.getBoundingClientRect().top - scrollRect.top + transcript.scrollTop;
+    transcript.scrollTop = clamp(top, 0, maxScroll());
+    syncViewport();
+    setStageState('turn ' + item.index + ' · top', true);
+  }
+
+  function cancelDrag() {
+    if (!drag) return;
+    const pointerId = drag.pointerId;
+    drag = null;
+    mapzone.classList.remove('is-dragging');
+    track.classList.remove('is-dragging');
+    if (track.hasPointerCapture(pointerId)) track.releasePointerCapture(pointerId);
+    setStageState(baseStateText(), false);
+  }
+
+  /* Pointer: turn-start click, absolute click, drag, wheel ------------------ */
+
+  track.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    window.clearTimeout(hideTimer);
+    hideTimer = 0;
+    hidePop();
+
+    const surfaceRect = surface.getBoundingClientRect();
+    const bracketRect = bracket.getBoundingClientRect();
+    if (surfaceRect.height <= 0 || geometry.scale <= 0) return;
+
+    const overBracket = event.clientY >= bracketRect.top && event.clientY <= bracketRect.bottom;
+    const bar = barAt(event.clientX, event.clientY);
+    const pressContentY = (clamp(event.clientY - surfaceRect.top, 0, surfaceRect.height) +
+      geometry.windowTop) / geometry.scale;
+
+    if (!overBracket && !bar) {
+      scrollToValue(pressContentY - transcript.clientHeight / 2);
+    }
+
+    drag = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startScroll: transcript.scrollTop,
+      max: maxScroll(),
+      travel: Math.max(1, geometry.windowHeight - geometry.overlayHeight),
+      moved: false,
+      bar,
+      overBracket,
+      pressContentY,
+      jumped: !bar || overBracket,
+    };
+    mapzone.classList.add('is-dragging');
+    track.classList.add('is-dragging');
+    track.setPointerCapture(event.pointerId);
+    setStageState('drag · ' + Math.round(clamp(transcript.scrollTop / Math.max(1, maxScroll()), 0, 1) * 100) + '%', true);
+    event.preventDefault();
+  });
+
+  track.addEventListener('pointermove', (event) => {
+    if (drag) {
+      if (drag.pointerId !== event.pointerId) return;
+      if (Math.abs(event.clientY - drag.startY) > DRAG_THRESHOLD) drag.moved = true;
+      if (drag.bar && !drag.moved) return;
+
+      if (drag.bar && !drag.jumped) {
+        if (!drag.overBracket) {
+          scrollToValue(drag.pressContentY - transcript.clientHeight / 2);
+          drag.startScroll = transcript.scrollTop;
+        }
+        drag.jumped = true;
+      }
+
+      const delta = ((event.clientY - drag.startY) / drag.travel) * drag.max;
+      scrollToValue(drag.startScroll + delta);
+      setStageState('drag · ' + Math.round(clamp(transcript.scrollTop / Math.max(1, drag.max), 0, 1) * 100) + '%', true);
+      return;
+    }
+    updateHover(event.clientX, event.clientY);
+  });
+
+  track.addEventListener('pointerenter', (event) => {
+    if (!drag) updateHover(event.clientX, event.clientY);
+  });
+
+  track.addEventListener('pointerleave', () => {
+    lastPointer = null;
+    if (!drag) hidePop();
+  });
+
+  function endDrag(event) {
+    if (!drag || (event && drag.pointerId !== event.pointerId)) return;
+    const pointerId = drag.pointerId;
+    drag = null;
+    mapzone.classList.remove('is-dragging');
+    track.classList.remove('is-dragging');
+    if (event && track.hasPointerCapture(pointerId)) {
+      track.releasePointerCapture(pointerId);
+    }
+    syncViewport();
+    setStageState(baseStateText(), false);
+  }
+
+  track.addEventListener('pointerup', (event) => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const press = drag;
+    const snapBar = !press.moved ? press.bar : null;
+    endDrag(event);
+    if (snapBar) scrollTurnToTop(snapBar);
+    const rect = track.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (inside) updateHover(event.clientX, event.clientY);
+  });
+  track.addEventListener('pointercancel', endDrag);
+  track.addEventListener('lostpointercapture', endDrag);
+
+  track.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2
+        ? transcript.clientHeight
+        : 1;
+    scrollToValue(transcript.scrollTop + event.deltaY * unit);
+  }, { passive: false });
+
+  /* Controls ---------------------------------------------------------------- */
+
+  function applyStateControls() {
+    document.querySelectorAll('[data-map]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.map === state.map));
+    });
+    document.querySelectorAll('[data-preview]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.preview === state.preview));
+    });
+    minimap.dataset.mapMode = state.map;
+    minimap.dataset.previewMode = state.preview;
+  }
+
+  function applyControlReadouts() {
+    if (historyRange.value !== String(state.turns)) {
+      historyRange.value = String(state.turns);
+    }
+    if (Number(scaleRange.value) !== state.scaleTarget) {
+      scaleRange.value = String(state.scaleTarget);
+    }
+
+    historyReadout.textContent = plural(state.turns, 'turn', 'turns');
+    scaleReadout.textContent = state.scaleTarget.toFixed(3) + '× · 1 : ' +
+      (1 / state.scaleTarget).toFixed(1);
+
+    const historyFill = ((state.turns - 1) / (MAX_TURNS - 1)) * 100;
+    const scaleFill = ((state.scaleTarget - 0.02) / (0.40 - 0.02)) * 100;
+    historyRange.style.setProperty('--fill', historyFill.toFixed(2) + '%');
+    scaleRange.style.setProperty('--fill', scaleFill.toFixed(2) + '%');
+    historyRange.setAttribute('aria-valuetext', plural(state.turns, 'turn', 'turns'));
+    scaleRange.setAttribute('aria-valuetext', state.scaleTarget.toFixed(3) +
+      ' times, scale 1 to ' + (1 / state.scaleTarget).toFixed(1));
+  }
+
+  function refreshTicks() {
+    items.forEach(renderTicks);
+  }
+
+  function setMap(mode) {
+    if (mode !== 'turns' && mode !== 'density') return;
+    state.map = mode;
+    applyStateControls();
+    refreshTicks();
+    if (active) {
+      const anchor = lastAnchorY;
+      buildPop(active);
+      positionPop(active, anchor);
+      pop.classList.add('is-open');
+      pop.style.visibility = '';
+    } else {
+      setStageState(baseStateText(), false);
+    }
+  }
+
+  function setPreview(mode) {
+    if (mode !== 'chars' && mode !== 'bookends') return;
+    state.preview = mode;
+    applyStateControls();
+    if (active) {
+      const anchor = lastAnchorY;
+      buildPop(active);
+      positionPop(active, anchor);
+      pop.classList.add('is-open');
+      pop.style.visibility = '';
+      setStageState('hover · ' + (active.role === 'user' ? 'user' : 'agent') + ' ' + active.index + ' · ' + active.time, true);
+    } else {
+      setStageState(baseStateText(), false);
+    }
+  }
+
+  document.querySelectorAll('[data-map]').forEach((button) => {
+    button.addEventListener('click', () => setMap(button.dataset.map));
+  });
+  document.querySelectorAll('[data-preview]').forEach((button) => {
+    button.addEventListener('click', () => setPreview(button.dataset.preview));
+  });
+
+  function applyStudy() {
+    const nextTurns = clamp(Math.round(Number(historyRange.value)), 1, MAX_TURNS);
+    const nextScale = clamp(Number(scaleRange.value), 0.02, 0.40);
+    const turnsChanged = nextTurns !== state.turns;
+
+    state.turns = nextTurns;
+    state.scaleTarget = nextScale;
+
+    if (turnsChanged) {
+      generated = generateSession(nextTurns);
+      renderTranscript();
+      transcript.scrollTop = 0;
+      rebuildItems();
+      updateSessionMeta();
+    }
+
+    applyControlReadouts();
+    renderMap();
+    setStageState(baseStateText(), false);
+  }
+
+  function scheduleStudy() {
+    if (studyFrame) return;
+    studyFrame = requestAnimationFrame(() => {
+      studyFrame = 0;
+      applyStudy();
+    });
+  }
+
+  function finishStudy() {
+    if (studyFrame) {
+      cancelAnimationFrame(studyFrame);
+      studyFrame = 0;
+    }
+    const kind = studyKind;
+    studyKind = null;
+    applyStudy();
+    if (kind === 'scale' && lastPointer) {
+      const rect = track.getBoundingClientRect();
+      if (lastPointer.x >= rect.left && lastPointer.x <= rect.right
+        && lastPointer.y >= rect.top && lastPointer.y <= rect.bottom) {
+        updateHover(lastPointer.x, lastPointer.y);
+      }
+    }
+  }
+
+  historyRange.addEventListener('input', () => {
+    cancelDrag();
+    hidePop();
+    studyKind = 'history';
+    const next = clamp(Math.round(Number(historyRange.value)), 1, MAX_TURNS);
+    historyReadout.textContent = plural(next, 'turn', 'turns');
+    historyRange.setAttribute('aria-valuetext', plural(next, 'turn', 'turns'));
+    const fill = ((next - 1) / (MAX_TURNS - 1)) * 100;
+    historyRange.style.setProperty('--fill', fill.toFixed(2) + '%');
+    scheduleStudy();
+  });
+
+  scaleRange.addEventListener('input', () => {
+    cancelDrag();
+    hidePop();
+    studyKind = 'scale';
+    const next = clamp(Number(scaleRange.value), 0.02, 0.40);
+    scaleReadout.textContent = next.toFixed(3) + '× · 1 : ' + (1 / next).toFixed(1);
+    scaleRange.setAttribute('aria-valuetext', next.toFixed(3) +
+      ' times, scale 1 to ' + (1 / next).toFixed(1));
+    const fill = ((next - 0.02) / (0.40 - 0.02)) * 100;
+    scaleRange.style.setProperty('--fill', fill.toFixed(2) + '%');
+    scheduleStudy();
+  });
+
+  historyRange.addEventListener('change', finishStudy);
+  scaleRange.addEventListener('change', finishStudy);
+
+  /* Composer is inert but focusable --------------------------------------- */
+
+  composer.addEventListener('submit', (event) => {
+    event.preventDefault();
+  });
+
+  /* Layout lifecycle ------------------------------------------------------- */
+
+  function refresh() {
+    renderMap();
+    syncViewport();
+  }
+
+  function scheduleRefresh() {
+    if (refreshFrame) return;
+    refreshFrame = requestAnimationFrame(() => {
+      refreshFrame = 0;
+      if (active) hidePop();
+      refresh();
+    });
+  }
+
+  state.turns = clamp(Math.round(Number(historyRange.value)), 1, MAX_TURNS);
+  state.scaleTarget = clamp(Number(scaleRange.value), 0.02, 0.40);
+  generated = generateSession(state.turns);
+  renderTranscript();
+  rebuildItems();
+  updateSessionMeta();
+  applyControlReadouts();
+  applyStateControls();
+  renderMap();
+  setStageState(baseStateText(), false);
+  mReflow.textContent = '0.00';
+  minimap.dataset.hoverReflow = '0.00';
+
+  requestAnimationFrame(() => {
+    refresh();
+    setStageState(baseStateText(), false);
+
+    const surfaceObserver = new ResizeObserver(scheduleRefresh);
+    surfaceObserver.observe(surface);
+    const contentObserver = new ResizeObserver(scheduleRefresh);
+    contentObserver.observe(transcriptInner);
+    const transcriptObserver = new ResizeObserver(scheduleRefresh);
+    transcriptObserver.observe(transcript);
+  });
+
+  window.addEventListener('resize', scheduleRefresh);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleRefresh).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

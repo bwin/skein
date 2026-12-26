@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Utility loader: two orbiting dots">
+  <style>
+    .p13-rot { transform-box: view-box; transform-origin: 16px 16px; animation: l13-spin 1.6s linear infinite; animation-duration: calc(1.6s * var(--dur-mult, 1)); }
+    @keyframes l13-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .p13-rot { animation-play-state: paused !important; }
+    }
+  </style>
+  <g class="p13-rot">
+    <circle cx="16" cy="5.6" r="3" fill="#73b7ff"/>
+    <circle cx="16" cy="26.4" r="2.4" fill="#eaf4ff"/>
+  </g>
+</svg>

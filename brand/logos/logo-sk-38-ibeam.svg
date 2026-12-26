@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Skein app icon: ink s and a blue text caret that stands in as the stem of the k">
+  <defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B4BF5"/><stop offset="1" stop-color="#22B3FF"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="#F4EFE6"/>
+  <path d="M22.29 27.72 A6.2 4.73 0 1 0 14.61 34.85 L20.96 37.29 A6.8 5.18 0 1 1 12.54 45.11 M55 25.9 L45 36.7 L55.4 47.1" fill="none" stroke="#17181D" stroke-width="7.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="32.4" y="8" width="6.6" height="48" rx="1.6" fill="url(#c)"/>
+</svg>

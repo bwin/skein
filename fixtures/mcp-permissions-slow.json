@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "permissions": {
+      "command": "node",
+      "args": [
+        "scripts/permission-server.mjs"
+      ],
+      "env": {
+        "PERMISSION_DELAY_MS": "6000",
+        "PERMISSION_LOG": "fixtures/permission-queue.log"
+      }
+    }
+  }
+}

@@ -1,0 +1,308 @@
+/* Hover legend: overlays the transcript's right edge, never the rail. */
+.session-minimap-legend {
+  position: absolute;
+  top: var(--mm-pad-top);
+  right: calc(100% + 8px);
+  width: 176px;
+  padding: var(--sp-9) var(--sp-10) var(--sp-8);
+  border: 1px solid var(--pop-border);
+  border-radius: var(--pop-radius);
+  background: var(--pop-bg);
+  box-shadow: var(--pop-shadow);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  line-height: 1.35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(4px);
+  transition:
+    opacity var(--dur-fast) var(--ease-base),
+    transform var(--dur-fast) var(--ease-base),
+    visibility var(--dur-fast);
+  pointer-events: none;
+  z-index: var(--z-minimap-legend);
+}
+
+.session-minimap-legend.is-bottom {
+  top: auto;
+  bottom: var(--mm-pad-top);
+}
+
+.session-minimap:hover .session-minimap-legend {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.session-minimap-legend-section + .session-minimap-legend-section {
+  margin-top: var(--sp-7);
+  padding-top: var(--sp-7);
+  border-top: 1px solid var(--line);
+}
+
+.session-minimap-legend-title {
+  display: block;
+  margin-bottom: var(--sp-4);
+  color: var(--faint);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+}
+
+.session-minimap-legend-items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3) var(--sp-10);
+}
+
+.session-minimap-legend-items span {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  white-space: nowrap;
+}
+
+.mm-message {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-3);
+}
+
+.mm-message.is-user {
+  background: var(--mm-user-fill);
+}
+
+.mm-message.is-assistant {
+  background: var(--mm-assistant-fill);
+}
+
+.mm-swatch {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-2);
+}
+
+.mm-swatch.is-shell {
+  background: var(--mm-shell);
+}
+
+.mm-swatch.is-file {
+  background: var(--mm-file);
+}
+
+.mm-swatch.is-search {
+  background: var(--mm-search);
+}
+
+.mm-swatch.is-agent {
+  background: var(--mm-agent);
+}
+
+.mm-swatch.is-hand-back {
+  background: var(--mm-hand-back);
+}
+
+.mm-swatch.is-web {
+  background: var(--mm-web);
+}
+
+.mm-swatch.is-other {
+  background: var(--mm-other);
+}
+
+.mm-swatch.is-image {
+  background: var(--mm-attach-image);
+  box-shadow: inset 2px 0 0 var(--mm-attach-edge);
+}
+
+.mm-swatch.is-document {
+  background: var(--mm-attach-document);
+  box-shadow: inset 2px 0 0 var(--mm-attach-edge);
+}
+
+.mm-swatch.is-thinking {
+  background: var(--mm-thinking);
+}
+
+.mm-edge {
+  --edge: var(--mm-done);
+  flex: none;
+  width: 8px;
+  height: 12px;
+  border-radius: var(--r-2);
+  background: var(--panel-2);
+  box-shadow: inset 2px 0 0 var(--edge);
+}
+
+.mm-edge.is-running {
+  --edge: var(--mm-run);
+}
+
+.mm-edge.is-completed {
+  --edge: var(--mm-done);
+}
+
+.mm-edge.is-failed {
+  --edge: var(--mm-fail);
+}
+
+.mm-edge.is-queued {
+  --edge: var(--mm-queue);
+}
+
+.mm-edge.is-async {
+  --edge: var(--mm-async);
+}
+
+.session-minimap-legend-foot {
+  margin-top: var(--sp-7);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: var(--fs-9);
+  white-space: nowrap;
+}
+
+/* Hover preview: absolute overlay on the transcript's right edge, exactly
+   like the legend. It is not in flow and never moves the shell. */
+.session-minimap-preview {
+  --mm-preview-role: var(--mm-user);
+  position: absolute;
+  top: 8px;
+  right: calc(100% + 8px);
+  width: 300px;
+  max-width: min(300px, calc(100vw - 120px));
+  padding: var(--sp-9) 11px var(--sp-8);
+  border: 1px solid var(--pop-border);
+  border-left: 2px solid var(--mm-preview-role);
+  border-radius: var(--pop-radius);
+  background: var(--pop-bg);
+  box-shadow: var(--pop-shadow);
+  pointer-events: none;
+  z-index: var(--z-menu);
+}
+
+.session-minimap-preview.is-user {
+  --mm-preview-role: var(--mm-user);
+}
+
+.session-minimap-preview.is-hand-back {
+  --mm-preview-role: var(--mm-agent);
+}
+
+.session-minimap-preview.is-assistant {
+  --mm-preview-role: var(--mm-assistant);
+}
+
+.session-minimap-preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.session-minimap-preview-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-round);
+  background: var(--mm-preview-role);
+}
+
+.session-minimap-preview-role {
+  color: var(--mm-preview-role);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.session-minimap-preview-block {
+  color: #5d6f82;
+}
+
+.session-minimap-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-7);
+  margin-top: var(--sp-8);
+  min-width: 0;
+}
+
+.session-minimap-preview-cut {
+  min-width: 0;
+}
+
+.session-minimap-preview-ellipsis {
+  align-self: center;
+  margin: -2px 0;
+  color: var(--mm-preview-role);
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  line-height: 1;
+  opacity: 0.55;
+}
+
+.session-minimap-preview-k {
+  display: block;
+  margin-bottom: var(--sp-2);
+  color: var(--mm-preview-role);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: var(--eyebrow-track);
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 0.68;
+}
+
+.session-minimap-preview-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--sans);
+  font-size: var(--fs-10-5);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.session-minimap-preview-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-10);
+  margin-top: var(--sp-9);
+  padding-top: var(--sp-7);
+  border-top: 1px solid #1a242e;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .session-minimap-legend {
+    width: 164px;
+  }
+
+  .session-minimap-preview {
+    width: 280px;
+    max-width: min(280px, calc(100vw - 104px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-minimap-legend {
+    transition: none;
+  }
+}

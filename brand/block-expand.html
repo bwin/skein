@@ -1,0 +1,1765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Skein — block expansion: current vs full</title>
+<link rel="icon" href="data:,">
+<style>
+  /* STUDY CHROME — light. Only --chrome-* belongs at page level. */
+  :root {
+    color-scheme: light;
+
+    --chrome-paper: #f4f1ea;
+    --chrome-paper-raised: #ebe6dc;
+    --chrome-paper-soft: #f0ece3;
+    --chrome-paper-deep: #e5ded1;
+    --chrome-ink: #1b1a17;
+    --chrome-ink-soft: #3f3a32;
+    --chrome-muted: #5f5a51;
+    --chrome-faint: #6b6459;
+    --chrome-rule: #d6cfc2;
+    --chrome-rule-soft: #e2dbcf;
+    --chrome-rule-strong: #bdb3a2;
+    --chrome-accent: #2a628f;
+    --chrome-accent-soft: #e6eef4;
+    --chrome-amber: #8a5a10;
+    --chrome-fail: #9e3d3d;
+    --chrome-done: #2f6b4a;
+    --chrome-async: #5b4a8a;
+
+    /* Page-level aliases. The dark app palette is re-declared on .stage-scroll. */
+    --bg: var(--chrome-paper);
+    --bg-raised: var(--chrome-paper-raised);
+    --panel: var(--chrome-paper-soft);
+    --panel-2: var(--chrome-paper-deep);
+    --line: var(--chrome-rule);
+    --line-strong: var(--chrome-rule-strong);
+    --text: var(--chrome-ink);
+    --text-2: var(--chrome-ink-soft);
+    --muted: var(--chrome-muted);
+    --faint: var(--chrome-faint);
+    --accent: var(--chrome-accent);
+    --run: var(--chrome-amber);
+    --done: var(--chrome-done);
+    --fail: var(--chrome-fail);
+    --async: var(--chrome-async);
+    --queued: var(--chrome-faint);
+    --mono:"Berkeley Mono","Iosevka",ui-monospace,"Cascadia Mono",Consolas,monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  * { box-sizing: border-box; scrollbar-color: #c7beae transparent; }
+  html, body { height: 100%; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(1100px 620px at 16% -12%, rgba(42, 98, 143, .06), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(138, 90, 16, .04), transparent 60%),
+      var(--chrome-paper);
+    color: var(--chrome-ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(27, 26, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 26, 23, .035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, .35) 42%, transparent 82%);
+  }
+  ::selection { background: #cfe0ec; color: #13202a; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #c7beae;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b3a996;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  [hidden] { display: none !important; }
+
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    width: min(100%, 840px);
+    margin: 0 auto;
+    padding: 16px 20px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Intro ----------------------------------------------------------------- */
+  .kicker {
+    display: flex; align-items: center; gap: 7px;
+    font: 500 9px/1 var(--mono);
+    letter-spacing: .16em; text-transform: uppercase; color: var(--faint);
+  }
+  .kicker::before {
+    content: ""; width: 5px; height: 5px; border-radius: 1px;
+    background: var(--accent); box-shadow: 0 0 7px rgba(115,183,255,.42);
+    flex: none;
+  }
+  h1 {
+    margin: 8px 0 0;
+    font-size: 21px; line-height: 1.1; letter-spacing: -.02em;
+    font-weight: 620; color: #f0f6fe;
+  }
+  .lede {
+    margin: 7px 0 0; max-width: 790px;
+    color: var(--muted); font-size: 11.5px; line-height: 1.55;
+  }
+  .lede b { color: var(--text-2); font-weight: 550; }
+
+  /* Controls -------------------------------------------------------------- */
+  .controls {
+    flex: none;
+    margin-top: 12px;
+    padding: 9px 10px 7px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--bg-raised);
+  }
+  .controls-row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 26px;
+  }
+  .global-group { display: flex; align-items: center; gap: 8px; flex: none; }
+  .ctl-label {
+    font: 8.5px/1 var(--mono); letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); white-space: nowrap;
+  }
+  .mode-switch {
+    display: flex; align-items: center; height: 26px; padding: 1px 2px;
+    border: 1px solid var(--line); border-radius: 2px; background: #0d1319;
+  }
+  .mode-btn {
+    height: 22px; padding: 0 9px;
+    border: 0; border-radius: 1px; background: transparent;
+    color: var(--faint);
+    font: 8.5px/1 var(--mono); letter-spacing: .09em;
+    text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  }
+  .mode-btn:hover { color: var(--text); background: #18212b; }
+  .mode-btn.is-selected { background: #243446; color: #ddecff; }
+  .mode-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+
+  .readout {
+    display: flex; align-items: center; gap: 6px;
+    margin-left: auto; padding-left: 12px;
+    border-left: 1px solid var(--line);
+    min-width: 0;
+    font: 9px/1 var(--mono); letter-spacing: .03em; white-space: nowrap;
+  }
+  .ro-label {
+    color: var(--faint); font-size: 8px;
+    letter-spacing: .09em; text-transform: uppercase;
+  }
+  .ro-val { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  #ro-inner { min-width: 57px; }
+  #ro-outer { min-width: 72px; text-align: right; }
+  .ro-sep { width: 1px; height: 12px; background: var(--line); margin: 0 3px; flex: none; }
+
+  .all-btn {
+    flex: none; display: flex; align-items: center; justify-content: center;
+    min-width: 96px; height: 26px; padding: 0 9px;
+    border: 1px solid var(--line-strong); border-radius: 2px;
+    background: #0d1319; color: var(--muted);
+    font: 8.5px/1 var(--mono); letter-spacing: .09em;
+    text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  }
+  .all-btn:hover { color: var(--text); border-color: #3b4c5f; background: #121a23; }
+  .all-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+  .caps {
+    margin: 8px 0 0; padding-top: 6px; border-top: 1px solid #161d25;
+    color: var(--faint); font: 8.5px/1.5 var(--mono); letter-spacing: .02em;
+  }
+  .caps code {
+    padding: 1px 3px; border-radius: 2px;
+    background: #121a23; color: #b9c9d9; font: 8.5px/1 var(--mono);
+  }
+  .caps b { color: var(--run); font-weight: 500; }
+
+  /* Stage ----------------------------------------------------------------- */
+  .stage {
+    position: relative;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    margin-top: 10px;
+    border: 1px solid var(--line); border-radius: 2px;
+    background: var(--bg-raised);
+    overflow: hidden;
+  }
+  .stage-head {
+    flex: none; height: 26px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--line);
+    font: 8.5px/1 var(--mono); letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint);
+    white-space: nowrap;
+  }
+  .stage-title { color: var(--text-2); }
+  .stage-dim { color: #4e5d6d; letter-spacing: .04em; }
+  .stage-meta { margin-left: auto; display: flex; align-items: baseline; gap: 7px; }
+  .stage-meta b {
+    color: var(--muted); font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage-scroll {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    scrollbar-width: none;
+  }
+  .stage-scroll::-webkit-scrollbar { width: 0; height: 0; }
+  .transcript { padding: 12px 12px 20px; }
+
+  /* Persistent scroll rails ------------------------------------------------
+     Headless Chromium uses overlay scrollbars, so the mock draws its own thin
+     rails: always visible, draggable, and proportional to the real scroll. */
+  .scroll-frame { position: relative; min-width: 0; }
+  .scroll-frame .scroll-body { padding-right: 14px; scrollbar-width: none; }
+  .scroll-frame .scroll-body::-webkit-scrollbar { width: 0; height: 0; }
+
+  .scroll-rail, .outer-rail {
+    position: absolute; width: 10px;
+    border-left: 1px solid #16202a;
+    background: #090d12;
+    z-index: 3;
+  }
+  .scroll-rail { top: 0; right: 0; height: 0; display: none; }
+  .scroll-rail.is-visible { display: block; }
+  .outer-rail { top: 26px; right: 0; bottom: 0; }
+  .outer-rail:not(.is-visible) { display: none; }
+
+  .rail-thumb {
+    position: absolute; left: 1px; top: 1px;
+    width: 8px; min-height: 24px;
+    border: 2px solid #090d12; border-radius: 2px;
+    background: #3a4a5c; background-clip: padding-box;
+    cursor: grab; touch-action: none;
+  }
+  .rail-thumb:hover { background: #4b5f74; }
+  .rail-thumb.is-dragging { background: #5a7088; cursor: grabbing; }
+
+  .scroll-body:focus-visible {
+    outline: 1px solid #3b5d7d;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Block shell and shared disclosure ------------------------------------- */
+  .block { position: relative; min-width: 0; }
+  .block + .block { margin-top: 10px; }
+
+  /* The whole header line is the disclosure control. */
+  .block-head {
+    width: 100%; margin: 0;
+    border: 0; background: none;
+    color: inherit; font: inherit; text-align: left;
+    cursor: pointer;
+  }
+  .block-head:hover { background: rgba(115,183,255,.05); }
+  .block-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+
+  .disc, .thought-chevron {
+    flex: none; width: 10px; height: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #5b6e80; font-size: 9px; line-height: 1;
+    transition: transform 120ms ease;
+  }
+  .disc-end { margin-left: auto; }
+  .block.is-collapsed .disc,
+  .block.is-collapsed .thought-chevron { transform: rotate(0deg); }
+  .block:not(.is-collapsed) .disc,
+  .block:not(.is-collapsed) .thought-chevron { transform: rotate(90deg); }
+
+  .scroll-body { position: relative; overscroll-behavior: contain; }
+  .block[data-mode="current"] .scroll-body {
+    max-height: var(--cap);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .block[data-mode="full"] .scroll-body {
+    max-height: none;
+    overflow: visible;
+  }
+  .block[data-kind="branch"] .scroll-body { max-height: none; overflow: visible; }
+
+  .block-hint {
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 5px; padding: 0 1px;
+    color: #4f6072;
+    font: 7.5px/1.35 var(--mono); letter-spacing: .07em;
+    text-transform: uppercase; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .block-hint::before {
+    content: ""; width: 3px; height: 3px; border-radius: 50%;
+    background: #3d4b59; flex: none;
+  }
+  .block[data-overflow="true"] .block-hint { color: #c79a58; }
+  .block[data-overflow="true"] .block-hint::before { background: var(--run); }
+  .block[data-mode="full"].block:not(.is-collapsed) .block-hint { color: #63977c; }
+  .block[data-mode="full"].block:not(.is-collapsed) .block-hint::before { background: #3f735a; }
+
+  /* Tool result ----------------------------------------------------------- */
+  .tool-row {
+    border: 1px solid var(--line); border-radius: 2px;
+    background: #0c1116; font-family: var(--mono);
+  }
+  .tool-head {
+    min-height: 28px; display: flex; align-items: center; gap: 8px;
+    padding: 4px 8px; font-size: 11px;
+  }
+  .tool-kind {
+    flex: none; font-size: 7.5px; letter-spacing: .13em;
+    text-transform: uppercase; color: #526273;
+  }
+  .tool-name { flex: none; color: #7fd6c2; font-weight: 600; letter-spacing: .01em; }
+  .tool-summary {
+    flex: 1; min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; color: var(--muted);
+  }
+  .result-state {
+    flex: none; font-size: 8px; letter-spacing: .08em;
+    text-transform: uppercase; color: #4f8b6a;
+  }
+  .tool-result { border-top: 1px solid #19222b; padding: 5px 8px 6px; }
+  .result-head {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 3px;
+    font-size: 8px; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .result-word { color: #65798d; }
+  .result-count { color: #4d5d6d; }
+  .tool-result-body {
+    --cap: 50vh;
+    padding-right: 4px;
+    color: #a7b8c9; font-size: 10.5px; line-height: 1.55;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .tool-row .block-hint { margin-top: 4px; }
+
+  /* Agent hand-back ------------------------------------------------------- */
+  .handback {
+    border: 1px solid #1d2a24; border-radius: 2px;
+    background: #0b1015;
+  }
+  .handback-head {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 24px; padding: 6px 9px 4px;
+  }
+  .handback-label {
+    font: 8px/1 var(--mono); letter-spacing: .12em;
+    text-transform: uppercase; color: var(--done);
+  }
+  .handback-count {
+    color: #526273; font: 8px/1 var(--mono);
+    letter-spacing: .04em; white-space: nowrap;
+  }
+  .handback-body { position: relative; padding: 0 9px 7px; }
+  .handback-text {
+    --cap: 40vh;
+    padding: 7px 9px;
+    border-left: 1px solid #2e5b45;
+    background: #0b1015;
+    color: #c2d0df;
+    font-size: 12.5px; line-height: 1.6;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .handback-text h3 {
+    margin: 11px 0 3px;
+    color: #dff0e6; font-size: 11px; line-height: 1.4;
+    font-weight: 600; letter-spacing: .01em;
+  }
+  .handback-text h3:first-child { margin-top: 0; }
+  .handback-text p { margin: 0 0 7px; }
+  .handback-text ul { margin: 2px 0 8px; padding-left: 16px; }
+  .handback-text li { margin: 2px 0; }
+  .handback-text b, .handback-text strong { color: #e2edf6; font-weight: 600; }
+  .handback-text code {
+    padding: 1px 3px; border-radius: 2px;
+    background: #121a23; color: #cfe0ef; font: 10.5px/1 var(--mono);
+  }
+  .handback .block-hint { margin: 4px 0 0; }
+
+  /* Live stderr ----------------------------------------------------------- */
+  .stderr {
+    border: 1px solid var(--line); border-radius: 2px;
+    background: #0c1116; font-family: var(--mono);
+  }
+  .stderr-head {
+    min-height: 27px; display: flex; align-items: center; gap: 8px;
+    padding: 4px 8px; font-size: 9px;
+  }
+  .stderr-label {
+    flex: none; color: #b6a3a3; font-size: 8px;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  .live-dot {
+    flex: none; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--fail); box-shadow: 0 0 7px rgba(240,113,113,.5);
+  }
+  .stderr-live {
+    flex: none; color: #a56d6d; font-size: 7.5px;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .stderr-count { color: #4d5d6d; font-size: 8px; letter-spacing: .04em; }
+  .stderr pre {
+    --cap: 160px;
+    margin: 0; padding: 7px 8px;
+    border-top: 1px solid #19222b;
+    background: #0a0f14;
+    color: #b6a3a3; font: 9px/1.5 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .stderr .block-hint { margin: 3px 0 0; }
+
+  /* Assistant thought ----------------------------------------------------- */
+  .thought {
+    padding-left: 12px;
+    border-left: 1px solid #27323e;
+    min-width: 0;
+  }
+  .thought-head {
+    display: flex; align-items: center; gap: 6px;
+    height: 24px; min-height: 24px;
+    padding: 0 7px 0 1px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .thought-pulse {
+    flex: none; width: 5px; height: 5px; border-radius: 50%;
+    background: #8fa4b8; animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: .28; transform: scale(.82); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+  .thought-label { flex: none; color: #74889b; font: 10px/1 var(--mono); letter-spacing: .02em; }
+  .thought-meta { flex: none; color: #8ea1b4; font: 10px/1 var(--mono); }
+  .thought-tail {
+    flex: none; min-width: 0; margin-left: auto; padding-left: 10px;
+    overflow: hidden; text-overflow: ellipsis;
+    color: #506274; font: 9px/1 var(--mono); letter-spacing: .06em;
+  }
+  .thought-body {
+    --cap: 160px;
+    padding: 1px 10px 0 1px;
+    color: #93a5b7; font-size: 12px; line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+  .thought-p { margin: 0 0 7px; }
+  .thought-p:last-child { margin-bottom: 0; }
+  .thought .block-hint { margin: 2px 0 0 1px; }
+
+  /* Agent branch ---------------------------------------------------------- */
+  .task-card {
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--done);
+    border-radius: 2px;
+    background: var(--panel);
+  }
+  .task-head { padding: 9px 11px 8px; }
+  .task-kicker {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .task-agent { color: var(--accent); }
+  .status-badge {
+    display: inline-block; padding: 2px 4px;
+    border: 1px solid #2c5c40; border-radius: 2px;
+    background: #0f2118; color: var(--done);
+    font: 7.5px/1 var(--mono); letter-spacing: .07em;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .tag {
+    padding: 1px 4px; border: 1px solid #303c49; border-radius: 2px;
+    color: #8899aa; font: 7.5px/1 var(--mono); letter-spacing: .08em;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .tag-nocap { border-color: #355342; background: #0f1d17; color: #7dbd97; }
+  .task-type { color: #8b9aab; text-transform: none; letter-spacing: .02em; }
+  .task-id { color: #586a7d; font-size: 8px; letter-spacing: .04em; text-transform: none; }
+  .task-kicker-spacer { flex: 1; }
+  .task-title {
+    margin: 6px 0 4px;
+    font-size: 15px; font-weight: 600; line-height: 1.35;
+    letter-spacing: -.006em; color: var(--text);
+  }
+  .task-prompt {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 5px 0 7px; padding-left: 8px;
+    border-left: 1px solid #283340;
+    color: #8595a7; font: 10.5px/1.5 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .task-meta {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+  }
+  .task-toggle-row {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 24px; padding: 5px 11px;
+    border: 0; border-top: 1px solid var(--line);
+    background: #0b1015;
+    color: #8092a5;
+    font: 8.5px/1.3 var(--mono); letter-spacing: .08em;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .task-toggle-row:hover { color: #c8dcf0; background: #101821; }
+  .task-toggle-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .task-toggle-label { flex: none; }
+  .task-toggle-count { color: #56677a; font-size: 8px; letter-spacing: .04em; }
+  .task-body {
+    border-top: 1px solid #141c25;
+    background: #0b0f14;
+    padding: 7px 11px 10px;
+  }
+  .no-cap {
+    display: flex; align-items: baseline; gap: 7px;
+    margin-bottom: 8px; padding: 5px 7px;
+    border: 1px solid #24313d; border-radius: 2px;
+    background: #0d1319;
+    color: #7f8f9f; font: 8.5px/1.5 var(--mono);
+  }
+  .no-cap-tag {
+    flex: none; padding: 1px 4px;
+    border: 1px solid #355342; border-radius: 2px;
+    background: #0f1d17; color: #7dbd97;
+    font: 7.5px/1.2 var(--mono); letter-spacing: .07em;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .no-cap code {
+    padding: 1px 3px; border-radius: 2px;
+    background: #121a23; color: #b7c8d8; font: 8.5px/1 var(--mono);
+  }
+  .nested {
+    display: flex; flex-direction: column; gap: 6px;
+    border-left: 1px solid #26313d;
+    margin-left: 3px; padding-left: 11px;
+  }
+  .nested-text {
+    padding: 2px 0 2px 8px;
+    border-left: 1px solid #283340;
+    color: #8b9baa; font-size: 11px; line-height: 1.5;
+  }
+  .nested-text b { color: #c3d1df; font-weight: 550; }
+  .nested-tool {
+    border: 1px solid #1c252f; border-radius: 2px;
+    background: #0c1116; font-family: var(--mono);
+  }
+  /* Nested rows are their own disclosures: the header is the whole button. */
+  .nested-tool-head {
+    display: flex; align-items: center; gap: 6px;
+    width: 100%; margin: 0;
+    padding: 3px 7px;
+    border: 0; border-bottom: 1px solid #16202a;
+    border-radius: 0; background: transparent;
+    font: inherit; font-size: 7.5px;
+    color: #526273;
+    letter-spacing: .07em; text-transform: uppercase;
+    text-align: left; cursor: pointer;
+  }
+  .nested-tool-head:hover { background: rgba(115,183,255,.05); color: #7c8fa2; }
+  .nested-tool-head:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+  .nested-tool-head .tool-name { font-size: 8.5px; text-transform: none; letter-spacing: .01em; }
+  .nested-tool-head .nested-ok {
+    margin-left: auto; color: #4f8b6a; font-size: 7px; letter-spacing: .08em;
+  }
+  /* Collapsed keeps the 1px rule in layout but makes it invisible, so the
+     header row does not change height when the body leaves. */
+  .nested-tool.is-collapsed .nested-tool-head { border-bottom-color: transparent; }
+  .nested-disc {
+    flex: none; width: 10px; height: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #5b6e80; font-size: 9px; line-height: 1;
+    transition: transform 120ms ease;
+  }
+  .nested-tool.is-collapsed .nested-disc { transform: rotate(0deg); }
+  .nested-tool:not(.is-collapsed) .nested-disc { transform: rotate(90deg); }
+  .nested-tool-body { min-width: 0; }
+  .nested-tool pre {
+    margin: 0; padding: 5px 7px;
+    color: #8fa2b5; font: 8.5px/1.45 var(--mono);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .task-body .block-hint { margin-top: 8px; }
+
+  /* Sticky open headers ----------------------------------------------------
+     Only an open block's headers stick. JS assigns each one a top offset from
+     the measured heights of the open headers above it, so siblings replace
+     each other while ancestors stack. Backgrounds are opaque; the stuck
+     shadow is paint-only and never changes geometry. */
+  .is-sticky {
+    position: sticky;
+    z-index: var(--sticky-z, 30);
+  }
+  .is-sticky.is-stuck {
+    box-shadow:
+      inset 0 -1px 0 rgba(115,183,255,.14),
+      0 6px 10px -8px rgba(0,0,0,.92);
+  }
+  .block-head.is-sticky,
+  .task-head.is-sticky,
+  .nested-tool-head.is-sticky {
+    background-color: var(--sticky-bg, var(--bg));
+    background-image: none;
+  }
+  .block-head.is-sticky:hover,
+  .nested-tool-head.is-sticky:hover {
+    background-color: var(--sticky-hover, var(--sticky-bg, var(--bg)));
+    background-image: none;
+  }
+  .tool-head { --sticky-bg: #0c1116; --sticky-hover: #111a23; }
+  .handback-head { --sticky-bg: #0b1015; --sticky-hover: #101820; }
+  .stderr-head { --sticky-bg: #0c1116; --sticky-hover: #111a23; }
+  .thought-head { --sticky-bg: #080b0f; --sticky-hover: #0e141b; }
+  .task-head { --sticky-bg: var(--panel); }
+  .task-toggle-row { --sticky-bg: #0b1015; --sticky-hover: #101821; }
+  .nested-tool-head { --sticky-bg: #0c1116; --sticky-hover: #111a23; }
+
+  @media (max-width: 860px) {
+    .page { width: 100%; }
+  }
+  @media (max-width: 720px) {
+    .controls-row { gap: 8px; }
+    .readout { padding-left: 8px; gap: 4px; }
+    .ro-sep { margin: 0 1px; }
+    .all-btn { padding: 0 7px; min-width: 88px; }
+    .thought-tail { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thought-pulse { animation: none; }
+    .disc, .thought-chevron, .nested-disc { transition: none; }
+  }
+
+  /* ==========================================================================
+     LIGHT STUDY CHROME — page, intro, controls and stage bar.
+     ========================================================================== */
+  .kicker { color: var(--chrome-amber); }
+  .kicker::before {
+    background: var(--chrome-accent);
+    box-shadow: 0 0 0 3px rgba(42, 98, 143, .10);
+  }
+  h1 { color: var(--chrome-ink); }
+  .lede { color: var(--chrome-muted); }
+  .lede b { color: var(--chrome-ink-soft); }
+
+  .controls {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    box-shadow: 0 10px 24px rgba(61, 51, 33, .07);
+  }
+  .ctl-label { color: var(--chrome-faint); }
+  .mode-switch { border-color: var(--chrome-rule); background: var(--chrome-paper-soft); }
+  .mode-btn { color: var(--chrome-faint); }
+  .mode-btn:hover { color: var(--chrome-ink); background: var(--chrome-paper-deep); }
+  .mode-btn.is-selected {
+    background: var(--chrome-accent-soft);
+    color: var(--chrome-accent);
+    box-shadow: inset 0 -1px 0 #a9c3d6;
+  }
+  .mode-btn:focus-visible { outline-color: var(--chrome-accent); }
+  .readout { border-left-color: var(--chrome-rule); }
+  .ro-label { color: var(--chrome-faint); }
+  .ro-val { color: var(--chrome-ink-soft); }
+  .ro-sep { background: var(--chrome-rule); }
+  .all-btn {
+    border-color: var(--chrome-rule-strong);
+    background: var(--chrome-paper-soft);
+    color: var(--chrome-muted);
+  }
+  .all-btn:hover {
+    color: var(--chrome-ink);
+    border-color: #a99e8c;
+    background: var(--chrome-paper-deep);
+  }
+  .all-btn:focus-visible { outline-color: var(--chrome-accent); }
+  .caps { border-top-color: var(--chrome-rule-soft); color: var(--chrome-faint); }
+  .caps code { background: #e7e0d3; color: #3a342b; }
+  .caps b { color: var(--chrome-amber); }
+
+  .stage {
+    border-color: var(--chrome-rule);
+    background: var(--chrome-paper-soft);
+    box-shadow: 0 24px 60px rgba(61, 51, 33, .14);
+  }
+  .stage-head {
+    border-bottom-color: var(--chrome-rule);
+    background: var(--chrome-paper-raised);
+    color: var(--chrome-faint);
+  }
+  .stage-title { color: var(--chrome-ink-soft); }
+  .stage-dim { color: var(--chrome-faint); }
+  .stage-meta b { color: var(--chrome-muted); }
+
+  /* ==========================================================================
+     IN-APP MOCK — dark; do not lighten. App tokens live only here.
+     ========================================================================== */
+  .stage-scroll {
+    --app-bg:#080b0f; --app-panel:#0f141a; --app-line:#202933;
+    --app-text:#e8eef6; --app-text-2:#c4d1df; --app-muted:#8c9bac;
+    --app-accent:#73b7ff; --app-run:#e5a84b; --app-done:#59c98b;
+    --app-fail:#f07171; --app-async:#b39cff; --app-faint:#627182;
+    --app-panel-2:#121922; --app-line-strong:#2d3a48;
+    --bg:var(--app-bg); --bg-raised:#0b0f14; --panel:var(--app-panel); --panel-2:var(--app-panel-2);
+    --line:var(--app-line); --line-strong:var(--app-line-strong); --text:var(--app-text); --text-2:var(--app-text-2);
+    --muted:var(--app-muted); --faint:var(--app-faint); --accent:var(--app-accent); --run:var(--app-run);
+    --done:var(--app-done); --fail:var(--app-fail); --async:var(--app-async); --queued:#8394a8;
+    color-scheme: dark;
+    color: var(--text);
+    background: var(--bg);
+    scrollbar-color: #2b3745 transparent;
+  }
+  .stage-scroll ::selection { background: #274763; color: var(--text); }
+  .stage-scroll * { scrollbar-color: #2b3745 transparent; }
+  .stage-scroll code {
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: #121a23;
+    color: #cfe0ef;
+    font-family: var(--mono);
+  }
+  .stage-scroll ::-webkit-scrollbar-thumb {
+    background: #2a3542;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .stage-scroll ::-webkit-scrollbar-thumb:hover {
+    background: #3a4858;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  @media (max-width: 520px) {
+    .controls-row { flex-wrap: wrap; row-gap: 6px; }
+    .readout {
+      order: 3;
+      width: 100%;
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0;
+    }
+    .all-btn { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div class="kicker">Skein / transcript block expansion</div>
+    <h1>Current vs fully expanded</h1>
+    <p class="lede">
+      One page-wide switch sets how expanded capped bodies size. <b>Current</b> keeps the
+      existing cap and scrolls inside each block; <b>Fully expanded</b> removes the cap so
+      the transcript column scrolls instead. Collapsing is a separate state: a collapsed
+      block shows its header only, with no preview rows. Click any header to toggle it, or
+      use Expand all / Collapse all.
+    </p>
+  </header>
+
+  <section class="controls" aria-label="Expansion controls">
+    <div class="controls-row">
+      <div class="global-group">
+        <span class="ctl-label" id="global-label">global</span>
+        <div class="mode-switch" role="group" aria-labelledby="global-label">
+          <button type="button" class="mode-btn is-selected" data-global-mode="current" aria-pressed="true">Current behavior</button>
+          <button type="button" class="mode-btn" data-global-mode="full" aria-pressed="false">Fully expanded</button>
+        </div>
+      </div>
+      <div class="readout" aria-live="polite">
+        <span class="ro-label">inner scroll:</span>
+        <span class="ro-val" id="ro-inner">— blocks</span>
+        <span class="ro-sep" aria-hidden="true"></span>
+        <span class="ro-label">outer content:</span>
+        <span class="ro-val" id="ro-outer">— px</span>
+      </div>
+      <button type="button" class="all-btn" id="toggle-all" title="Collapse every block">Collapse all</button>
+    </div>
+    <p class="caps">
+      caps · tool result <code>50vh</code> · hand-back <code>40vh</code> · live stderr
+      <code>160px</code> · assistant thought <code>160px</code> · agent branch
+      <b>no cap today</b>
+    </p>
+  </section>
+
+  <section class="stage" aria-label="Transcript comparison">
+    <div class="stage-head">
+      <span class="stage-title">transcript</span>
+      <span class="stage-dim">single column · click a header to toggle</span>
+      <span class="stage-meta"><span>outer scroller</span><b id="outer-view">— px</b></span>
+    </div>
+
+    <div class="stage-scroll" id="scroller">
+      <div class="transcript" id="transcript">
+
+        <!-- 1. Tool result ------------------------------------------------- -->
+        <article class="block tool-row" data-block="tool" data-kind="tool"
+                 data-mode="current" data-expanded="true" data-overflow="false">
+          <button type="button" class="tool-head block-head" data-toggle
+                  aria-expanded="true" aria-controls="tool-body">
+            <span class="tool-kind">tool</span>
+            <span class="tool-name">shell</span>
+            <span class="tool-summary" title="npm run build">npm run build</span>
+            <span class="result-state">ok</span>
+            <span class="disc disc-end" aria-hidden="true">▸</span>
+          </button>
+          <div class="tool-result" data-body id="tool-body">
+            <div class="result-head">
+              <span class="result-word">result</span>
+              <span class="result-count" data-line-count="tool-out">— lines</span>
+            </div>
+            <div class="scroll-frame">
+              <div class="scroll-body tool-result-body" id="tool-out" tabindex="0">> skein@0.4.2 build
+> tsc -b && vite build && node scripts/check-bundle.mjs
+
+vite v6.1.2 building for production...
+transforming...
+✓ 412 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            0.62 kB │ gzip:   0.36 kB
+dist/manifest.webmanifest                  0.48 kB │ gzip:   0.29 kB
+dist/assets/index-Dk3n9xQ2.css            38.41 kB │ gzip:   7.92 kB
+dist/assets/vendor-9c1Lx0Tz.js           142.73 kB │ gzip:  45.80 kB
+dist/assets/markdown-2fR8pQa1.js          61.02 kB │ gzip:  19.44 kB
+dist/assets/index-B7mQp1Vt.js            284.19 kB │ gzip:  88.63 kB
+dist/assets/settings-3hV7wE1a.js          22.84 kB │ gzip:   7.31 kB
+dist/assets/minimap-8kN2rT5c.js           19.66 kB │ gzip:   6.02 kB
+dist/assets/attachments-5jQ0yU3d.js       14.37 kB │ gzip:   4.88 kB
+dist/assets/queue-1pL6mX8s.js              9.42 kB │ gzip:   3.17 kB
+dist/assets/worker-stt-7bQ2mKc9.js         8.14 kB │ gzip:   2.91 kB
+dist/assets/manifest-4c8f0e2a.json         1.84 kB │ gzip:   0.61 kB
+✓ built in 4.82s
+
+(!) src/mock/replay.ts is dynamically imported by
+    src/components/Transcript.tsx but also statically imported by
+    src/mock/index.ts — the dynamic import will not move the module
+    into another chunk.
+
+bundle budget check
+  html       0.62 kB /   2.00 kB   ok
+  css       38.41 kB /  60.00 kB   ok
+  js       284.19 kB / 320.00 kB   ok
+  vendor   142.73 kB / 180.00 kB   ok
+  worker     8.14 kB /  20.00 kB   ok
+  total    474.09 kB / 560.00 kB   ok
+
+largest modules
+  src/components/Transcript.tsx           31.42 kB
+  src/components/SettingsPanel.tsx        28.16 kB
+  src/components/SessionMinimap.tsx       19.73 kB
+  src/mock/replay.ts                      24.90 kB
+  src/components/LivePanel.tsx            18.44 kB
+  src/mock/branches.ts                    12.08 kB
+  src/components/Attachments.tsx          11.62 kB
+
+assets written
+  dist/index.html
+  dist/manifest.webmanifest
+  dist/assets/index-Dk3n9xQ2.css
+  dist/assets/vendor-9c1Lx0Tz.js
+  dist/assets/markdown-2fR8pQa1.js
+  dist/assets/index-B7mQp1Vt.js
+  dist/assets/settings-3hV7wE1a.js
+  dist/assets/minimap-8kN2rT5c.js
+  dist/assets/attachments-5jQ0yU3d.js
+  dist/assets/queue-1pL6mX8s.js
+  dist/assets/worker-stt-7bQ2mKc9.js
+  dist/assets/manifest-4c8f0e2a.json
+
+tsc 5.7.3 · 2.41s
+vite 6.1.2 · 4.82s
+check-bundle 0.19s
+total 7.42s</div>
+              <div class="scroll-rail" data-rail aria-hidden="true"><span class="rail-thumb"></span></div>
+            </div>
+            <div class="block-hint" data-hint hidden>—</div>
+          </div>
+        </article>
+
+        <!-- 2. Agent hand-back --------------------------------------------- -->
+        <article class="block handback" data-block="handback" data-kind="handback"
+                 data-mode="current" data-expanded="true" data-overflow="false">
+          <button type="button" class="handback-head block-head" data-toggle
+                  aria-expanded="true" aria-controls="handback-body">
+            <span class="handback-label">hand-back</span>
+            <span class="handback-count">report · 9 sections</span>
+            <span class="disc disc-end" aria-hidden="true">▸</span>
+          </button>
+          <div class="handback-body" data-body id="handback-body">
+            <div class="scroll-frame">
+              <div class="scroll-body handback-text" id="handback-copy" tabindex="0">
+              <h3>Summary</h3>
+              <p>
+                I audited every transcript body that can grow past its container: tool
+                results, agent hand-backs, live stderr, assistant thoughts, and agent branch
+                transcripts. Four have a hard cap today. <b>The branch body does not.</b>
+              </p>
+
+              <h3>What I checked</h3>
+              <ul>
+                <li>computed <code>max-height</code> and <code>overflow</code> for each body</li>
+                <li>whether the body genuinely overflows at its cap at 1440×900 and 800×900</li>
+                <li>what happens to the outer transcript scroller when a cap is removed</li>
+                <li>whether a collapsed body keeps any layout height</li>
+                <li>whether the whole header row is a keyboard-reachable disclosure</li>
+              </ul>
+
+              <h3>Measurements</h3>
+              <ul>
+                <li><b>tool result</b> — <code>max-height: 50vh</code>, <code>overflow: auto</code></li>
+                <li><b>hand-back</b> — <code>max-height: 40vh</code>, <code>overflow: auto</code></li>
+                <li><b>live stderr</b> — <code>max-height: 160px</code>, <code>overflow: auto</code></li>
+                <li><b>assistant thought</b> — <code>max-height: 160px</code>, <code>overflow: auto</code></li>
+                <li><b>agent branch</b> — no <code>max-height</code>; it already grows to fit</li>
+              </ul>
+
+              <h3>Findings</h3>
+              <p>
+                The caps are doing two different jobs. The viewport-relative caps
+                (<code>50vh</code>, <code>40vh</code>) keep a long tool run from taking the
+                whole screen. The fixed caps (<code>160px</code>) keep subordinate diagnostics
+                from outranking the conversation. Removing both at once produces a very tall
+                column in which the tool result dominates; that may be what “fully expanded”
+                should mean, but it is a big change in reading rhythm.
+              </p>
+              <p>
+                The measured difference is not linear. A tool result that shows 450px at
+                900px viewport height can be over 1,100px at full height. The stderr trace
+                barely changes by comparison. A single global switch therefore moves the
+                column’s center of gravity toward whichever block happens to be longest.
+              </p>
+
+              <h3>Collapsed state</h3>
+              <p>
+                Collapsed is a separate state, not a smaller mode. The body is removed from
+                layout entirely — height <code>0</code>, no preview line, no fade, no
+                placeholder — and only the header row remains. Expanding restores the full
+                body at whatever the page switch allows. The header collapse never touches
+                that sizing, or the control starts doing two things at once.
+              </p>
+
+              <h3>Risks</h3>
+              <ul>
+                <li>a very long tool result can bury every later block in fully expanded mode</li>
+                <li>a header-only collapsed block hides how much body it is holding back</li>
+                <li>a scrollbar-gutter change on the thought body can rewrap its text</li>
+                <li>the branch body has no cap, so the switch has nothing to size there</li>
+              </ul>
+
+              <h3>Recommendation</h3>
+              <p>
+                Keep one page-wide switch and make the whole header row the disclosure unit:
+                a single button with <code>aria-expanded</code>, no separately nested collapse
+                link. Add a page-wide <b>Expand all / Collapse all</b> control beside the
+                switch; individual headers keep working afterward. No per-block mode state.
+              </p>
+
+              <h3>Verification plan</h3>
+              <ul>
+                <li>assert inner scroll count changes from four to zero when switching to fully expanded</li>
+                <li>assert the outer content height grows and the outer scroller still works</li>
+                <li>assert the page switch changes only expanded body sizing</li>
+                <li>assert collapsed body height is exactly zero in both modes</li>
+                <li>assert no horizontal overflow at 1440 and 800 wide</li>
+              </ul>
+
+              <h3>Next</h3>
+              <p>
+                Ship the switch behind the existing panel, default to Current, and measure
+                real transcripts for a week before deciding whether Fully expanded should
+                become the default for tool results only.
+              </p>
+            </div>
+              <div class="scroll-rail" data-rail aria-hidden="true"><span class="rail-thumb"></span></div>
+            </div>
+          </div>
+          <div class="block-hint" data-hint hidden>—</div>
+        </article>
+
+        <!-- 3. Live stderr -------------------------------------------------- -->
+        <article class="block stderr" data-block="stderr" data-kind="stderr"
+                 data-mode="current" data-expanded="true" data-overflow="false">
+          <button type="button" class="stderr-head block-head" data-toggle
+                  aria-expanded="true" aria-controls="stderr-body">
+            <span class="stderr-label">stderr</span>
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="stderr-live">live</span>
+            <span class="stderr-count" data-line-count="stderr-log">— lines</span>
+            <span class="disc disc-end" aria-hidden="true">▸</span>
+          </button>
+          <div class="scroll-frame" data-body id="stderr-body">
+            <pre class="scroll-body" id="stderr-log" tabindex="0">[dev] 14:02:11.482 vite:hmr update /src/components/Transcript.tsx
+[dev] 14:02:11.511 [react-refresh] boundary accepted (Transcript.tsx)
+[dev] 14:02:12.077 [server] ws client 3 connected
+[dev] 14:02:13.904 [server] ws client 3 disconnected (code 1006)
+[dev] 14:02:13.905 [server] reconnecting in 250 ms (attempt 1/6)
+[dev] 14:02:14.156 [server] ws client 4 connected
+[warn] 14:02:14.160 sourcemap for chunk "index-B7mQp1Vt" points to missing file
+[warn] 14:02:14.160   expected  dist/assets/index-B7mQp1Vt.js.map
+[warn] 14:02:14.160   resolved  dist/assets/index-B7mQp1Vt.js.map?t=1783
+[dev] 14:02:15.002 [replay] loading fixtures/session-9f2c.jsonl
+[dev] 14:02:15.044 [replay] parsed 214 entries · 6 branches · 38 tool calls
+[dev] 14:02:15.052 [replay] warning: tool_result #121 has no matching tool_use
+[dev] 14:02:15.053 [replay] warning: tool_result #188 has no matching tool_use
+[dev] 14:02:15.229 [replay] hydrating task cards
+[dev] 14:02:15.231 [replay] task a0b1c2d depth=2 status=running
+[dev] 14:02:16.870 [replay] branch a0b1c2d +4 entries
+[dev] 14:02:17.013 [server] POST /api/sessions/9f2c/replay 200 18ms
+[dev] 14:02:18.442 [stt] worker ready (model=base.en, threads=4)
+[dev] 14:02:18.510 [stt] warm-up 412 ms
+[dev] 14:02:19.004 [server] GET /api/sessions 200 7ms
+[dev] 14:02:19.441 [server] GET /api/sessions/9f2c 200 11ms
+[dev] 14:02:20.918 [server] GET /api/sessions/9f2c 304 2ms
+[dev] 14:02:21.337 [replay] scroll anchor restored at 2,184 px
+
+Error: ENOENT: no such file or directory, open
+  'C:\work\skein\fixtures\replay\session-9f2.jsonl'
+    at Object.openSync (node:fs:1:25)
+    at Object.readFileSync (node:fs:1:35)
+    at loadSession (src/mock/replay.ts:84:18)
+    at hydrate (src/mock/replay.ts:141:9)
+    at replaySession (src/components/Transcript.tsx:612:5)
+    at renderWithHooks (react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (react-dom.development.js:20145:13)
+    at beginWork (react-dom.development.js:21616:16)
+    at performUnitOfWork (react-dom.development.js:23572:12)
+    at workLoopSync (react-dom.development.js:23252:9)
+    at renderRootSync (react-dom.development.js:23233:11)
+    at performConcurrentWorkOnRoot (react-dom.development.js:24494:7)
+    at flushSync (react-dom.development.js:27210:5)
+    at scheduleRefresh (react-refresh-runtime.development.js:220:15)
+
+[dev] 14:02:22.006 [replay] falling back to session-9f2c.jsonl
+[dev] 14:02:22.007 [replay] retry 1/3 in 500 ms
+[warn] 14:02:22.511 [replay] duplicate key "task:a0b1c2d" in branch index
+[warn] 14:02:22.512 [replay] last write wins · 1 entry dropped
+[dev] 14:02:23.010 [replay] ready · 214 entries · 2 warnings
+[dev] 14:02:23.442 [server] ws heartbeat ok (latency 12 ms)</pre>
+            <div class="scroll-rail" data-rail aria-hidden="true"><span class="rail-thumb"></span></div>
+          </div>
+          <div class="block-hint" data-hint hidden>—</div>
+        </article>
+
+        <!-- 4. Assistant thought -------------------------------------------- -->
+        <article class="block thought" data-block="thought" data-kind="thought"
+                 data-mode="current" data-expanded="true" data-overflow="false">
+          <button type="button" class="thought-head block-head" data-toggle
+                  aria-expanded="true" aria-controls="thought-body">
+            <span class="thought-chevron" aria-hidden="true">▸</span>
+            <span class="thought-pulse" aria-hidden="true"></span>
+            <span class="thought-label">thinking</span>
+            <span class="thought-meta">14s</span>
+            <span class="thought-tail">2,140 tok</span>
+          </button>
+          <div class="scroll-frame" data-body id="thought-body">
+            <div class="scroll-body thought-body" id="thought-copy" tabindex="0">
+            <p class="thought-p">
+              Before changing anything I want to pin down what “fully expanded” actually
+              costs. The tool result can hit fifty percent of a nine-hundred-pixel viewport,
+              so it shows at most 450px at a time. That is already a lot of transcript real
+              estate; the question is whether making it taller improves reading or just moves
+              the scrollbar. I suspect it moves it, but only a rendered comparison will settle
+              that.
+            </p>
+            <p class="thought-p">
+              The important detail is that these caps are not all the same unit. Tool results
+              and hand-backs are viewport-relative because they compete with the transcript;
+              stderr and thoughts are fixed pixel caps because they are subordinate
+              diagnostics. If one global switch replaces all four values with none, the tool
+              result will dominate the column while the stderr block barely changes. That may
+              be correct, but it is worth showing both at the same time.
+            </p>
+            <p class="thought-p">
+              There is also the agent branch. I keep assuming it has a cap because it feels
+              like a container inside a task card, but the CSS has no max-height on the branch
+              body today; only the toggle hides it. So the page switch must be honest there:
+              it applies everywhere, but the branch has nothing to size. The hint text says
+              “no cap today” rather than pretending there is one.
+            </p>
+            <p class="thought-p">
+              For the collapsed state I want the header and nothing else: no clamped first
+              lines, no fade, no placeholder row. A height of zero is easier to reason about
+              and it makes the header the only affordance. The switch should not touch it.
+              That gives a clean rule: expansion mode only affects an expanded body that has a
+              cap. Collapsed is a separate state, not a smaller mode.
+            </p>
+            <p class="thought-p">
+              One more risk: measured heights include the hint row. If the hint says “scroll
+              inside” in current and “full height” in full, the block grows by a line when the
+              mode changes, which inflates the difference. That is honest if the hint is part
+              of the UI, but I should report the body heights separately so the number is not
+              mistaken for pure content growth. I will keep the hint outside the measured body
+              and call it chrome in the report.
+            </p>
+          </div>
+            <div class="scroll-rail" data-rail aria-hidden="true"><span class="rail-thumb"></span></div>
+          </div>
+          <div class="block-hint" data-hint hidden>—</div>
+        </article>
+
+        <!-- 5. Agent branch ------------------------------------------------- -->
+        <article class="block task-card" data-block="branch" data-kind="branch"
+                 data-mode="current" data-expanded="true" data-overflow="false">
+          <div class="task-head">
+            <div class="task-kicker">
+              <span class="task-agent">agent</span>
+              <span class="status-badge">completed</span>
+              <span class="tag">depth 2</span>
+              <span class="tag tag-nocap">no cap</span>
+              <span class="task-type">general-purpose</span>
+              <span class="task-id">a0b1c2d</span>
+            </div>
+            <div class="task-title">Audit transcript scroll containers</div>
+            <div class="task-prompt" title="Read the transcript renderer, find every capped body, and report which blocks already expand fully. Do not change production code.">Read the transcript renderer, find every capped body, and report which blocks
+already expand fully. Do not change production code.</div>
+            <div class="task-meta">
+              <span>8,412 tok</span>
+              <span>11 calls</span>
+              <span>1m 48s</span>
+              <span>last grep</span>
+            </div>
+          </div>
+
+          <button type="button" class="task-toggle-row block-head" data-toggle
+                  aria-expanded="true" aria-controls="branch-body">
+            <span class="task-toggle-label">branch transcript</span>
+            <span class="task-toggle-count" data-branch-count>— blocks</span>
+            <span class="disc disc-end" aria-hidden="true">▸</span>
+          </button>
+
+          <div class="task-body scroll-body" data-body id="branch-body">
+            <div class="no-cap">
+              <span class="no-cap-tag">no cap today</span>
+              <span>This branch body has no <code>max-height</code>; it already grows to full
+              height. The page switch has nothing to size here.</span>
+            </div>
+            <div class="nested">
+              <div class="nested-text">I’ll start by reading the transcript renderer and the five body styles.</div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-1-body">
+                  <span class="tool-name">read</span>
+                  <span>src/components/Transcript.tsx</span>
+                  <span class="nested-ok">ok</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-1-body">
+                  <pre>import { Handback } from './Handback'
+import { Markdown } from './Markdown'
+
+export function EntryList({ entries, model }: EntryListProps) {
+  return (
+    &lt;div className="entry-list"&gt;
+      {entries.map((entry) =&gt; &lt;Entry key={entry.id} ... /&gt;)}
+    &lt;/div&gt;
+  )
+}</pre>
+                </div>
+              </div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-2-body">
+                  <span class="tool-name">grep</span>
+                  <span>max-height src</span>
+                  <span class="nested-ok">7 matches</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-2-body">
+                  <pre>src/styles.css:671:  max-height: 50vh;
+src/styles.css:908:  max-height: 40vh;
+src/styles.css:1948: max-height: 160px;
+src/mock/mock-thoughts.css:179: max-height: 160px;
+src/styles.css:690:  border-left: 3px solid var(--queued);
+src/styles.css:795:  border-top: 1px solid var(--line);
+src/styles.css:831:  padding: 6px 11px 10px;</pre>
+                </div>
+              </div>
+
+              <div class="nested-text">Four caps, one uncapped. The task body has no max-height — it is either hidden or full.</div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-3-body">
+                  <span class="tool-name">read</span>
+                  <span>src/components/Handback.tsx</span>
+                  <span class="nested-ok">ok</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-3-body">
+                  <pre>const clampStyle =
+  long &amp;&amp; !open
+    ? { maxHeight: `calc(${clampLines} * 1.6em + 14px)` }
+    : undefined
+
+&lt;div className="handback-body" style={clampStyle}&gt;
+  &lt;Markdown text={text} className="handback-text" /&gt;
+&lt;/div&gt;</pre>
+                </div>
+              </div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-4-body">
+                  <span class="tool-name">read</span>
+                  <span>src/mock/mock-thoughts.css</span>
+                  <span class="nested-ok">ok</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-4-body">
+                  <pre>.mt-thought-body {
+  max-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}</pre>
+                </div>
+              </div>
+
+              <div class="nested-text">The thought clamp is fixed at 160px and reserves a scrollbar gutter; the tool and hand-back caps are viewport-relative.</div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-5-body">
+                  <span class="tool-name">shell</span>
+                  <span>npm run build</span>
+                  <span class="nested-ok">ok</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-5-body">
+                  <pre>&gt; skein@0.4.2 build
+&gt; tsc -b &amp;&amp; vite build
+vite v6.1.2 building for production...
+✓ 412 modules transformed.
+✓ built in 4.82s</pre>
+                </div>
+              </div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-6-body">
+                  <span class="tool-name">grep</span>
+                  <span>task-body|task-toggle</span>
+                  <span class="nested-ok">4 matches</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-6-body">
+                  <pre>src/components/Transcript.tsx:341:  &lt;div className="task-body"&gt;
+src/components/Transcript.tsx:333:  className="task-toggle"
+src/styles.css:862: .task-body {
+src/styles.css:863:   border-top: 1px solid #141c25;</pre>
+                </div>
+              </div>
+
+              <div class="nested-text">Confirmed. The branch body is the outlier: no cap, no inner scrollbar, already full height. I’ll label it rather than invent a cap.</div>
+
+              <div class="nested-tool" data-nested-block data-expanded="true">
+                <button type="button" class="nested-tool-head" data-nested-toggle
+                        aria-expanded="true" aria-controls="nested-tool-7-body">
+                  <span class="tool-name">write</span>
+                  <span>brand/block-expand.html</span>
+                  <span class="nested-ok">ok</span>
+                  <span class="nested-disc" aria-hidden="true">▸</span>
+                </button>
+                <div class="nested-tool-body" data-nested-body id="nested-tool-7-body">
+                  <pre>wrote 68.4 kB
+5 blocks · 1 page switch · expand all · header only when collapsed
+left uncommitted</pre>
+                </div>
+              </div>
+
+              <div class="nested-text">Ready to report. The page is standalone, the file is uncommitted, and no production code was touched.</div>
+            </div>
+            <div class="block-hint" data-hint hidden>—</div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+    <div class="outer-rail" data-outer-rail aria-hidden="true"><span class="rail-thumb"></span></div>
+  </section>
+</main>
+
+<script>
+  (() => {
+    const scroller = document.getElementById('scroller');
+    const transcript = document.getElementById('transcript');
+    const blocks = Array.from(document.querySelectorAll('[data-block]'));
+    const nestedBlocks = Array.from(document.querySelectorAll('[data-nested-block]'));
+    const globalButtons = Array.from(document.querySelectorAll('[data-global-mode]'));
+    const stickyHeaders = Array.from(
+      transcript.querySelectorAll('[data-toggle], [data-nested-toggle], .task-head')
+    );
+    const allButton = document.getElementById('toggle-all');
+    const roInner = document.getElementById('ro-inner');
+    const roOuter = document.getElementById('ro-outer');
+    const outerView = document.getElementById('outer-view');
+    const outerRail = document.querySelector('[data-outer-rail]');
+    const outerThumb = outerRail.querySelector('.rail-thumb');
+    const CAP_LABEL = {
+      tool: '50vh',
+      handback: '40vh',
+      stderr: '160px',
+      thought: '160px',
+      branch: 'none',
+    };
+
+    let globalMode = 'current';
+    let frame = 0;
+    let stuckFrame = 0;
+    const anchorFrames = new Set();
+
+    const isExpanded = (block) => block.dataset.expanded !== 'false';
+
+    const isNested = (block) => block.hasAttribute('data-nested-block');
+
+    function setExpanded(block, expanded, options = {}) {
+      const nested = isNested(block);
+
+      // Individual header collapses keep the header where the reader clicked
+      // it. Page-wide apply/all never pass the anchor option.
+      let anchorStackValue = null;
+      if (!expanded && options.anchor === true) {
+        const stack = anchorStack(block);
+        if (wasScrolledInto(block, stack)) {
+          anchorStackValue = stack;
+          // Measure the layout position, not the stuck position: the collapsed
+          // headers are about to become static anyway.
+          scopeHeaders(block).forEach((header) => {
+            header.classList.remove('is-sticky', 'is-stuck');
+            header.style.top = '';
+            header.style.zIndex = '';
+          });
+        }
+      }
+
+      block.dataset.expanded = expanded ? 'true' : 'false';
+      block.classList.toggle('is-collapsed', !expanded);
+      const toggle = block.querySelector(
+        nested ? '[data-nested-toggle]' : '[data-toggle]'
+      );
+      if (toggle) toggle.setAttribute('aria-expanded', String(expanded));
+      const body = block.querySelector(
+        nested ? '[data-nested-body]' : '[data-body]'
+      );
+      if (body) body.hidden = !expanded;
+
+      if (anchorStackValue !== null) {
+        const anchorFrame = requestAnimationFrame(() => {
+          anchorFrames.delete(anchorFrame);
+          if (isExpanded(block)) return;
+          applyCollapseAnchor(block, anchorStackValue);
+        });
+        anchorFrames.add(anchorFrame);
+      }
+    }
+
+    const allExpanded = () =>
+      blocks.every(isExpanded) && nestedBlocks.every(isExpanded);
+
+    function updateAllButton() {
+      const expanded = allExpanded();
+      allButton.textContent = expanded ? 'Collapse all' : 'Expand all';
+      allButton.title = expanded ? 'Collapse every block' : 'Expand every block';
+    }
+
+    function apply() {
+      cancelAnchors();
+      globalButtons.forEach((button) => {
+        const selected = button.dataset.globalMode === globalMode;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+
+      blocks.forEach((block) => {
+        block.dataset.mode = globalMode;
+        setExpanded(block, isExpanded(block));
+      });
+
+      updateAllButton();
+      scheduleMeasure();
+    }
+
+    function hintFor(block, overflow) {
+      const kind = block.dataset.kind;
+      if (kind === 'branch') return 'already full height · no cap today';
+      if (globalMode === 'full') return 'full height · no inner scroll';
+      if (overflow) return '↕ scroll inside · capped at ' + CAP_LABEL[kind];
+      return 'fits under ' + CAP_LABEL[kind] + ' · no inner scroll';
+    }
+
+    function positionThumb(rail, thumb, target) {
+      const track = Math.max(1, rail.clientHeight - 2);
+      const raw = track * (target.clientHeight / Math.max(1, target.scrollHeight));
+      const thumbH = Math.min(track, Math.max(24, Math.round(raw)));
+      thumb.style.height = thumbH + 'px';
+      const maxTop = Math.max(0, track - thumbH);
+      const maxScroll = Math.max(1, target.scrollHeight - target.clientHeight);
+      thumb.style.top = (1 + (target.scrollTop / maxScroll) * maxTop) + 'px';
+    }
+
+    function syncRail(block, body) {
+      const rail = block.querySelector('.scroll-frame [data-rail]');
+      if (!rail) return;
+      const visible =
+        isExpanded(block) &&
+        block.dataset.kind !== 'branch' &&
+        globalMode === 'current' &&
+        body.scrollHeight - body.clientHeight > 1;
+      rail.classList.toggle('is-visible', visible);
+      if (!visible) return;
+      rail.style.height = body.clientHeight + 'px';
+      positionThumb(rail, rail.querySelector('.rail-thumb'), body);
+    }
+
+    function syncOuterRail() {
+      const visible = scroller.scrollHeight - scroller.clientHeight > 1;
+      outerRail.classList.toggle('is-visible', visible);
+      if (visible) positionThumb(outerRail, outerThumb, scroller);
+    }
+
+    function bindRail(rail, thumb, target) {
+      let dragging = false;
+      let startY = 0;
+      let startScroll = 0;
+
+      thumb.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        dragging = true;
+        startY = event.clientY;
+        startScroll = target.scrollTop;
+        thumb.setPointerCapture(event.pointerId);
+        thumb.classList.add('is-dragging');
+      });
+
+      thumb.addEventListener('pointermove', (event) => {
+        if (!dragging) return;
+        const track = Math.max(1, rail.clientHeight - 2);
+        const maxTop = Math.max(1, track - thumb.offsetHeight);
+        const maxScroll = Math.max(0, target.scrollHeight - target.clientHeight);
+        target.scrollTop = startScroll + ((event.clientY - startY) / maxTop) * maxScroll;
+      });
+
+      const endDrag = (event) => {
+        if (!dragging) return;
+        dragging = false;
+        thumb.classList.remove('is-dragging');
+        if (thumb.hasPointerCapture(event.pointerId)) thumb.releasePointerCapture(event.pointerId);
+      };
+      thumb.addEventListener('pointerup', endDrag);
+      thumb.addEventListener('pointercancel', endDrag);
+
+      rail.addEventListener('pointerdown', (event) => {
+        if (event.target === thumb || event.button !== 0) return;
+        event.preventDefault();
+        const rect = rail.getBoundingClientRect();
+        const track = Math.max(1, rail.clientHeight - 2);
+        const maxTop = Math.max(1, track - thumb.offsetHeight);
+        const y = event.clientY - rect.top - thumb.offsetHeight / 2 - 1;
+        const ratio = Math.min(1, Math.max(0, y / maxTop));
+        target.scrollTop = ratio * Math.max(0, target.scrollHeight - target.clientHeight);
+      });
+    }
+
+    // Sticky offsets -------------------------------------------------------
+    // A header is sticky only while its own scope and every ancestor scope is
+    // open. Its top is the sum of the measured heights of the open headers
+    // above it: all headers in ancestor scopes, plus earlier headers in its
+    // own scope (the branch task head before the branch toggle).
+
+    function scopeHeaders(scope) {
+      return Array.from(scope.children).filter((el) =>
+        el.matches('[data-toggle], [data-nested-toggle], .task-head')
+      );
+    }
+
+    function scopeChain(scope) {
+      const chain = [];
+      let current = scope;
+      while (current) {
+        chain.unshift(current);
+        const parent = current.parentElement;
+        current = parent
+          ? parent.closest('[data-nested-block], [data-block]')
+          : null;
+      }
+      return chain;
+    }
+
+    function nestedDepth(scope) {
+      let depth = 0;
+      let current = scope;
+      while (current && current.hasAttribute('data-nested-block')) {
+        depth += 1;
+        const parent = current.parentElement;
+        current = parent ? parent.closest('[data-nested-block]') : null;
+      }
+      return depth;
+    }
+
+    function stickyZ(header, scope) {
+      const depth = nestedDepth(scope);
+      if (depth === 0) {
+        if (header.classList.contains('task-head')) return 50;
+        if (header.classList.contains('task-toggle-row')) return 49;
+        return 30;
+      }
+      return Math.max(31, 40 - (depth - 1));
+    }
+
+    function updateStuck() {
+      const base = scroller.getBoundingClientRect().top;
+      stickyHeaders.forEach((header) => {
+        if (!header.classList.contains('is-sticky')) {
+          header.classList.remove('is-stuck');
+          return;
+        }
+        const top = parseFloat(header.style.top) || 0;
+        const delta = header.getBoundingClientRect().top - base - top;
+        header.classList.toggle('is-stuck', Math.abs(delta) <= 0.75);
+      });
+    }
+
+    function updateStickyOffsets() {
+      stickyHeaders.forEach((header) => {
+        const scope = header.closest('[data-nested-block], [data-block]');
+        if (!scope) return;
+
+        const chain = scopeChain(scope);
+        const visible = header.getClientRects().length > 0;
+        const open = chain.every((node) => isExpanded(node));
+
+        if (!visible || !open) {
+          header.classList.remove('is-sticky', 'is-stuck');
+          header.style.top = '';
+          header.style.zIndex = '';
+          return;
+        }
+
+        let top = 0;
+        chain.forEach((node) => {
+          const headers = scopeHeaders(node);
+          const stop = node === scope ? headers.indexOf(header) : headers.length;
+          for (let i = 0; i < stop; i += 1) {
+            top += headers[i].getBoundingClientRect().height;
+          }
+        });
+
+        header.classList.add('is-sticky');
+        header.style.top = top + 'px';
+        header.style.zIndex = String(stickyZ(header, scope));
+      });
+      updateStuck();
+    }
+
+    // Collapse anchoring ---------------------------------------------------
+    // Closing a block whose header is scrolled past its sticky position would
+    // otherwise leave the viewport partway into the next block: the body above
+    // the viewport leaves layout. Put the collapsed header back at its anchor
+    // — the scroller top for a top-level block, or directly below the open
+    // ancestor header stack for a nested one.
+
+    function anchorStack(scope) {
+      let stack = 0;
+      const chain = scopeChain(scope);
+      chain.slice(0, -1).forEach((node) => {
+        scopeHeaders(node).forEach((header) => {
+          if (header.getClientRects().length) {
+            stack += header.getBoundingClientRect().height;
+          }
+        });
+      });
+      return stack;
+    }
+
+    function wasScrolledInto(block, stack) {
+      const scrollerRect = scroller.getBoundingClientRect();
+      return (
+        block.getBoundingClientRect().top <
+        scrollerRect.top + stack - 0.5
+      );
+    }
+
+    function cancelAnchors() {
+      anchorFrames.forEach((anchorFrame) => cancelAnimationFrame(anchorFrame));
+      anchorFrames.clear();
+    }
+
+    function applyCollapseAnchor(block, stack) {
+      const header = scopeHeaders(block)[0];
+      if (!header) return;
+      if (isExpanded(block)) return;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
+      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const target = Math.min(
+        maxScroll,
+        Math.max(
+          0,
+          scroller.scrollTop + headerRect.top - scrollerRect.top - stack
+        )
+      );
+      if (Math.abs(target - scroller.scrollTop) > 0.01) {
+        scroller.scrollTop = target;
+      }
+      syncOuterRail();
+      updateStuck();
+    }
+
+    function measure() {
+      frame = 0;
+      let innerScroll = 0;
+
+      blocks.forEach((block) => {
+        const body = block.querySelector('.scroll-body');
+        const hint = block.querySelector('[data-hint]');
+        const collapsed = !isExpanded(block);
+        const kind = block.dataset.kind;
+        if (!body) return;
+
+        let overflow = false;
+        if (!collapsed && kind !== 'branch' && globalMode === 'current') {
+          const style = getComputedStyle(body);
+          overflow =
+            style.overflowY === 'auto' &&
+            body.scrollHeight - body.clientHeight > 1;
+        }
+        if (overflow) innerScroll += 1;
+        syncRail(block, body);
+
+        block.dataset.overflow = overflow ? 'true' : 'false';
+        if (hint) {
+          hint.hidden = collapsed;
+          if (!collapsed) hint.textContent = hintFor(block, overflow);
+        }
+      });
+
+      roInner.textContent = innerScroll + (innerScroll === 1 ? ' block' : ' blocks');
+      roOuter.textContent = Math.round(transcript.getBoundingClientRect().height)
+        .toLocaleString('en-US') + ' px';
+      outerView.textContent = scroller.clientHeight + ' px';
+      syncOuterRail();
+      updateStickyOffsets();
+    }
+
+    function scheduleMeasure() {
+      if (frame) return;
+      frame = requestAnimationFrame(measure);
+    }
+
+    function scheduleStuck() {
+      if (stuckFrame) return;
+      stuckFrame = requestAnimationFrame(() => {
+        stuckFrame = 0;
+        updateStuck();
+      });
+    }
+
+    document.addEventListener('click', (event) => {
+      const target = event.target.closest('button');
+      if (!target) return;
+
+      if (target.hasAttribute('data-nested-toggle')) {
+        const nested = target.closest('[data-nested-block]');
+        if (!nested) return;
+        setExpanded(nested, !isExpanded(nested), { anchor: true });
+        updateAllButton();
+        scheduleMeasure();
+        return;
+      }
+
+      if (target.dataset.globalMode) {
+        globalMode = target.dataset.globalMode;
+        apply();
+        return;
+      }
+
+      if (target.hasAttribute('data-toggle')) {
+        const block = target.closest('[data-block]');
+        if (!block) return;
+        setExpanded(block, !isExpanded(block), { anchor: true });
+        updateAllButton();
+        scheduleMeasure();
+      }
+    });
+
+    allButton.addEventListener('click', () => {
+      cancelAnchors();
+      const expand = !allExpanded();
+      blocks.forEach((block) => setExpanded(block, expand));
+      nestedBlocks.forEach((block) => setExpanded(block, expand));
+      updateAllButton();
+      scheduleMeasure();
+    });
+
+    // Realistic line counts.
+    document.querySelectorAll('[data-line-count]').forEach((label) => {
+      const source = document.getElementById(label.dataset.lineCount);
+      if (!source) return;
+      const count = source.textContent.replace(/\s+$/, '').split('\n').length;
+      label.textContent = count + ' lines';
+    });
+
+    const branchCount = document.querySelector('[data-branch-count]');
+    if (branchCount) {
+      const count = document.querySelectorAll('#branch-body .nested > *').length;
+      branchCount.textContent = count + (count === 1 ? ' block' : ' blocks');
+    }
+
+    window.addEventListener('resize', scheduleMeasure);
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(scheduleMeasure).observe(scroller);
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(scheduleMeasure).catch(() => {});
+    }
+
+    blocks.forEach((block) => {
+      const body = block.querySelector('.scroll-body');
+      const rail = block.querySelector('[data-rail]');
+      if (!body) return;
+      if (rail) bindRail(rail, rail.querySelector('.rail-thumb'), body);
+      body.addEventListener('scroll', () => syncRail(block, body), { passive: true });
+    });
+    bindRail(outerRail, outerThumb, scroller);
+    scroller.addEventListener('scroll', () => {
+      syncOuterRail();
+      scheduleStuck();
+    }, { passive: true });
+
+    apply();
+    measure();
+  })();
+</script>
+</body>
+</html>

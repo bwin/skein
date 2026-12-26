@@ -1,0 +1,33 @@
+{
+  "name": "baseline-2turns",
+  "cwd": "C:\\work\\orchard",
+  "sessionId": "f0e1d2c3-0000-4000-8000-001000000000",
+  "mode": "default",
+  "extra": [],
+  "argv": [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-mode",
+    "default",
+    "--session-id",
+    "f0e1d2c3-0000-4000-8000-001000000000"
+  ],
+  "turns": [
+    "Open HARVEST.md in this folder and tell me in one sentence what section 3 says.",
+    "From memory, without opening the notes again: which row numbers does section 3 name? Only the numbers, with commas."
+  ],
+  "startedAt": "2026-03-02T09:00:00.000Z",
+  "durationMs": 7900,
+  "exitCode": 0,
+  "killedBy": null,
+  "files": {
+    "jsonl": "C:\\work\\skein\\fixtures\\baseline-2turns.jsonl",
+    "bytes": 38241,
+    "events": 52
+  }
+}

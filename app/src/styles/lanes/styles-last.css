@@ -1,0 +1,7 @@
+/* Styles lane, second part: loads after the component lanes. base.css's
+   ::-webkit-scrollbar-thumb:hover must beat the settings and MCP consent thumbs;
+   responsive.css's media rules must beat the rails, shell, overlays and
+   transcript rules they narrow. */
+@import '../base.css';
+@import '../focus-mode.css';
+@import '../responsive.css';

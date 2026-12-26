@@ -1,0 +1,137 @@
+/* Workspace -------------------------------------------------------------- */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.transcript-scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.transcript {
+  max-width: var(--transcript-width, 940px);
+  margin: 0 auto;
+  padding: 18px 26px 64px;
+}
+
+.entry-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entry-list.is-nested {
+  border-left: 1px solid #26313d;
+  margin-left: var(--sp-4);
+  padding-left: var(--sp-12);
+}
+
+.app-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  padding: var(--sp-24);
+}
+
+.state-title {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  letter-spacing: var(--eyebrow-track);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.state-title.is-error {
+  color: var(--fail);
+}
+
+.state-note {
+  max-width: 620px;
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  line-height: 1.6;
+  color: var(--faint);
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.empty-state {
+  max-width: 480px;
+  margin: 40px auto 0;
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-14);
+}
+
+.empty-title {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  margin-bottom: var(--sp-4);
+}
+
+.empty-note {
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+.session-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-10);
+  padding: 32px;
+  text-align: center;
+}
+
+.session-home-mark {
+  font-family: var(--mono);
+  font-size: var(--fs-11);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #46617a;
+}
+
+.session-home-title {
+  font-size: var(--fs-20);
+  font-weight: 560;
+  color: #e8f2fc;
+}
+
+.session-home-note {
+  max-width: 470px;
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.session-home-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-7);
+  margin-top: var(--sp-8);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #526476;
+}
+
+.session-home-steps span {
+  padding: var(--sp-3) var(--sp-7);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}

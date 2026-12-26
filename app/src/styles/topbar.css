@@ -1,0 +1,223 @@
+/* Top bar ---------------------------------------------------------------- */
+
+.topbar {
+  flex: none;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-main {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 var(--sp-14);
+  border-bottom: 1px solid #141b23;
+}
+
+.brand {
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #eef6ff;
+  white-space: nowrap;
+}
+
+.brand-slash {
+  color: var(--accent);
+  margin: 0 var(--sp-1);
+}
+
+.mode-tag,
+.topbar-replay-tag {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  padding: var(--sp-2) var(--sp-5);
+  border-radius: var(--r-2);
+  white-space: nowrap;
+}
+
+.topbar-replay-tag {
+  color: #79a7cc;
+  border-color: #263b4c;
+}
+
+.fixture-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-7);
+  min-width: 0;
+}
+
+.fixture-label,
+.speed-label {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.fixture-picker select {
+  height: 24px;
+  min-width: 250px;
+  max-width: 430px;
+  padding: 0 var(--sp-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: #111820;
+  color: #d9e6f3;
+  font-family: var(--mono);
+  font-size: var(--fs-10-5);
+  outline: none;
+}
+
+.fixture-picker select:focus-visible {
+  border-color: var(--accent);
+}
+
+.fixture-picker select:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.topbar-spacer {
+  flex: 1;
+}
+
+.active-summary {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  padding: var(--sp-2) var(--sp-6);
+  border-radius: var(--r-2);
+  white-space: nowrap;
+}
+
+.active-summary.is-live {
+  color: var(--run);
+  border-color: #4b3a20;
+  background: #1b1710;
+}
+
+.transport {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  padding: var(--sp-6) var(--sp-14);
+}
+
+.speed-group {
+  display: flex;
+  align-items: center;
+  height: 25px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: #0d1319;
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.speed-label {
+  padding: 0 var(--sp-6);
+}
+
+.speed-btn {
+  height: 19px;
+  padding: 0 var(--sp-5);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  cursor: pointer;
+}
+
+.speed-btn:hover {
+  color: var(--text);
+  background: #18212b;
+}
+
+.speed-btn.is-selected {
+  background: #243446;
+  color: #ddecff;
+}
+
+.speed-btn:focus-visible {
+  outline: var(--focus-ring);
+}
+
+.scrub {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+}
+
+.scrub input[type="range"] {
+  flex: 1;
+  min-width: 80px;
+  height: 2px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #2a3542;
+  border-radius: 0;
+  outline: none;
+  cursor: ew-resize;
+}
+
+.scrub input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 8px;
+  height: 15px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: var(--accent);
+}
+
+.scrub input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 15px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: var(--accent);
+}
+
+.scrub input[type="range"]:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-out);
+}
+
+.scrub input[type="range"]:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.scrub-time {
+  min-width: 94px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.event-position {
+  font-family: var(--mono);
+  font-size: var(--fs-9);
+  color: var(--faint);
+  white-space: nowrap;
+}
