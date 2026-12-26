@@ -663,7 +663,9 @@ Briefs: `app/.reports/briefs/PUB-common.md`, `PUB.<n>.md`, `CI.1.md`, `CI.1-chan
 - The captures under `fixtures/` are rewritten by `scripts/scrub-capture.mjs`; a new recording goes through it before a commit (`fixtures/README.md`).
 - The pre-push hook is deleted (153b); `.github/workflows/tests.yml` runs `npm run check` and the Playwright suite in four shards.
 - Done on 2026-12-26: the repairs after the review (PUBR), one commit per slice, the Playwright suite in its four shards on the quiet machine (443 of 443), the report index, the report to the user.
-- Still to do: the publication commit and the push of `main`; then the first run of the workflow on GitHub is read. Known risks of that run: the 15 s page limit on the first load of each fixture server, and a runner without the Cascadia Mono font.
+- Published on 2026-12-26: `main` is one commit, `2b52359`, on top of the licence commit, pushed with a plain push; no other branch and no tag is pushed. The development history before publication is kept in a local branch, `history/pre-publication`, which is never pushed (so no `git push --all` in this repository).
+- The first run of the workflow on GitHub (push of `2b52359`) succeeded: `check` in 2 min 39 s, and the four Playwright shards in 8 min 54 s, 5 min 7 s, 6 min 41 s and 5 min 2 s. The job results and step times were read from GitHub's public API; the job logs, and so the test counts, were not read. Neither known risk occurred (the 15 s page limit on the first load of each fixture server; a runner without the Cascadia Mono font).
+- Nothing of the publication is left to do.
 
 ## Feature chunks (after the queue)
 
